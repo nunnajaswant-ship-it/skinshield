@@ -105,6 +105,55 @@ def count_mod(model):
     return sum(1 for n in model.graph.node if n.op_type == "Mod")
 
 
+INT_TYPES = (TensorProto.INT64, TensorProto.INT32, TensorProto.INT16,
+             TensorProto.INT8, TensorProto.UINT8)
+
+
+def cast_int_argmax(model, verbose=True):
+    """Insert a Cast to FLOAT in front of any ArgMax/ArgMin over an integer input.
+
+    CLIP's text tower finds the end-of-text token with `text.argmax(dim=-1)` on
+    the raw int64 token ids. TensorRT 8.2 rejects that outright:
+
+        ERROR: onnx2trt_utils.cpp argMinMaxHelper: This version of TensorRT does
+        not support INT32 ArgMin/ArgMax input data.
+
+    ArgMax on FLOAT is supported, and the cast is numerically exact: token ids
+    top out at 49407, well inside float32's exact-integer range of 2^24.
+    """
+    inferred = onnx.shape_inference.infer_shapes(model)
+    types = {}
+    for vi in list(inferred.graph.input) + list(inferred.graph.value_info):
+        try:
+            types[vi.name] = vi.type.tensor_type.elem_type
+        except Exception:
+            continue
+
+    inserted = {}
+    new_nodes = []
+    for node in model.graph.node:
+        if node.op_type in ("ArgMax", "ArgMin") and len(node.input) == 1:
+            src = node.input[0]
+            if types.get(src) in INT_TYPES:
+                if src not in inserted:
+                    cast_out = src + "__as_float"
+                    cast = helper.make_node("Cast", [src], [cast_out],
+                                            to=TensorProto.FLOAT,
+                                            name=(node.name or node.op_type) + "_cast")
+                    new_nodes.append(cast)
+                    inserted[src] = cast_out
+                    if verbose:
+                        print("  cast inserted before %s (%s -> float)"
+                              % (node.op_type, src[:60]))
+                node.input[0] = inserted[src]
+        new_nodes.append(node)
+
+    if inserted:
+        model.graph.ClearField("node")
+        model.graph.node.extend(new_nodes)
+    return len(inserted)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--in", dest="inputs", action="append", required=True,
@@ -118,7 +167,9 @@ def main():
         model = onnx.load(path)
         before = count_mod(model)
         size_before = os.path.getsize(path) / 1e6
+        print("%s:" % os.path.basename(path))
         n = fold_mod(model)
+        c = cast_int_argmax(model)
         after = count_mod(model)
 
         if args.out_dir:
