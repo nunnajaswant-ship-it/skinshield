@@ -53,6 +53,36 @@ class TextEncoder(nn.Module):
         return self.clip.encode_text(tokens)
 
 
+def patch_sdpa_for_opset13():
+    """Replace F.scaled_dot_product_attention with its explicit math form.
+
+    torch only exports `aten::scaled_dot_product_attention` from opset 14 up.
+    TensorRT 8.2 (JetPack 4.6.x on the Jetson Nano) parses opset 13 and has no
+    fused attention operator anyway, so the exported graph should contain plain
+    MatMul + Softmax. This patch makes that happen.
+
+    The maths is identical to PyTorch's math backend:
+        softmax(q * k^T / sqrt(d)) @ v
+    """
+    import math
+    import torch.nn.functional as F
+
+    def _sdpa(query, key, value, attn_mask=None, dropout_p=0.0,
+              is_causal=False, scale=None, **kwargs):
+        d = query.size(-1)
+        s = scale if scale is not None else 1.0 / math.sqrt(d)
+        scores = torch.matmul(query * s, key.transpose(-2, -1))
+        if attn_mask is not None:
+            scores = scores + attn_mask
+        weights = scores.softmax(dim=-1)
+        if dropout_p and dropout_p > 0:
+            weights = F.dropout(weights, p=dropout_p)
+        return torch.matmul(weights, value)
+
+    F.scaled_dot_product_attention = _sdpa
+    print("[export] F.scaled_dot_product_attention patched to explicit matmul/softmax")
+
+
 class FusedInference(nn.Module):
     """Full inference graph: image + text tokens -> logits (matches training)."""
 
@@ -68,21 +98,23 @@ class FusedInference(nn.Module):
         return self.head(fused)
 
 
-def export_onnx(model, head, out_dir, device):
+def export_onnx(model, head, out_dir, device, opset=13, img_size=224):
     os.makedirs(out_dir, exist_ok=True)
     clip = model.float().to(device).eval()
     head = head.float().to(device).eval()
 
     # --- image branch -------------------------------------------------------
+    # NOTE: opset 13 is the maximum the TensorRT 8.2 parser (JetPack 4.6.x on
+    # Jetson Nano) reliably accepts. Opset 17 exports will fail to parse there.
     img_enc = ImageEncoder(clip)
-    dummy_img = torch.randn(1, 3, 224, 224, device=device)
+    dummy_img = torch.randn(1, 3, img_size, img_size, device=device)
     torch.onnx.export(
         img_enc, (dummy_img,),
         os.path.join(out_dir, "image_branch.onnx"),
         input_names=["image"], output_names=["img_feat"],
-        opset_version=17,
+        opset_version=opset, dynamo=False,
     )
-    print("[export] image_branch.onnx OK")
+    print(f"[export] image_branch.onnx OK (opset {opset}, {img_size}x{img_size})")
 
     # --- text branch ---------------------------------------------------------
     txt_enc = TextEncoder(clip)
@@ -91,9 +123,9 @@ def export_onnx(model, head, out_dir, device):
         txt_enc, (dummy_tokens,),
         os.path.join(out_dir, "text_branch.onnx"),
         input_names=["tokens"], output_names=["txt_feat"],
-        opset_version=17,
+        opset_version=opset, dynamo=False,
     )
-    print("[export] text_branch.onnx OK")
+    print(f"[export] text_branch.onnx OK (opset {opset})")
 
     # --- head ----------------------------------------------------------------
     dummy_fused = torch.randn(1, 2048, device=device)
@@ -101,9 +133,9 @@ def export_onnx(model, head, out_dir, device):
         head, (dummy_fused,),
         os.path.join(out_dir, "head.onnx"),
         input_names=["fused"], output_names=["logits"],
-        opset_version=17,
+        opset_version=opset, dynamo=False,
     )
-    print("[export] head.onnx OK")
+    print(f"[export] head.onnx OK (opset {opset})")
 
     # --- class names ----------------------------------------------------------
     with open(os.path.join(out_dir, "class_names.json"), "w") as f:
@@ -140,6 +172,10 @@ def main() -> int:
     parser.add_argument("--head", default="/content/skinshield_out/probe_head.pt")
     parser.add_argument("--out", default="/content/skinshield_export")
     parser.add_argument("--calib-images", type=int, default=64)
+    parser.add_argument("--opset", type=int, default=13,
+                        help="ONNX opset. 13 is the safe maximum for TensorRT 8.2 (JetPack 4.6.x / Jetson Nano).")
+    parser.add_argument("--img-size", type=int, default=224,
+                        help="Square image input size. 160 is the fallback if 224 is too slow on device.")
     args = parser.parse_args()
 
     os.makedirs(args.out, exist_ok=True)
@@ -154,7 +190,8 @@ def main() -> int:
     head.load_state_dict(torch.load(args.head, map_location="cpu"))
     print(f"[export] head loaded from {args.head}")
 
-    export_onnx(clip, head, args.out, device)
+    patch_sdpa_for_opset13()
+    export_onnx(clip, head, args.out, device, opset=args.opset, img_size=args.img_size)
     export_calibration(args.data, args.out, args.calib_images)
 
     print("\nDONE. ONNX files in:", args.out)

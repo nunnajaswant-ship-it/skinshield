@@ -9,7 +9,7 @@ Report date: 2026-10-05
 Build a **safety-first, multimodal dermatology classifier** that takes a **skin image + clinical text** and:
 1. **Stage 1 — Contagion gate:** decides whether the condition is *infectious/potentially contagious* → routes to *"seek medical attention"*.
 2. **Stage 2 — Disease identification:** if non-contagious, names the specific skin disease.
-3. Target deployment: **NVIDIA Jetson Orin Nano** (edge), TensorRT.
+3. Target deployment: **Jetson Nano 4 GB** (JetPack 4.6.6, TensorRT 8.2), FP16 engines.
 
 Originally a 12-class task; **expanded to the full Derm1M ontology** (all ~390 conditions).
 

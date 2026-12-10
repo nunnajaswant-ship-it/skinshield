@@ -212,8 +212,15 @@ skinshield/
 │   ├── stage2plus_trimodal.py     # image + text + clinical metadata
 │   ├── zeroshot_breadth.py        # zero-shot across 150 conditions
 │   ├── run_queue.py               # sequential research queue
-│   ├── export_onnx.py             # ONNX export (edge)
+│   ├── export_onnx.py             # ONNX export, opset 13 (TensorRT 8.2 compatible)
+│   ├── validate_onnx.py           # ONNX vs PyTorch numeric agreement + MAC counts
 │   └── smoke_test.py              # local pipeline test
+├── deploy/                        # Jetson Nano 4 GB port
+│   ├── README.md                  # runbook, gates, latency ladder
+│   ├── jetson_bringup.sh          # read-only device inventory
+│   ├── build_engines.sh           # ONNX -> FP16 TensorRT engines
+│   ├── bench_engines.sh           # latency, throughput, power per engine
+│   └── check_parity.py            # FP16 vs FP32 output agreement on device
 ├── docs/
 │   ├── SKINSHIELD_FULL_TECHNICAL_REPORT.html
 │   ├── SKINSHIELD_COMPLETE_GUIDE.html
@@ -230,7 +237,8 @@ skinshield/
 │   ├── dashboard.jpeg
 │   └── HARDWARE.md
 ├── results/
-│   └── RESULTS.md
+│   ├── RESULTS.md
+│   └── DEVICE_EXPORT.md           # verified ONNX export record + predicted latency
 └── LICENSE
 ```
 
@@ -255,8 +263,14 @@ python codes/train_dermlip.py --data data/curated --out results --batch-size 32
 # 5. leakage-controlled re-evaluation
 python codes/stage2_deleak.py
 
-# 6. export for edge deployment
-python codes/export_onnx.py --data data/curated --head results/probe_head.pt --out export
+# 6. export for edge deployment (opset 13 - required by TensorRT 8.2 on the Jetson Nano)
+python codes/export_onnx.py --data data/curated --head results/probe_head.pt --out export --opset 13
+
+# 7. verify the export matches PyTorch before it leaves the PC
+python codes/validate_onnx.py --dir export --model redlessone/DermLIP_ViT-B-16 --head results/probe_head.pt
+
+# 8. on the device: build FP16 engines, benchmark, check precision parity
+#    see deploy/README.md
 ```
 
 > **Note:** the dataset is 34.5 GB and is not stored in this repository. Download it from the gated `redlessone/Derm1M` dataset after accepting the licence. The DermLIP model (`redlessone/DermLIP_ViT-B-16`) is likewise gated and requires an accepted licence.
@@ -265,9 +279,11 @@ python codes/export_onnx.py --data data/curated --head results/probe_head.pt --o
 
 ## Hardware
 
-The deployment target is a **Raspberry Pi 4B** (or a Jetson Orin Nano for higher throughput) with a camera, a microphone, and four skin/environment sensors. See [`hardware/HARDWARE.md`](hardware/HARDWARE.md) for the wiring and sensor details.
+The deployment target is a **Jetson Nano 4 GB Developer Kit** (JetPack 4.6.6, TensorRT 8.2) with a camera, a microphone, and four skin/environment sensors. The Raspberry Pi 4B remains the sensor-prototype board. See [`hardware/HARDWARE.md`](hardware/HARDWARE.md) for the wiring and [`deploy/README.md`](deploy/README.md) for the porting runbook.
 
-**Target:** fully offline inference, under 100 ms end-to-end, at a hardware cost under US$300.
+**Target:** fully offline inference on the Jetson Nano, at a hardware cost under US$300.
+
+Latency is measured on the device, not assumed: the board is a 128-core Maxwell part with no Tensor Cores, so a 149.6M-parameter ViT at 224 px lands in the hundreds of milliseconds. The FP16 TensorRT median is recorded in [`results/DEVICE_EXPORT.md`](results/DEVICE_EXPORT.md) once the benchmark run finishes, and that measured number is the one we quote.
 
 ---
 

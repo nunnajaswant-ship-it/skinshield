@@ -93,7 +93,7 @@ Derm1M's `hierarchical_disease_label` is a structured ontology. **Verified on th
 | 4 | **Stage 2 — disease ID** | N-way model + metrics | macro-F1 on supported set |
 | 5 | **Zero-shot breadth** | all-conditions zero-shot report | coverage % of ontology reported |
 | 6 | **Evaluation + report** | ablation, confusion, per-class, professor report | fused ≥ best single modality |
-| 7 | **Deploy** | ONNX → Jetson TensorRT, latency | median < 100 ms |
+| 7 | **Deploy** | ONNX (opset 13) → Jetson Nano TensorRT FP16, measured latency | median measured and recorded; ladder 224 → 192 → 160 px if over budget |
 
 ---
 

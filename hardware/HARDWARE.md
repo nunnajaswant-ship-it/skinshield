@@ -6,11 +6,11 @@ SkinShield runs on a commodity edge board with a camera, a microphone and four s
 
 | Item | Specification |
 |---|---|
-| Board | **Raspberry Pi 4B** (4 GB or 8 GB) |
-| Alternative | NVIDIA Jetson Orin Nano (higher throughput) |
-| Camera | Raspberry Pi Camera Module (e.g. Camera Module 3) on the CSI ribbon |
-| Microphone | Analog **MIC module** (VCC / GND / OUT) on the ADC, or a USB microphone |
-| Power | 5 V / 3 A USB-C supply, battery pack for field use |
+| Sensor board | **Raspberry Pi 4B** (4 GB) - the rig in the photo above |
+| Inference target | **Jetson Nano 4 GB** Developer Kit (JetPack 4.6.6, TensorRT 8.2) |
+| Camera | Raspberry Pi Camera Module on the CSI ribbon (v2/IMX219 on the Nano) |
+| Microphone | Analog **MIC module** (VCC / GND / OUT) via an ADS1115 ADC, or a USB microphone |
+| Power | 5 V / 4 A barrel jack on the Nano (10 W mode), battery pack for field use |
 
 ## Sensors
 
@@ -33,6 +33,19 @@ Raspberry Pi 4B
 ```
 
 All modules sit on a single breadboard, so the whole rig is one self-contained unit.
+
+### Porting the rig to the Jetson Nano
+
+The Nano has **no ADC**, so two analog signals need a converter, and its camera support is narrower:
+
+| Signal | On the Pi 4B | On the Jetson Nano |
+|---|---|---|
+| BH1750 light, TCS34725 colour, digital temperature | I2C-1 | I2C-1 on the 40-pin header - no change |
+| Capacitive moisture (analog) | on-board ADC | **ADS1115** on I2C (0x48), channel A0 |
+| MIC module (analog) | on-board ADC | **ADS1115** channel A1, or a USB audio dongle (simpler) |
+| Camera | any CSI camera | **IMX219 (Pi Camera v2)** or IMX477. A Camera Module 3 (IMX708) does not enumerate on L4T 32.x |
+
+Full bring-up and benchmark procedure: [`../deploy/README.md`](../deploy/README.md).
 
 ## Dashboard
 
