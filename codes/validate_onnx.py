@@ -23,6 +23,20 @@ import numpy as np
 import onnx
 import onnxruntime as ort
 
+# TensorRT 8.2 operator support, transcribed from onnx-tensorrt 8.2-GA
+# (docs/operators.md). JetPack 4.6.x ships TRT 8.2, so anything in the
+# UNSUPPORTED set fails to parse on the Jetson Nano, not at runtime.
+TRT82_UNSUPPORTED = {
+    "BitShift", "Compress", "ConcatFromSequence", "ConvInteger", "Det",
+    "DynamicQuantizeLinear", "Hardmax", "IsInf", "MatMulInteger", "MaxRoiPool",
+    "MaxUnpool", "MeanVarianceNormalization", "Mod", "Multinomial",
+    "NegativeLogLikelihoodLoss", "NonZero", "OneHot", "QLinearConv",
+    "QLinearMatMul", "Reciprocal", "RoiAlign", "SequenceAt",
+    "SequenceConstruct", "SequenceEmpty", "SequenceErase", "SequenceInsert",
+    "SequenceLength", "Shrink", "SoftmaxCrossEntropyLoss", "SplitToSequence",
+    "StringNormalizer", "TfIdfVectorizer", "Unique", "Xor",
+}
+
 
 def op_histogram(model):
     return Counter(n.op_type for n in model.graph.node)
@@ -116,9 +130,18 @@ def main():
               f"MACs={n_macs/1e6:9.1f} M ({n_macs/1e9:.2f} GMACs)")
         print(f"          opset={model.opset_import[0].version}  "
               f"ops={dict(sorted(hist.items(), key=lambda kv: -kv[1]))}")
+
+        blocked = sorted(set(hist) & TRT82_UNSUPPORTED)
+        if blocked:
+            print(f"          TRT 8.2 INCOMPATIBLE: {blocked} - the Jetson build will fail")
+            ok = False
+        else:
+            print("          TRT 8.2 operator audit: no unsupported operators")
+
         report[name] = {"size_mb": round(size_mb, 1), "params_m": round(n_params / 1e6, 2),
                         "gmacs": round(n_macs / 1e9, 2),
-                        "opset": model.opset_import[0].version, "ops": dict(hist)}
+                        "opset": model.opset_import[0].version, "ops": dict(hist),
+                        "trt82_unsupported": blocked}
 
     if args.model:
         print("\n-- PyTorch comparison --")

@@ -11,7 +11,7 @@ Target: Jetson Nano 4 GB Developer Kit, JetPack 4.6.6, L4T 32.7.6, TensorRT 8.2.
 
 ---
 
-## 1. Two problems found and fixed before export
+## 1. Three problems found and fixed before export
 
 **Problem 1 - opset.** `codes/export_onnx.py` exported at opset 17. The TensorRT
 8.2 ONNX parser that ships with JetPack 4.6 tops out at **opset 13**
@@ -35,6 +35,25 @@ TensorRT 8.2 has no fused attention operator anyway.
 Fixed: `patch_sdpa_for_opset13()` replaces it with the explicit math form
 `softmax(q * k^T / sqrt(d)) @ v` before tracing. The exported graph now contains
 plain `MatMul` + `Softmax`, which is exactly the shape TensorRT wants to fuse.
+
+**Problem 3 - an operator TensorRT 8.2 simply does not have.** With the export
+working, the graph still contained **12 `Mod` nodes** (one per attention block).
+The onnx-tensorrt 8.2-GA operator table lists `Mod` as **unsupported (N)**, so
+the engine build would have died on the board after a 20-minute wait.
+
+Both operands of every one of those nodes are compile-time constants, so the
+correct fix is to evaluate them once at export time rather than emulate anything
+at runtime. `codes/onnx_fold.py` does exactly that, and `export_onnx.py` calls it
+automatically:
+
+```
+[export] image_branch.onnx: folded 12 Mod node(s) - unsupported by TensorRT 8.2
+[export] text_branch.onnx:  folded 12 Mod node(s) - unsupported by TensorRT 8.2
+```
+
+`codes/validate_onnx.py` now also audits every graph against the full TRT 8.2
+unsupported-operator list, so this class of failure is caught on the PC, not on
+the device.
 
 ---
 
@@ -74,18 +93,20 @@ comes from TensorRT FP16, not from the export itself.
 image_branch: Conv 1 | MatMul 61 | Gemm 12 | Softmax 12 | Erf 12 |
               ReduceMean 52 | Pow 26 | Sqrt 26 | Div 38 | Sub 26 | Mul 63 |
               Add 137 | Reshape 133 | Transpose 97 | Gather 37 | Cast 27 |
-              Slice 24 | Concat 13 | Unsqueeze 12 | Squeeze 12 | Mod 12 |
-              Shape 12 | Constant 323 | ConstantOfShape 1 | Equal 1 |
+              Slice 24 | Concat 13 | Unsqueeze 12 | Squeeze 12 |
+              Shape 12 | Constant 335 | ConstantOfShape 1 | Equal 1 |
               Where 1 | Expand 1
 text_branch:  same shape, plus ArgMax 1 | Flatten 1
 head:         Gemm 2 | Relu 1
 ```
 
-All of these are in the TensorRT 8.2 support matrix. The `Mod` / `ConstantOfShape` /
-`Where` / `Equal` group comes from the patch-extraction and positional-embedding
-slicing at the front of the ViT; if the 8.2 parser complains about any node, that
-pre-processing moves to CPU NumPy - it is the cheapest possible fallback and it is
-the only place those ops appear.
+`Mod` is gone. Everything that remains is `Y` in the TensorRT 8.2 support matrix
+and the audit in `validate_onnx.py` reports clean.
+
+The `ConstantOfShape` / `Where` / `Equal` group is the patch-extraction and
+positional-embedding slicing at the front of the ViT. If the 8.2 parser still
+objects to one of them, that slicing moves to CPU NumPy - it is the cheapest
+fallback and it is the only place those ops appear.
 
 ---
 
@@ -111,7 +132,36 @@ applies: re-export at 192 px (0.73x compute), then 160 px (0.51x), then distil.
 
 ---
 
-## 6. Known limitation of this export run
+## 6. The replay bundle (how "it works on the board" is proven)
+
+The board has no `open_clip`, so it cannot tokenise a caption or run the image
+transform. `codes/make_device_bundle.py` does that on the PC and ships the exact
+tensors plus the PyTorch reference outputs:
+
+| File | Contents |
+|---|---|
+| `input_image.npy` | `float32 [1,3,224,224]` normalised image tensor |
+| `input_tokens.npy` | `int64 [1,77]` token ids of the sample caption |
+| `expected.npz` | `img_feat`, `txt_feat`, `fused`, `logits` straight from PyTorch |
+| `manifest.json` | shapes, class names, caption, PC top-3 |
+
+`deploy/smoke_device.py` then runs the three FP16 engines on the device, rebuilds
+the fused vector, and compares all four stages against `expected.npz`. Cosine of
+0.999 or better on every stage is the acceptance test for the port.
+
+Bundle used for the first run: an atopic-dermatitis test image with the caption
+*"itchy red scaly patches on both forearms, worse in winter, no fever"*.
+
+**Read the demo output correctly:** the head in this bundle is the 12-class smoke
+head, which was trained briefly to prove the pipeline. Its PC top-3
+(hidradenitis suppurativa 0.786, epidermolysis bullosa 0.028, atopic dermatitis
+0.026) is therefore **not** a model-accuracy result and must never be quoted as
+one. What the run proves is numeric parity between PyTorch and TensorRT on the
+device. Accuracy numbers come from `results/RESULTS.md`.
+
+---
+
+## 7. Known limitation of this export run
 
 The head used here is `data/test_out/probe_head.pt`, the **12-class smoke-test
 head** (melanoma, BCC, SCC, atopic dermatitis, psoriasis, hidradenitis
@@ -131,7 +181,7 @@ Nothing else changes: same graphs, same opset, same validation.
 
 ---
 
-## 7. Reproduce
+## 8. Reproduce
 
 ```bash
 # export (PC)

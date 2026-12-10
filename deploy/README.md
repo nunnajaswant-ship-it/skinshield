@@ -8,6 +8,24 @@ Everything here is written for the board we actually have.
 
 ---
 
+## 0. How code gets onto the board
+
+A Jetson Nano is not an Arduino. There is no upload button and no serial flash:
+the micro-USB port only carries a serial console (115200 baud) and a reduced
+5 W power feed. Three ways to move code, in order of effort:
+
+| Route | Needs | Use when |
+|---|---|---|
+| **USB stick** | nothing | first day, no network configured |
+| **Ethernet, direct cable** | static IPs on both ends, then `scp`/`ssh` | iterating over several days |
+| **Serial console** | PuTTY on the micro-USB port at 115200 | no monitor at all (still needs a stick for files) |
+
+For the TensorRT build specifically, power the board from the **5 V / 4 A barrel
+jack**. Micro-USB power caps it at 5 W, the GPU clocks drop, and a build that
+takes 30 minutes starts taking hours.
+
+---
+
 ## 1. What the board actually is
 
 | Property | Jetson Nano 4 GB | Consequence for SkinShield |
@@ -97,7 +115,7 @@ Two things the script now handles that the original version did not:
 in [`../results/DEVICE_EXPORT.md`](../results/DEVICE_EXPORT.md).
 
 Note: the head exported in that run is the 12-class smoke head. The production 2-class gate and
-50-class identifier heads are re-exported on the college PC with the same command - see section 6 of
+50-class identifier heads are re-exported on the college PC with the same command - see section 7 of
 the results file.
 
 ### P2 - Build engines on the device (1-2 h, mostly waiting)
@@ -221,9 +239,22 @@ Option 1 is what ships first. Options 2 and 3 are what the pilot data buys.
 
 | File | Runs on | Purpose |
 |---|---|---|
+| `run_day_one.sh` | device | one command: checks, then builds all three engines in the right order, then proves parity |
 | `jetson_bringup.sh` | device | read-only inventory: L4T, TRT, clocks, camera, I2C, memory, thermals |
 | `build_engines.sh` | device | ONNX -> FP16 TensorRT engines, with timing cache |
 | `bench_engines.sh` | device | median/p99 latency, throughput, power sampling per engine |
-| `check_parity.py` | device | top-1 agreement of the TRT engines vs golden logits from the PC |
+| `smoke_device.py` | device | runs the engines on the replay bundle and compares against PyTorch |
+| `check_parity.py` | device | FP16 vs FP32 agreement, if both engine sets are built |
 
-All four are read-only apart from writing engines and reports into the folder you name.
+All of them are read-only apart from writing engines and reports into the folder you name.
+
+### Day one, end to end
+
+```bash
+# on the PC - build the transfer folder (ONNX graphs + replay bundle + scripts)
+python codes/export_onnx.py --head <head.pt> --out export_nano --opset 13
+python codes/make_device_bundle.py --image <one test image> --head <head.pt> --out bundle
+
+# on the device - one command does the rest
+cd ~/deploy && ./run_day_one.sh ~/skinshield_onnx ~/skinshield_bundle
+```

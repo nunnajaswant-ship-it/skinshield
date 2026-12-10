@@ -137,6 +137,24 @@ def export_onnx(model, head, out_dir, device, opset=13, img_size=224):
     )
     print(f"[export] head.onnx OK (opset {opset})")
 
+    # --- TensorRT 8.2 compatibility -----------------------------------------
+    # TRT 8.2 has no Mod operator, and open_clip emits one per attention block
+    # from two constants. Fold them here; see onnx_fold.py for why this is exact.
+    try:
+        import onnx as _onnx
+        from onnx_fold import fold_mod
+        for name in ("image_branch", "text_branch", "head"):
+            fp = os.path.join(out_dir, name + ".onnx")
+            if not os.path.exists(fp):
+                continue
+            m = _onnx.load(fp)
+            n = fold_mod(m, verbose=False)
+            if n:
+                _onnx.save(m, fp)
+                print(f"[export] {name}.onnx: folded {n} Mod node(s) - unsupported by TensorRT 8.2")
+    except ImportError:
+        print("[export] onnx_fold.py not found - Mod nodes left in the graph")
+
     # --- class names ----------------------------------------------------------
     with open(os.path.join(out_dir, "class_names.json"), "w") as f:
         json.dump(CLASS_NAMES, f, indent=2)
