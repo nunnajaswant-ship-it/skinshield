@@ -113,22 +113,32 @@ fallback and it is the only place those ops appear.
 ## 5. Predicted latency, and why it is only a prediction
 
 The board has 128 Maxwell cores at ~0.92 GHz: **~0.47 TFLOPS FP16 peak**, no
-Tensor Cores, no DLA, no INT8 DP4A.
+Tensor Cores, no DLA, no INT8 DP4A. Crucially it is **one SM**, so a batch-1
+Transformer is a serial chain of LayerNorm -> small GEMM -> GELU -> residual with
+nothing to overlap. Achieved-efficiency is therefore the whole question, and we
+do not have that measurement yet.
 
-| Stage | FLOPs | At 100% of peak | Realistic (30-40% of peak) |
-|---|---|---|---|
-| image branch (224) | 35.1 G | 75 ms | **190-250 ms** |
-| text branch | 5.96 G | 13 ms | **30-60 ms** |
-| head | 0.009 G | < 1 ms | < 1 ms |
-| **end to end** | - | - | **220-310 ms** |
+| Stage | FLOPs | At 100% of peak | At 30% (optimistic) | At 12% (pessimistic) |
+|---|---|---|---|---|
+| image branch (224) | 35.1 G | 75 ms | 250 ms | **620 ms** |
+| text branch | 5.96 G | 13 ms | 40 ms | **105 ms** |
+| head | 0.009 G | < 1 ms | < 1 ms | < 1 ms |
 
-That is the honest arithmetic. It is **not** the sub-100 ms figure that earlier
-planning documents assumed for an Orin Nano, and those documents have been
-corrected. The number that goes into any pitch or paper is the one
+Two independent reviews of this budget disagreed by 2.5x on efficiency
+(25-40% versus 8-15%), which is exactly why the engine must be measured rather
+than modelled. The honest statement today is: **image branch somewhere between
+190 and 620 ms at 224 px, unmeasured.**
+
+What that means for the product: with a 1.5 s bedside target and roughly 535 ms
+reserved for camera capture, preprocessing, text branch and UI, the image branch
+must stay under ~950 ms. Both priors pass at 224 px. A 2x increase - a second
+encoder, flip TTA, or 384 px - does not.
+
+This supersedes the earlier 220-310 ms estimate in this file, which assumed
+30-40% efficiency without justification.
+
+The number that goes into any pitch or paper is the one
 `deploy/bench_engines.sh` prints on the board.
-
-If the measured median lands above budget, the ladder in `deploy/README.md`
-applies: re-export at 192 px (0.73x compute), then 160 px (0.51x), then distil.
 
 ---
 

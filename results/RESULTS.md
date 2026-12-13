@@ -116,3 +116,58 @@ The leak was worth roughly **0.19 macro-F1**. With the leak removed, **fusion be
 - **Metrics:** balanced accuracy and macro-F1 (class-balanced), plus raw accuracy.
 - **Leakage control:** each caption's own diagnosis name removed before text encoding.
 - **Reproducibility:** all scripts in `codes/` regenerate these numbers from the curated dataset.
+
+---
+
+## Threats to validity (verified in code, all open)
+
+These are not hypothetical. Each was confirmed by reading the pipeline, and each
+weakens the numbers above until it is fixed.
+
+**1. The split is not grouped by source.**
+`stage2_disease_id.py:39` calls `train_test_split(d.index, test_size=0.2,
+stratify=d["y"], random_state=42)` with no `groups=` argument, and
+`curate_derm1m.py:123` splits by sampling rows within each class. Derm1M is
+largely web-sourced (YouTube, Reddit, textbooks, atlas scans). Frames from the
+same video, or a photo series from one clinic, can land in both train and test.
+Source identity (watermark, framing, JPEG quality, publisher's skin-tone
+distribution) is far easier to learn than morphology. Magnitude unmeasured.
+Fix: `GroupShuffleSplit` on the `source` column, re-run, report the new baseline.
+
+**2. "Filenames are unique" is not the same as "images are unique".**
+`curate_derm1m.py:20` concludes no dedup is needed because filenames are unique.
+Derm1M contains multiple captions per unique image, and re-uploaded copies keep
+different filenames. Perceptual-hash dedup (Hamming <= 5) is required before the
+grouped split, or near-duplicates still straddle train and test.
+
+**3. The tri-modal metadata is not field-collectible.**
+`stage2plus_trimodal.py:64` builds metadata from `age`, `gender`,
+`body_location`, `skin_concept` (60 dims) and `source_type`. The last two are the
+problem: `source_type` is provenance, and `skin_concept` is Derm1M's
+caption-derived visual-concept field. So `meta_only = 0.2966` is **not** evidence
+that a patient questionnaire carries 30% of the signal, and the 0.8092 / 0.8338
+tri-modal figures need a qualifier. The honest field-collectible subset is age,
+sex and body site. Fix: ablate metadata field by field and re-report.
+
+**4. Undecodable images silently become zero tensors.**
+`train_dermlip.py:175` catches every image-load failure and substitutes
+`torch.zeros(3, 224, 224)`, printing only a warning. Web archives contain
+truncated JPEGs, CMYK, 16-bit PNGs and EXIF-rotated photos. Any fraction of the
+test set encoded as zeros is pure noise in the reported accuracy. Fix: hard-fail,
+and print the decode-failure rate per split.
+
+**5. Per-class detail was never persisted.**
+Only the top-5 and bottom-5 F1 scores were transcribed into the report. The
+50-row table exists only in one terminal scrollback. Fix: dump
+`classification_report` to `results/stage2_per_class.csv` as part of the run.
+
+**6. Test-set resolution is 14,000 rows, so single-split comparison is weak.**
+Standard error of accuracy at n=14k is about 0.4 points. Any intervention
+claiming less than ~1 point must be measured with paired tests (McNemar on
+identical rows) and a bootstrap CI on macro-F1, not by comparing two decimals.
+
+**What this means for the headline numbers:** every figure above should be read
+as an **upper bound** until items 1-3 are re-run. The image-only 0.4404 is the
+figure most exposed, because a fine-tuned model will exploit a source shortcut
+much harder than a logistic probe can.
+
