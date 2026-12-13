@@ -121,6 +121,62 @@ E2 runs inside E0's sealed-test discipline, with three seeds, and its control ro
 the **stacked frozen baseline** from E1 - not the CLS-only probe. Without that control
 the fine-tuning gain is overstated by 2-4 pp.
 
+**Blocker to clear before E2:** the 69,879 images are not on this laptop (only 1,247
+files, 96 MB of the 12-class smoke subset). Stage 8-15 GB from `E:\SkinShield` first.
+
+### E2 in detail - measured on the actual RTX 3050 6 GB
+
+| Item | Value | Source |
+|---|---|---|
+| Vision tower params | 86,192,640 (12 blocks x 7,087,872) | measured |
+| Full fine-tune, bs32, 224, AMP | **13.9 ms/img, 71.8 img/s, 3.79 GiB** | measured |
+| Same with gradient checkpointing | 16.6 ms/img, 1.65 GiB | measured |
+| 256 px, bs16 | 19.6 ms/img, 2.87 GiB | measured |
+| Epoch time (55,903 train) | 13.0 min compute, **~16 min with decode** | derived |
+| 10 epochs + 2 head-only epochs | **~3.5-4 h** | derived |
+| CPU-only (i9-13900) | **350 ms/img -> 5.4 h per epoch** | measured |
+
+**CPU training is not viable.** 2.3 days for one run, before ablations. The i9 is for
+data staging, decode validation and ONNX export - not training.
+
+**Train the full tower. Do not use LoRA.** The 6 GB card fits the whole 86M model at
+batch 32 with 2.2 GiB to spare, and LoRA measured the same 15 ms/img, so it buys no
+throughput for less accuracy. Keep LoRA as one ablation row to prove the point.
+
+| Setting | Value |
+|---|---|
+| Two-phase | 2 epochs head-only (lr 1e-3), then full FT |
+| Head / proj+ln_post / blocks | 1e-3 / 2e-4 / 4e-5 with LLRD 0.85 |
+| Weight decay | 0.05 on matmuls, 0.0 on bias and LayerNorm |
+| Schedule | cosine to 1e-6, 5% warmup, 10-12 epochs |
+| Loss | CE + label smoothing 0.1; **no class balancing** (classes are already within 1.4x of uniform) |
+| EMA | 0.999, evaluate and export the EMA weights |
+| Early stop | val macro-F1, patience 3 |
+| Frozen always | `patch_embed`, `positional_embedding` |
+
+**Augmentation rule for dermatology: move geometry freely, move photometry barely,
+never move hue.** Hue jitter capped at 0.02 (about 3.6 degrees); no grayscale, no
+RandAugment defaults (they contain Solarize/Posterize/AutoContrast, which destroy the
+border gradients SCC and BCC depend on), no mixup, no CutMix, no vertical flip by
+default. Everything the CLIP recipe does by default is wrong for a colour-dependent
+diagnostic task.
+
+**Forgetting canary:** log the cosine similarity between epoch-0 and epoch-k CLS
+embeddings on a fixed 512-image probe set. If it falls below 0.75 by epoch 3, the
+backbone learning rate is too high.
+
+**Do not add a 388-condition intermediate stage by default.** DermLIP already is that
+stage - it was trained on the same 417,257-row Derm1M corpus. Re-running it costs 3-5 h
+for +0 to +2 pp, on the noisiest label set available. Trigger it only if 50-class FT
+plateaus below 0.55 by epoch 6 with normal loss curves.
+
+**Export:** opset 13 with the SDPA patch, static batch 1, head fused into the same
+graph. Measured independently: opset 17 collapses LayerNorm into 26
+`LayerNormalization` nodes, which **TensorRT 8.2.1 cannot parse** - another reason the
+opset-13 choice was right. Verify with ORT parity (<= 1e-5) and then the real gate:
+run the full validation set through the FP16 engine and require macro-F1 within 0.005
+of the PyTorch number.
+
 ---
 
 ## 6. What we cannot claim, and must say out loud
