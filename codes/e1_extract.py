@@ -91,6 +91,11 @@ def main():
 
     man["parent"] = man["hierarchical_disease_label"].map(parent_of)
     man = man[man["filename"].astype(str).isin(need)].copy()
+    if "exists" in man.columns:
+        before = len(man)
+        truthy = man["exists"].astype(str).str.lower().isin(["true", "1", "yes"])
+        man = man[truthy]
+        print("[e1] filtered on exists: %d -> %d rows" % (before, len(man)))
     man = man.drop_duplicates("filename").reset_index(drop=True)
     print("[e1] manifest rows for this split:", len(man))
 
