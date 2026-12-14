@@ -112,12 +112,12 @@ The sensor stream is served through a **Flask web dashboard** for live monitorin
 
 ## Dataset
 
-**Derm1M v2** — 423,016 dermatology image–text pairs (413,210 pretrain + 9,806 validation), released under **CC BY-NC 4.0** for non-commercial research.
+**Derm1M v2** — 413,210 pretraining records plus 9,806 validation records (423,016 rows in the files we downloaded), released under **CC BY-NC 4.0** for non-commercial research. The published Derm1M corpus is larger (1,029,761 image-text pairs from 403,563 unique images, 390 conditions); ours is a working subset.
 
 | Property | Value |
 |---|---|
-| Image–text pairs | 423,016 |
-| Distinct ontology conditions | 388 |
+| Records in our download | 413,210 pretrain + 9,806 validation |
+| Distinct ontology conditions | 388 in our ontology file (the paper reports 390) |
 | Infectious / non-infectious / neither | 49 / 85 / 254 |
 | Sources | YouTube, PubMed, IIYI, textbooks, public collections, Reddit, Twitter |
 | Preprocessing | Images resized to 224×224 and normalised; text tokenised; diagnoses stripped for leakage-controlled evaluation |
