@@ -69,7 +69,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--manifest", default=r"E:\SkinShield\manifest.csv")
     ap.add_argument("--split", default=r"E:\SkinShield\e0\split_sealed.csv")
-    ap.add_argument("--image-root", default=r"E:\SkinShield\images")
+    ap.add_argument("--image-root", default=r"E:\SkinShield\images;E:\imgs")
     ap.add_argument("--out", default=r"E:\SkinShield\e1")
     ap.add_argument("--batch", type=int, default=8)
     ap.add_argument("--chunk", type=int, default=2000)
@@ -94,12 +94,26 @@ def main():
     man = man.drop_duplicates("filename").reset_index(drop=True)
     print("[e1] manifest rows for this split:", len(man))
 
-    print("[e1] indexing image root (one walk) ...")
+    print("[e1] resolving image paths ...")
     t0 = time.time()
-    index = build_index(args.image_root)
-    print("[e1] files found: %d  (%.0fs)" % (len(index), time.time() - t0))
-
-    man["path"] = man["filename"].astype(str).map(lambda f: index.get(os.path.basename(f), ""))
+    man["path"] = ""
+    if "img_path" in man.columns:
+        cand = man["img_path"].astype(str)
+        ok = cand.head(50).map(os.path.exists)
+        print("[e1] manifest has img_path; sample exists %d/50" % int(ok.sum()))
+        if ok.mean() >= 0.98:
+            man["path"] = cand
+            print("[e1] using the manifest img_path column")
+    if (man["path"] == "").all():
+        index = {}
+        for root in [r.strip() for r in args.image_root.split(";") if r.strip()]:
+            if not os.path.isdir(root):
+                print("[e1] WARNING image root not found:", root)
+                continue
+            part = build_index(root)
+            print("[e1] files under %s: %d" % (root, len(part)))
+            index.update(part)
+        man["path"] = man["filename"].astype(str).map(lambda f: index.get(os.path.basename(f), ""))
     missing = int((man["path"] == "").sum())
     print("[e1] images resolved: %d   missing: %d" % (len(man) - missing, missing))
     if len(man) and missing / len(man) > 0.02:

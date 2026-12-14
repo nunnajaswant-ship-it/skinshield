@@ -77,8 +77,24 @@ def preflight(py, out, manifest, split, image_root, need_images):
         problems.append("manifest not found: " + manifest)
     if not os.path.exists(split):
         print("[check] sealed split missing -> will run E0 first")
-    if need_images and not os.path.isdir(image_root):
-        problems.append("image root not found: " + image_root)
+    if need_images:
+        roots = [r.strip() for r in image_root.split(";") if r.strip()]
+        have_root = any(os.path.isdir(r) for r in roots)
+        have_col = False
+        try:
+            import pandas as pd
+            head = pd.read_csv(manifest, nrows=5, low_memory=False)
+            if "img_path" in head.columns:
+                have_col = float(head["img_path"].astype(str).map(os.path.exists).mean()) > 0.5
+                if have_col:
+                    print("[check] manifest img_path column: usable")
+        except Exception:
+            pass
+        if not have_root and not have_col:
+            problems.append("no image root found (%s) and manifest has no usable img_path column"
+                            % image_root)
+        elif have_root:
+            print("[check] image root ok:", [r for r in roots if os.path.isdir(r)])
     if free_gb(out) >= 0 and free_gb(out) < 8:
         problems.append("less than 8 GB free on the output drive")
     if problems:
@@ -166,7 +182,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--manifest", default=r"E:\SkinShield\manifest.csv")
     ap.add_argument("--split", default=r"E:\SkinShield\e0\split_sealed.csv")
-    ap.add_argument("--image-root", default=r"E:\SkinShield\images")
+    ap.add_argument("--image-root", default=r"E:\SkinShield\images;E:\imgs")
     ap.add_argument("--out", default=r"E:\SkinShield\e1")
     ap.add_argument("--batch", type=int, default=16)
     ap.add_argument("--skip-extract", action="store_true")
