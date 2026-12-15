@@ -35,8 +35,10 @@ def main():
     man["filename"] = man["filename"].astype(str)
     spl = pd.read_csv(args.split)
     spl["filename"] = spl["filename"].astype(str)
-    d = spl.merge(man[["filename", "img_path", "condition"]].drop_duplicates("filename"),
-                  on="filename", how="left")
+    cols = ["filename", "img_path"]
+    if "condition" not in spl.columns:
+        cols.append("condition")
+    d = spl.merge(man[cols].drop_duplicates("filename"), on="filename", how="left")
     d["exists"] = d["img_path"].astype(str).map(os.path.exists)
     missing = int((~d["exists"]).sum())
     print("[e2a] split rows %d  with existing file %d  missing %d" % (len(d), d["exists"].sum(), missing))
