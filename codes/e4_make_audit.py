@@ -45,9 +45,11 @@ HTML = """<!DOCTYPE html>
  #done{display:none;padding:30px;background:#132b26;border:1px solid #0b5d57;border-radius:10px}
 </style></head><body><div id="wrap">
 <div id="top"><span id="pos"></span><span id="counts"></span></div>
+<div style="font-size:12px;color:#6f8296;margin-bottom:6px">images in this kit: __N__</div>
 <div id="bar"><div id="fill"></div></div>
 <div id="claim">Claimed class: <span id="cls"></span></div>
-<div id="imgbox"><img id="im" alt=""></div>
+<div id="imgbox"><img id="im" alt="" onerror="this.style.display='none';var e=document.getElementById('err');e.style.display='block';e.textContent='Could not load: '+this.src;"></div>
+<div id="err" style="display:none;color:#ff8080;font-size:14px;margin-top:8px"></div>
 <div id="btns">
   <button id="ok"  onclick="v('correct')"><b>1</b>Correct</button>
   <button id="bad" onclick="v('wrong')"><b>2</b>Wrong label</button>
@@ -129,12 +131,13 @@ def main():
             src = os.path.join(args.subset, rel)
         dst_name = "a%05d.jpg" % n
         shutil.copyfile(src, os.path.join(args.out, "images", dst_name))
-        records.append({"file": "images/" + dst_name,
-                        "claimed": str(row["condition"]),
-                        "source": str(row["filename"])})
+        abs_dir = os.path.abspath(args.out).replace("\\", "/")
+        records.append({"f": "file:///" + abs_dir + "/images/" + dst_name,
+                        "c": str(row["condition"]),
+                        "src": str(row["filename"])})
 
     pd.DataFrame(records).to_csv(os.path.join(args.out, "audit_index.csv"), index=False)
-    html = HTML.replace("__DATA__", json.dumps(records))
+    html = HTML.replace("__N__", str(len(records))).replace("__DATA__", json.dumps(records))
     with open(os.path.join(args.out, "audit.html"), "w", encoding="utf-8") as f:
         f.write(html)
     print("[e4] wrote", os.path.join(args.out, "audit.html"))
