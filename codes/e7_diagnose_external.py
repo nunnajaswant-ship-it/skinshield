@@ -70,11 +70,11 @@ def main():
     man = pd.read_csv(args.manifest, low_memory=False)
     meta = idx[["filename"]].merge(man[["filename", "condition"]].drop_duplicates("filename"),
                                    on="filename", how="left")
-    v2 = LV2.apply_map(meta.assign(condition=meta["condition"].astype(str)))
-    keep = np.zeros(n, dtype=bool)
-    keep[v2.index.values] = True
-    y2 = np.full(n, "", dtype=object)
-    y2[v2.index.values] = v2["label_v2"].values
+    # Map row-by-row with map_label. Do NOT use LV2.apply_map here: it filters
+    # and resets the index, so its .index no longer addresses the feature rows.
+    lab = [LV2.map_label(c) for c in meta["condition"].astype(str)]
+    keep = np.array([x is not None for x in lab])
+    y2 = np.array([x if x is not None else "" for x in lab], dtype=object)
     tr = (split == "train") & keep
     te = (split == "test") & keep
 

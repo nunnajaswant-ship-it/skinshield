@@ -53,7 +53,13 @@ def map_label(condition):
 
 
 def apply_map(df, col="condition"):
-    """Return a copy of df with v2 labels and dropped classes removed."""
+    """Return a copy of df with v2 labels and dropped classes removed.
+
+    WARNING: rows are filtered and the index is reset. The result is not
+    positionally aligned with the input, so never use its .index to address
+    the original rows. If you need per-row labels (features in row order),
+    use `[map_label(c) for c in df[col]]` and build the keep mask yourself.
+    """
     out = df.copy()
     out["label_v2"] = out[col].map(map_label)
     out = out[out["label_v2"].notna()].reset_index(drop=True)
