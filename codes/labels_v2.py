@@ -60,31 +60,13 @@ def apply_map(df, col="condition"):
     return out
 
 
-def classes_v2():
-    """The 38 v2 class names, given the 50 original ones."""
-    global CLASSES_V2
-    base = [
-        "allergic contact dermatitis", "irritated seborrheic keratosis (from \"sk/isk\")",
-        "psoriasis", "dermatitis", "nevus", "melanoma", "keratosis", "eczema",
-        "basal cell carcinoma", "squamous cell carcinoma", "proliferations", "urticaria",
-        "acne", "lichen planus", "alopecia", "vitiligo", "rosacea", "ulcer",
-        "seborrheic keratoses", "lupus erythematosus", "vasculitis", "hemangioma",
-        "contact dermatitis", "cyst", "lentigo", "vascular", "scar", "drug eruption",
-        "nail disease", "kaposi sarcoma", "ichthyosis", "bullous pemphigoid",
-        "pityriasis rosea", "erythema multiforme", "epidermolysis bullosa",
-        "onychomycosis", "dermatofibroma", "systemic disease", "neurofibromatosis",
-        "stevens-johnson syndrome", "bullous disease", "cutaneous t cell lymphoma",
-        "acanthosis nigricans", "scleroderma", "hyperpigmentation", "keratosis pilaris",
-        "skin tag", "milia", "pemphigus vulgaris", "keratoderma",
-    ]
-    mapped = sorted({m for m in (map_label(c) for c in base) if m})
-    CLASSES_V2 = mapped
-    return mapped
-
+def classes_from(labels):
+    """v2 class names for an iterable of original labels (compute from the data,
+    never hardcode: one wrong quote in a string silently changes the class count)."""
+    out = {map_label(c) for c in labels}
+    out.discard(None)
+    return sorted(out)
 
 if __name__ == "__main__":
-    cs = classes_v2()
-    print("v2 classes:", len(cs))
-    for c in cs:
-        print("  -", c)
-    print("\ndropped:", len(DROP), "| merged into:", len(set(MERGE.values())), "targets")
+    print("import labels_v2 and call classes_from(df['condition']) - counts depend on the data")
+    print("dropped:", len(DROP), "| merge targets:", len(set(MERGE.values())))
