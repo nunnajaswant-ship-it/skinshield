@@ -139,16 +139,24 @@ def main():
     coarse = LogisticRegression(max_iter=3000, C=C, class_weight="balanced", n_jobs=-1)
     coarse.fit(Xs[sub_tr], yp[sub_tr])
     parent_of_class = np.array([p2i[p_str[np.where(y == i)[0][0]]] for i in range(len(classes))])
+    # the coarse model only knows parents present in TRAIN; map to its own column order
+    coarse_cols = {int(c): j for j, c in enumerate(coarse.classes_)}
+
+    def coarse_logprob(X):
+        pr = coarse.predict_proba(X)
+        pr = np.hstack([pr, np.ones((pr.shape[0], 1), dtype=pr.dtype)])  # last col = unknown parent
+        cols = np.array([coarse_cols.get(int(p), pr.shape[1] - 1) for p in parent_of_class])
+        return np.log(np.clip(pr[:, cols], 1e-9, 1))
 
     best_lam, best_f1 = 0.0, -1
     for lam in (0.0, 0.25, 0.5, 1.0):
         sc = np.log(np.clip(fine.predict_proba(Xs[sub_va]), 1e-9, 1)) + \
-             lam * np.log(np.clip(coarse.predict_proba(Xs[sub_va])[:, parent_of_class], 1e-9, 1))
+             lam * coarse_logprob(Xs[sub_va])
         f1 = f1_score(y[sub_va], sc.argmax(1), average="macro", zero_division=0)
         if f1 > best_f1:
             best_f1, best_lam = f1, lam
     sc = np.log(np.clip(fine.predict_proba(Xs[te]), 1e-9, 1)) + \
-         best_lam * np.log(np.clip(coarse.predict_proba(Xs[te])[:, parent_of_class], 1e-9, 1))
+         best_lam * coarse_logprob(Xs[te])
     pred_h = sc.argmax(1)
     acc = accuracy_score(y[te], pred_h)
     bal = balanced_accuracy_score(y[te], pred_h)
