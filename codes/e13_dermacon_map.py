@@ -49,7 +49,7 @@ def main():
             md.loc[md["Image_name"].astype(str).isin(names), "split"] = tag
             print("[e13] %s: %d rows" % (tag, len(names)))
 
-    cols = [c for c in ["Image_name", "v2", "Disease_label", "Main_class", "Sub_class",
+    cols = [c for c in ["Image_name", "Subject_ID", "v2", "Disease_label", "Main_class", "Sub_class",
                         "Fitzpatrick", "Monk_skin_tone", "Sex", "Age", "split"] if c in md.columns]
     out = md[cols].copy()
     out.to_csv(os.path.join(args.out, "dermacon_v2.csv"), index=False)

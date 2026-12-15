@@ -36,6 +36,7 @@ def mets(y, pred, K):
 
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("--root", default=r"E:\SkinShield\datasets\DermaCon-IN")
     ap.add_argument("--out", default=r"E:\SkinShield\dermacon")
     ap.add_argument("--min-n", type=int, default=15)
     ap.add_argument("--folds", type=int, default=5)
@@ -44,8 +45,21 @@ def main():
     od = pd.read_csv(os.path.join(args.out, "dermacon_order.csv"))
     F = l2(np.load(os.path.join(args.out, "dermacon_cls12.npy")).astype(np.float32))
     mp = pd.read_csv(os.path.join(args.out, "dermacon_v2.csv"), low_memory=False)
+    if "Subject_ID" not in mp.columns:
+        # e13 did not carry Subject_ID; take it from the raw metadata (Image_name -> Subject_ID)
+        import glob
+        hits = (glob.glob(os.path.join(args.root, "METADATA", "Skin_Metadata*.csv")) or
+                glob.glob(os.path.join(args.root, "Skin_Metadata*.csv")))
+        if not hits:
+            raise SystemExit("Subject_ID not in dermacon_v2.csv and raw metadata not found under " + args.root)
+        raw = pd.read_csv(hits[0], usecols=["Image_name", "Subject_ID"], low_memory=False)
+        mp = mp.merge(raw.drop_duplicates("Image_name"), on="Image_name", how="left")
+        print("[e15] Subject_ID read from", os.path.basename(hits[0]))
     cols = ["Image_name", "Subject_ID", "Fitzpatrick", "Monk_skin_tone", "split", "Disease_label"]
     d = od.merge(mp[cols].drop_duplicates("Image_name"), on="Image_name", how="left")
+    if d["Subject_ID"].isna().any():
+        print("[e15] WARNING: %d rows have no Subject_ID (grouped as their own)" % int(d["Subject_ID"].isna().sum()))
+        d["Subject_ID"] = d["Subject_ID"].fillna("NA_" + d["Image_name"].astype(str))
     assert len(d) == len(F), "order/features length mismatch"
     vc = d["v2"].value_counts()
     shared = sorted(vc[vc >= args.min_n].index)
