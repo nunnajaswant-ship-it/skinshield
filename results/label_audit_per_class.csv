@@ -1,0 +1,51 @@
+c,n,correct,wrong,no_lesion,unsure,agree_strict,agree_of_lesion,no_lesion_rate
+syphilis,40,3,34,3,0,0.075,0.0811,0.075
+proliferations,40,4,32,4,0,0.1,0.1111,0.1
+tinea,40,5,31,4,0,0.125,0.1389,0.1
+"irritated seborrheic keratosis (from ""sk/isk"")",40,9,20,11,0,0.225,0.3103,0.275
+scar,40,9,29,2,0,0.225,0.2368,0.05
+allergic contact dermatitis,40,11,12,15,2,0.275,0.4783,0.375
+keratosis,40,12,20,8,0,0.3,0.375,0.2
+cellulitis,40,12,23,5,0,0.3,0.3429,0.125
+vascular,40,12,22,5,1,0.3,0.3529,0.125
+scabies,40,12,23,5,0,0.3,0.3429,0.125
+systemic disease,40,13,19,7,1,0.325,0.4062,0.175
+squamous cell carcinoma,40,13,27,0,0,0.325,0.325,0.0
+contact dermatitis,40,13,16,10,1,0.325,0.4483,0.25
+tinea corporis,40,13,27,0,0,0.325,0.325,0.0
+skin diseases caused by warts,40,14,21,5,0,0.35,0.4,0.125
+lichen planus,40,14,18,7,1,0.35,0.4375,0.175
+cyst,40,16,13,8,3,0.4,0.5517,0.2
+seborrheic keratoses,40,16,24,0,0,0.4,0.4,0.0
+lupus erythematosus,40,17,20,3,0,0.425,0.4595,0.075
+alopecia,40,17,12,11,0,0.425,0.5862,0.275
+nevus,40,17,19,2,2,0.425,0.4722,0.05
+dermatitis,40,17,14,7,2,0.425,0.5484,0.175
+urticaria,40,18,22,0,0,0.45,0.45,0.0
+neurofibromatosis,40,18,15,7,0,0.45,0.5455,0.175
+hemangioma,40,18,15,7,0,0.45,0.5455,0.175
+impetigo,40,19,21,0,0,0.475,0.475,0.0
+vasculitis,40,19,20,1,0,0.475,0.4872,0.025
+psoriasis,40,19,15,6,0,0.475,0.5588,0.15
+molluscum contagiosum,40,20,17,2,1,0.5,0.5405,0.05
+herpes zoster,40,20,12,7,1,0.5,0.625,0.175
+dermatofibroma,40,20,12,5,3,0.5,0.625,0.125
+drug eruption,40,20,15,5,0,0.5,0.5714,0.125
+basal cell carcinoma,40,21,12,7,0,0.525,0.6364,0.175
+eczema,40,21,12,4,3,0.525,0.6364,0.1
+lentigo,40,22,10,7,1,0.55,0.6875,0.175
+ichthyosis,40,22,15,3,0,0.55,0.5946,0.075
+herpes simplex virus,40,23,13,3,1,0.575,0.6389,0.075
+epidermolysis bullosa,40,24,8,3,5,0.6,0.75,0.075
+onychomycosis,40,24,12,4,0,0.6,0.6667,0.1
+acne,40,25,9,6,0,0.625,0.7353,0.15
+vitiligo,40,25,10,5,0,0.625,0.7143,0.125
+pityriasis rosea,40,25,11,4,0,0.625,0.6944,0.1
+rosacea,40,26,13,1,0,0.65,0.6667,0.025
+erythema multiforme,40,26,10,4,0,0.65,0.7222,0.1
+bullous pemphigoid,40,27,11,2,0,0.675,0.7105,0.05
+nail disease,40,27,3,10,0,0.675,0.9,0.25
+folliculitis,40,28,10,2,0,0.7,0.7368,0.05
+ulcer,40,28,11,1,0,0.7,0.7179,0.025
+kaposi sarcoma,40,30,10,0,0,0.75,0.75,0.0
+melanoma,40,34,1,5,0,0.85,0.9714,0.125
