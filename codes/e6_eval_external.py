@@ -127,19 +127,34 @@ def main():
         cl[["isic_id", "ours", "tone"]].to_csv(order, index=False)
     F = l2(F.astype(np.float32))
 
-    # ---- 4. score
-    pred = clf.predict(F)
-    ytrue = np.array([c2i[c] for c in cl["ours"]])
+    # ---- 4. scoring
+    present = sorted(set(cl["ours"]))
+
+    # (a) the deployed 38-class head scored against a 7-class subset - reference only
+    pred38 = clf.predict(F)
+    ytrue38 = np.array([c2i[c] for c in cl["ours"]])
+    acc38 = accuracy_score(ytrue38, pred38)
+    print("[e6] (a) deployed 38-class head on this subset: acc %.4f" % acc38)
+
+    # (b) fair test: probe restricted to the classes both taxonomies share
+    p2i = {c: i for i, c in enumerate(present)}
+    sel = tr & np.isin(y2, present)
+    clf7 = LogisticRegression(max_iter=3000, C=3.0, class_weight="balanced")
+    clf7.fit(X[sel], np.array([p2i[c] for c in y2[sel]]))
+    print("[e6] (b) restricted probe on the %d shared classes: %d of our rows" % (len(present), int(sel.sum())))
+
+    pred = clf7.predict(F)
+    ytrue = np.array([p2i[c] for c in cl["ours"]])
     acc = accuracy_score(ytrue, pred)
     bal = balanced_accuracy_score(ytrue, pred)
     f1 = f1_score(ytrue, pred, average="macro", zero_division=0)
     print("\n================ EXTERNAL TEST: MILK10k clinical close-ups ================")
-    print(" n = %d   classes = %d   random chance = %.4f" % (len(cl), len(classes), 1.0 / len(classes)))
+    print(" n = %d   classes = %d   random chance = %.4f" % (len(cl), len(present), 1.0 / len(present)))
     print(" accuracy %.4f   balanced %.4f   macro-F1 %.4f" % (acc, bal, f1))
     print("===========================================================================")
 
     rows = []
-    for c, i in c2i.items():
+    for c, i in p2i.items():
         msk = ytrue == i
         if msk.sum():
             rows.append({"class": c, "n": int(msk.sum()),
@@ -149,13 +164,13 @@ def main():
 
     print("\nby skin tone class (0 = very dark ... 5 = very light):")
     for t, g in cl.assign(pred=pred).groupby("tone"):
-        msk = np.array([c2i[x] for x in g["ours"]])
+        msk = np.array([p2i[x] for x in g["ours"]])
         print("  tone %s: n=%4d  acc %.4f  macroF1 %.4f" %
               (t, len(g), accuracy_score(msk, g["pred"]), f1_score(msk, g["pred"], average="macro", zero_division=0)))
 
     json.dump({"acc": round(float(acc), 4), "balanced": round(float(bal), 4), "macro_f1": round(float(f1), 4),
-               "n": len(cl), "classes": len(classes), "chance": round(1.0 / len(classes), 4),
-               "per_class": rows},
+               "n": len(cl), "classes": len(present), "chance": round(1.0 / len(present), 4),
+               "deployed38_acc_on_subset": round(float(acc38), 4), "per_class": rows},
               open(os.path.join(args.out, "e6_results.json"), "w"), indent=2)
     print("\n[e6] wrote e6_results.json")
 
