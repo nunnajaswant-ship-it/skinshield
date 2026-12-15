@@ -105,3 +105,57 @@ centroids as our own test rows.
 python e6_eval_external.py --milk E:\SkinShield\datasets\MILK10k
 python e7_diagnose_external.py
 ```
+
+## E8 / E9 / E10 follow-up: why does SK fail?
+
+All numbers on the same cached features; MILK remains an untouched external test.
+
+### E8 - composition, centroid match, probe sweep
+
+- Our SK train class (n=3,008) = 1,453 `seborrheic keratoses` + 1,555
+  `irritated seborrheic keratosis (from "sk/isk")`. Dermoscopy-word share 0.026, so this
+  is not a dermoscopy-vs-clinical mismatch.
+- Centroid cross-similarity: MILK SK mean is nearest our SCC (0.89) and BCC (0.89)
+  centroid; our own SK centroid only 0.81 (lowest column for every MILK class).
+  MILK melanoma mean is nearest our nevus centroid (0.91) vs our melanoma 0.88.
+- Probe sweep (C 0.3-10 x balanced/unweighted): SK recall is **0.000 at every setting**
+  (SK predicted 0 times). Not a regularisation or class-weight artefact. Best MILK
+  balanced = C=10 balanced 0.5208 / macro-F1 0.4170 (vs 0.5193 / 0.4139 at C=3).
+  Unweighted raises MILK accuracy to 0.677 by favouring BCC but balanced stays ~0.49.
+
+### E9 - is the irritated-SK merge the cause?
+
+| variant | n train | in-domain bal | MILK acc | MILK bal | MILK F1 | SK recall |
+|---|---|---|---|---|---|---|
+| A baseline SK=all 3,008 | 11,369 | 0.6398 | 0.6291 | 0.5193 | 0.4139 | 0.000 |
+| B clean SK only (irritated dropped) | 9,814 | 0.6303 | 0.6268 | 0.5170 | 0.4083 | 0.000 |
+| C 8-class, irritated SK separate | 11,369 | 0.5721 | 0.6268 | 0.5147 | 0.4117 | 0.000 |
+| D B with C=10 | 9,814 | 0.6313 | 0.6250 | 0.5198 | 0.4089 | 0.000 |
+
+No variant recovers SK. The class boundary is not the problem.
+
+### E10 - is our SK class even the clinical SK concept?
+
+- Our sealed test, 7 classes (n=2,972): probe acc 0.6386 / balanced 0.6398 / F1 0.6280;
+  zero-shot text acc 0.4028 / balanced 0.4741 / F1 0.4240.
+  SK recall: **probe 0.768 in-domain vs zero-shot 0.107**.
+- Our 3,008 SK training rows classified by the zero-shot text model:
+  only 394 (13.1%) are called SK; 652 DF, 675 melanoma, 579 BCC, 339 SCC, 198 nevus,
+  171 hemangioma. By subtype: clean SK rows 24.0% called SK; irritated SK rows 3.0% called SK.
+- Sample irritated-SK captions read "red, inflamed patches ... inflammatory skin disease ...
+  overactive immune response" - not SK descriptions. The Derm1M SK label looks semantically noisy.
+- MILK SK (n=340) zero-shot: 128 (37.6%) called SK - the text concept matches MILK SK
+  better than it matches our own SK training rows.
+
+**Conclusion:** the SK failure is a label-quality problem in our SK class, not a probe or
+taxonomy-split problem. Fixing SK needs clean SK training images (DermaCon-IN, DERM12345),
+not more probe tuning on Derm1M. MILK stays a locked external test; DermaCon-IN will be
+used as the dev set for any fix and MILK re-scored only after that.
+
+### Reproduce
+
+```
+python e8_diagnose_failures.py
+python e9_sk_probe_test.py
+python e10_sk_text_check.py
+```
