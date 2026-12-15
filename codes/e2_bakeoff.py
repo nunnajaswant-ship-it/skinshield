@@ -35,8 +35,8 @@ OPEN_CLIP_MODELS = [
     ("biomedclip", "hf-hub:microsoft/BiomedCLIP-PubMedBERT_256-vit_base_patch16_224", None),
 ]
 
-HF_VISION_MODELS = [
-    ("dinov3_vitb16", "facebook/dinov3-vitb16-pretrain-lvd1689m"),
+TIMM_MODELS = [
+    ("dinov3_vitb16", "vit_base_patch16_dinov3"),
 ]
 
 
@@ -59,6 +59,29 @@ def extract_open_clip(name, model_id, pretrained, paths, device, batch=32):
             x = torch.stack(imgs).to(device)
             f = model.encode_image(x).float().cpu().numpy()
             feats.append(f)
+            if (i // batch) % 20 == 0:
+                print("    %s %d/%d" % (name, min(i + batch, len(paths)), len(paths)), flush=True)
+    return np.concatenate(feats)
+
+
+def extract_timm(name, model_name, paths, device, batch=32):
+    import timm
+    from timm.data import resolve_data_config
+    from timm.data.transforms_factory import create_transform
+    model = timm.create_model(model_name, pretrained=True, num_classes=0).eval().to(device)
+    cfg = resolve_data_config({}, model=model)
+    transform = create_transform(**cfg)
+    feats = []
+    with torch.no_grad():
+        for i in range(0, len(paths), batch):
+            imgs = []
+            for p in paths[i:i + batch]:
+                try:
+                    imgs.append(transform(Image.open(p).convert("RGB")))
+                except Exception:
+                    imgs.append(torch.zeros(3, 224, 224))
+            x = torch.stack(imgs).to(device)
+            feats.append(model(x).float().cpu().numpy())
             if (i // batch) % 20 == 0:
                 print("    %s %d/%d" % (name, min(i + batch, len(paths)), len(paths)), flush=True)
     return np.concatenate(feats)
@@ -137,7 +160,9 @@ def main():
                 print("[e2] %-16s cached %s" % (name, F.shape))
             else:
                 t0 = time.time()
-                F = extract_open_clip(name, model_id, pretrained, paths, device, args.batch)
+                torch.cuda.empty_cache()
+                b = 8 if name == "biomedclip" else args.batch
+                F = extract_open_clip(name, model_id, pretrained, paths, device, b)
                 np.save(out, F.astype(np.float16))
                 print("[e2] %-16s extracted %s in %.0fs" % (name, F.shape, time.time() - t0))
             X = l2(F.astype(np.float32))
@@ -148,14 +173,15 @@ def main():
             print("[e2] %-16s FAILED: %s" % (name, str(e)[:200]))
         sys.stdout.flush()
 
-    for name, model_id in HF_VISION_MODELS:
+    for name, model_id in TIMM_MODELS:
         out = os.path.join(feat_dir, name + ".npy")
+        torch.cuda.empty_cache()
         try:
             if os.path.exists(out):
                 F = np.load(out)
             else:
                 t0 = time.time()
-                F = extract_hf_vision(name, model_id, paths, device, args.batch)
+                F = extract_timm(name, model_id, paths, device, args.batch)
                 np.save(out, F.astype(np.float16))
                 print("[e2] %-16s extracted %s in %.0fs" % (name, F.shape, time.time() - t0))
             X = l2(F.astype(np.float32))
