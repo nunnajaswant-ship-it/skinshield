@@ -134,10 +134,11 @@ def main():
     Xo20 = X[tr20]
     yo20 = np.array([p2i[c] for c in y2[tr20]])
     d20 = dc_tr & d["v2"].isin(shared).values
+    ydc20 = np.array([p2i.get(c, -1) for c in d["v2"]])  # 20-class indices (not the 38-class ydc)
     print("\n[e21] fitting shared-20 restricted combined x5 probe (ours %d + DermaCon %d) ..." % (
         int(tr20.sum()), int(d20.sum())))
     Xc20 = np.vstack([Xo20, Fd[d20]])
-    yc20 = np.concatenate([yo20, ydc[d20]])
+    yc20 = np.concatenate([yo20, ydc20[d20]])
     sw20 = np.concatenate([np.ones(len(yo20)), np.full(int(d20.sum()), 5.0)])
     comb20 = LogisticRegression(max_iter=3000, C=3.0, class_weight="balanced")
     comb20.fit(Xc20, yc20, sample_weight=sw20)
@@ -168,10 +169,11 @@ def main():
     Xo7 = X[tr7]
     yo7 = np.array([pmap[c] for c in y2[tr7]])
     d7 = dc_tr & d["v2"].isin(present).values
+    ydc7 = np.array([pmap.get(c, -1) for c in d["v2"]])  # 7-class indices (not the 38-class ydc)
     print("\n[e21] fitting 7-class combined x5 probe (ours %d + DermaCon %d) ..." % (
         int(tr7.sum()), int(d7.sum())))
     Xc7 = np.vstack([Xo7, Fd[d7]])
-    yc7 = np.concatenate([yo7, ydc[d7]])
+    yc7 = np.concatenate([yo7, ydc7[d7]])
     sw7 = np.concatenate([np.ones(len(yo7)), np.full(int(d7.sum()), 5.0)])
     comb7 = LogisticRegression(max_iter=3000, C=3.0, class_weight="balanced")
     comb7.fit(Xc7, yc7, sample_weight=sw7)
