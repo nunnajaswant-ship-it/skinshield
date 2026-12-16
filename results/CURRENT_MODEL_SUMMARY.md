@@ -1,8 +1,17 @@
 # SkinShield image-only classifier - current model and evidence summary
 
 Date: 16 Dec 2026. This is the one-page state of the image-only disease classifier after
-E0-E19. Every number below is from a real run in `codes/`; detail in the per-experiment
+E0-E23. Every number below is from a real run in `codes/`; detail in the per-experiment
 results files listed at the bottom.
+
+## UPDATE 16 Dec - taxonomy v3 adopted (E23)
+
+v3 = v2 with tinea corporis merged into tinea (37-class space; 34-class active core after
+quarantining syphilis, cellulitis, neurofibromatosis). The default combined-x5 probe
+retrained with v3 gives: in-domain 0.4318 / 0.4960 / 0.4395 (acc/bal/F1); DermaCon-IN
+official test all-mapped acc **0.6428**, shared-19 acc 0.6520 / bal 0.4521 / F1 0.4495;
+MILK 7-class head accuracy 0.5817. tinea family F1 0.611+0.367 -> merged 0.747. See
+`E23_V3_APPLIED.md`. Numbers in the tables below are the v2 reference (E0-E22).
 
 ## Current recommended model (default)
 
