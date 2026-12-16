@@ -1,6 +1,13 @@
 # E29 - final image-only model report: top-1/3/5 and per-class scores
 
 Date: 17 Dec 2026. Machine: college PC. Code: `e29_final_report.py` at commit `857d806`.
+
+> **Post-audit correction (E30-E32):** E30/E31 found 304 in-domain test rows with cosine
+> >0.99 to a training row (2,189 >0.95) - cross-filename near-duplicates the cluster rule
+> missed (external beds clean: 0 such duplicates). In-domain should be quoted de-duplicated:
+> excluding >0.95 -> top-1 38.24% / top-3 59.14% / top-5 69.33% / bal 0.4427 / F1 0.3872
+> (excluding >0.99 only: 41.41 / 62.38 / 72.05 / 0.4737 / 0.4195). See `E32_DEDUP_INDOMAIN.md`.
+> External DermaCon-IN + MILK10k rows stand as below.
 Model: v3 37 classes, frozen DermLIP ViT-B-16 `cls12`, balanced logistic C=3, trained on
 Derm1M sealed train (53,800) + DermaCon-IN official train (3,156) x5 + DERM12345 7-class
 train (9,612) x1; log-prob offsets DF -2.0 / melanoma +1.0; SK text-margin boost lambda 0.5.

@@ -13,6 +13,10 @@ official train x1 + log-prob offsets (DF -2.0, melanoma +1.0) + SK text-margin b
 (task-specific 7-class probe with lambda 2: 0.6716 / 0.5382 / 0.5006); in-domain v3
 37-class 0.4188 / 0.4780 / 0.4240 (label-noise capped). Full table + caveats:
 `E28_FINAL_CONFIG.md`, `E23_V3_APPLIED.md`, `E25_MILK_OFFSET.md`, `E27_SK_TEXT.md`.
+Leak audit (E30-E32): external beds clean (0 >0.99 duplicates); in-domain has 304 >0.99
+near-duplicate test rows - quote de-duplicated in-domain 0.3824 top-1 / 0.4427 bal /
+0.3872 F1 (excluding >0.95) or 0.4141 / 0.4737 / 0.4195 (>0.99 only); see
+`E30_E31_LEAK_AUDIT.md`, `E32_DEDUP_INDOMAIN.md`.
 
 ## UPDATE 16 Dec - taxonomy v3 adopted (E23)
 
