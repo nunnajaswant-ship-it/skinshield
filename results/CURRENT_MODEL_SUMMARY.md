@@ -1,8 +1,18 @@
 # SkinShield image-only classifier - current model and evidence summary
 
 Date: 16 Dec 2026. This is the one-page state of the image-only disease classifier after
-E0-E23. Every number below is from a real run in `codes/`; detail in the per-experiment
+E0-E28. Every number below is from a real run in `codes/`; detail in the per-experiment
 results files listed at the bottom.
+
+## UPDATE 17 Dec - final config (E28)
+
+Model = v3 37-class, combined x5 (DermaCon-IN official train x5) + DERM12345 7-class
+official train x1 + log-prob offsets (DF -2.0, melanoma +1.0) + SK text-margin boost
+(lambda 0.5). Final metrics: DermaCon-IN official test all-mapped acc 0.6415, shared-19
+0.6507 acc / 0.4592 balanced / 0.4462 macro-F1; MILK 7-class head accuracy 0.6462
+(task-specific 7-class probe with lambda 2: 0.6716 / 0.5382 / 0.5006); in-domain v3
+37-class 0.4188 / 0.4780 / 0.4240 (label-noise capped). Full table + caveats:
+`E28_FINAL_CONFIG.md`, `E23_V3_APPLIED.md`, `E25_MILK_OFFSET.md`, `E27_SK_TEXT.md`.
 
 ## UPDATE 16 Dec - taxonomy v3 adopted (E23)
 
