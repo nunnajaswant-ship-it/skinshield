@@ -95,9 +95,11 @@ distillation, encoder swap, fusion, fine-tune) all <= baseline (E1-E3). After cl
 - clean Indian training data raises DermaCon accuracy massively (0.30 -> 0.58 combined),
 - a task-specific 20-class probe reaches 0.504 balanced (vs 0.455 for the 38-class head),
 - the frozen-feature linear ceiling is ~0.575 balanced on DermaCon 20 classes and ~0.66 on
-  MILK 7 classes, so further real gains need either a stronger/non-linear probe, more
-  clean clinical data for the weak classes (SK, melanoma), or encoder fine-tuning on
-  clean data with GPU.
+  MILK 7 classes,
+- a 2-layer MLP probe (E20) is worse than logistic on DermaCon OOF (-2.7 pp balanced),
+  the DermaCon official split and MILK (-0.5 pp macro-F1), so the linear probe is the
+  best classifier head; further real gains need more clean clinical data for the weak
+  classes (SK, melanoma) or encoder fine-tuning on clean data with GPU.
 
 ## Evidence files
 
@@ -106,4 +108,5 @@ distillation, encoder swap, fusion, fine-tune) all <= baseline (E1-E3). After cl
 - `E6_E7_EXTERNAL_MILK.md` - MILK external validation + SK diagnosis (E8-E10)
 - `E14_DERMACON_IN.md`, `E15_DERMACON_CEILING.md`, `E16_DERMACON_COMBINED.md` - DermaCon-IN
 - `E17_FULL_COMBINED.md`, `E18_DERM12345.md`, `E19_FULL_WITH_DERM.md` - current combined model
+- `E20_MLP_PROBE.md` - non-linear probe test (negative; logistic stays)
 - `results/CURRENT_MODEL_SUMMARY.md` - this file
