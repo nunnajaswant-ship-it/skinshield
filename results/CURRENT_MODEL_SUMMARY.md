@@ -1,0 +1,109 @@
+# SkinShield image-only classifier - current model and evidence summary
+
+Date: 16 Dec 2026. This is the one-page state of the image-only disease classifier after
+E0-E19. Every number below is from a real run in `codes/`; detail in the per-experiment
+results files listed at the bottom.
+
+## Current recommended model (default)
+
+- **Features**: frozen DermLIP ViT-B-16, `cls12_proj` (512-d, l2-normalised).
+  Licence note: DermLIP/PanDerm are CC BY-NC-ND (research only; no derivatives) - a
+  commercial productisation needs a licensed encoder or explicit permission.
+- **Classifier**: multinomial logistic regression, C=3, class_weight=balanced
+  (scikit-learn, deterministic).
+- **Taxonomy**: v2, 38 classes (`codes/labels_v2.py`; 50 raw Derm1M classes -> 8 dropped
+  incl. onychomycosis, 4 dermatitis/2 SK/2 bullous merged).
+- **Training set ("combined x5")**: our sealed Derm1M train rows (53,800 across 38 classes)
+  + DermaCon-IN official train rows mapped to v2 (3,156 rows, 34 classes), DermaCon
+  sample weight x5.
+- **Optional tumour-focused variant**: add DERM12345 official-train rows for the 7 lesion
+  classes (9,612 rows, weight x1). Trades ~-0.5 pp DermaCon balanced / -0.3 pp in-domain F1
+  for +1.3 pp MILK head accuracy. Not the default.
+
+## Headline numbers
+
+### In-domain: Derm1M sealed test (38 classes, n = 14,170)
+
+| model | acc | balanced | macro-F1 |
+|---|---|---|---|
+| Derm1M-only baseline | 0.4420 | 0.5013 | 0.4514 |
+| combined x5 (current) | 0.4308 | 0.4908 | 0.4382 |
+| combined + DERM12345 x1 | 0.4260 | 0.4860 | 0.4325 |
+
+**The in-domain metric is capped by label noise.** Manual audit of 2,000 images
+(40 per raw class, sealed train sample): **45.9% strict agreement** (95% CI 43.7-48.1),
+52.8% agreement on judgeable lesion images, 11.7% no lesion, 1.4% unsure. Only 4 of 50
+classes reach 70% strict agreement; 16 sit at or below 35% (worst: syphilis 0.075,
+proliferations 0.10, tinea 0.125, irritated SK 0.225, scar 0.225, dermatitis/eczema 0.388,
+SCC 0.325, seborrheic keratosis 0.313). Source: YouTube worst (39.3%). See
+`results/LABEL_AUDIT.md`.
+
+### External: DermaCon-IN (Indian clinical images, 20 shared classes)
+
+Official split; 38-class model head, then restricted 20-class probe reference.
+
+| model / metric | acc | balanced | macro-F1 |
+|---|---|---|---|
+| 38-class Derm1M-only head, official test all mapped (n=767) | 0.3025 | - | - |
+| 38-class combined x5 head, official test all mapped (n=767) | **0.5815** | - | - |
+| 38-class combined x5 head, shared-20 (n=750) | 0.5893 | 0.4553 | 0.4527 |
+| 38-class + DERM12345 w=0.25, shared-20 | 0.5947 | 0.4507 | 0.4442 |
+| restricted-20 probe, Derm1M-only (E14) | 0.3573 | 0.4193 | 0.3596 |
+| restricted-20 probe, combined x5 (E16) | **0.6000** | **0.5042** | **0.4766** |
+| DermaCon-trained ceiling, 5-fold subject OOF (E15) | 0.5852 | 0.5748 | 0.4558 |
+
+Tone (E14, restricted-20 Derm1M-only probe): FST3 acc 0.419 / bal 0.526; FST4 0.382 / 0.451;
+FST5 0.352 / 0.311; FST6 (n=72) 0.542 / 0.404. Monk MST5-6 best balanced (0.468 / 0.507),
+MST7 0.382, MST8 0.425, MST9 n=5. Class mix differs by stratum - descriptive only.
+The official DermaCon split is harder than OOF (0.464 vs 0.575 balanced, E15).
+
+### External: MILK10k clinical close-ups (7 shared classes, n = 4,635, histopathology)
+
+| model | acc | balanced | macro-F1 |
+|---|---|---|---|
+| 38-class Derm1M-only head accuracy | 0.5879 | - | - |
+| 38-class combined x5 head accuracy | 0.5853 | - | - |
+| 38-class combined + DERM12345 x1 head accuracy | 0.6076 | - | - |
+| restricted 7-class probe, Derm1M-only | 0.6291 | 0.5193 | 0.4139 |
+| restricted 7-class probe, + DERM12345 x1 | 0.6537 | 0.5264 | 0.4157 |
+| within-MILK 5-fold CV (linear-probe ceiling) | 0.6451 | 0.6616 | 0.5151 |
+| zero-shot text prototypes | 0.5991 | 0.4535 | 0.3839 |
+
+Per-class MILK recall (Derm1M-only probe): BCC 0.724, DF 0.865, hemangioma 0.353,
+melanoma 0.340, nevus 0.816, seborrheic keratosis 0.000, SCC 0.556.
+
+## Known weaknesses / limitations
+
+- **Seborrheic keratosis recall 0**: Derm1M's SK class is text-inconsistent (E10: only
+  13% of its 3,008 rows are called SK by the zero-shot text model; irritated-SK captions
+  read as inflammatory disease), audit agreement 0.313. Splitting/dropping irritated SK
+  (E9) or adding DERM12345 (E18) does not fix it. Needs clean clinical SK data.
+- **Melanoma recall 0.34** on MILK (206/450 called nevus); within-MILK ceiling 0.57.
+- **Tinea vs tinea corporis** are duplicate-level v2 classes: merging them is +4.7 pp
+  accuracy on DermaCon OOF but no balanced/F1 change (E16) - do it as taxonomy cleanup.
+- **In-domain Derm1M metrics cap at ~0.45 macro-F1** because only ~46-53% of labels match
+  the image (audit).
+- **Tone**: FST5 balanced accuracy lower in both E14/E15; small strata (FST6 n=72,
+  MILK tone 0 n=3) mean no fairness claim is possible yet.
+- DermaCon-IN licence CC BY-NC-SA 4.0; MILK10k CC BY-NC; DERM12345 CC BY 4.0;
+  DermLIP CC BY-NC-ND. Non-commercial constraints matter for productisation.
+
+## What the evidence says about further gains
+
+Six earlier model levers on Derm1M (extra layers, patch stats, hierarchy, text
+distillation, encoder swap, fusion, fine-tune) all <= baseline (E1-E3). After clean data:
+- clean Indian training data raises DermaCon accuracy massively (0.30 -> 0.58 combined),
+- a task-specific 20-class probe reaches 0.504 balanced (vs 0.455 for the 38-class head),
+- the frozen-feature linear ceiling is ~0.575 balanced on DermaCon 20 classes and ~0.66 on
+  MILK 7 classes, so further real gains need either a stronger/non-linear probe, more
+  clean clinical data for the weak classes (SK, melanoma), or encoder fine-tuning on
+  clean data with GPU.
+
+## Evidence files
+
+- `LABEL_AUDIT.md` - 2,000-image label audit (45.9% strict agreement)
+- `E1_RESULTS.md`, `E2_E3_RESULTS.md` - sealed split, probes, bake-off, fine-tune
+- `E6_E7_EXTERNAL_MILK.md` - MILK external validation + SK diagnosis (E8-E10)
+- `E14_DERMACON_IN.md`, `E15_DERMACON_CEILING.md`, `E16_DERMACON_COMBINED.md` - DermaCon-IN
+- `E17_FULL_COMBINED.md`, `E18_DERM12345.md`, `E19_FULL_WITH_DERM.md` - current combined model
+- `results/CURRENT_MODEL_SUMMARY.md` - this file
