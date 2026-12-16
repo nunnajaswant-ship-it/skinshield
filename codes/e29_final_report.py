@@ -231,11 +231,12 @@ def main():
     tr7 = tr & np.isin(y3, present)
     Xo7 = X[tr7]
     yo7 = np.array([pmap[c] for c in y3[tr7]])
+    yde7 = np.array([pmap[c] for c in do.loc[mde.values, "v2"]])  # 7-class indices, not yde (37-class)
     d7 = dc_tr & d["v3"].isin(present).values
     Xd7 = Fd[d7]
     yd7 = np.array([pmap[c] for c in d.loc[d7, "v3"]])
     Xc7 = np.vstack([Xo7, Xd7, Xde])
-    yc7 = np.concatenate([yo7, yd7, yde])
+    yc7 = np.concatenate([yo7, yd7, yde7])
     sw7 = np.concatenate([np.ones(len(yo7)), np.full(len(yd7), 5.0), np.ones(len(yde))])
     print("[e29] fitting task-specific 7-class probe (%d rows) ..." % len(yc7), flush=True)
     clf7 = LogisticRegression(max_iter=3000, C=3.0, class_weight="balanced")
