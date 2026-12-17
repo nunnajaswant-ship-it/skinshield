@@ -53,6 +53,18 @@ DermaCon-like 5 classes (BCC 845, nevus 244, SK 235, SCC 192, melanoma 52), pati
   (hypopigmentation), Patch, Papule, Pigmented, Scale, Hair Patch, Erythema, Vesicle, Comedo,
   Lichenification, Scar...
 
+## 4. E43 - image-predicted concept head (DermaCon, 44 descriptors)
+
+- Image -> descriptor probes: mean AUROC 0.900 / median 0.924 -> viable explanation layer
+  and checklist pre-fill (top: Induration, Hair Patch, Burrow, Comedo, Telangiectasia...).
+- Predicted concepts add **no** disease accuracy to image-only (.6573/.4695/.4535 unchanged;
+  fusion best w=0) - they are functions of the same frozen features.
+- Ground-truth concepts fused: .7227/.6784/.5857 (w=.5). Assisted checklist (confirm top-N MI
+  descriptors, rest predicted): N=15 .6720/.5733/.5223; N=25 .6480/.6213/.5191 vs image
+  .6573/.4695/.4535.
+- Verdict: predicted concepts = explanation/checklist pre-fill; accuracy gains still need
+  human-confirmed concepts.
+
 ## What we can claim / what we cannot
 
 Can claim (real runs):
