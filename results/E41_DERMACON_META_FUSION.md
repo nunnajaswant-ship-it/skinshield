@@ -2,6 +2,14 @@
 
 Date: 17 Dec 2026. Machine: college PC. Code: `e41_dermacon_meta_fusion.py` at commit `29e3aaf`.
 DermaCon-IN official split: train 3,093 / test 750 (shared-19 classes).
+
+> **Post-audit note (E46): PASS.** All 47 descriptors are pure morphology (no diagnosis or
+> treatment names). Excluding 12 test rows with image cosine >.95 (0 >.99) changes fused
+> .7613/.6498/.6034 to .7588/.6521/.6032 (n=738). Shuffling meta+D rows collapses fused
+> w=.5 to .4160/.2749/.2578 -> pairing sanity passes. Caveats remain: descriptors are
+> dermatologist-observed (not patient text), official test used for w/descriptor selection
+> (dev-external), single n=750 test set. See `results/AUDIT_REPORT.md`.
+
 Image model: final 37-class v3 model (E28-B recipe, refit here: ours 53,800 + DermaCon
 official train x5 + DERM12345 7-class train x1); scores restricted to the 19 shared classes
 -> softmax P_img19.

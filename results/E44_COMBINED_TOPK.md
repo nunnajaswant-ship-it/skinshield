@@ -4,14 +4,22 @@ Date: 17 Dec 2026. Machine: college PC. Code: `e44_combined_topk.py` at commit `
 Each test bed uses the best text branch found in E33-E43 (a bed-specific combined model, not
 one single 37-class multimodal model).
 
+> **Post-audit correction (E45/E46, 17 Dec 2026):** E45 found the in-domain caption branch is
+> NOT clean: de-leak v2 still leaves diagnosis/treatment/Chinese-label words in top features,
+> 6,888/14,170 test captions are approximate caption near-duplicates of train (fused acc
+> .904 there vs .756 rest), and the 0.95-0.99 image-sim band is still inflated. Treat both
+> in-domain image+text rows below as **DEMOTED research-only caption numbers, not deployable
+> accuracy**; clean re-score is E47 (`results/AUDIT_REPORT.md`). E46 **passed** the PAD-UFES
+> and DermaCon-IN fusion rows (see audit report for caveats and re-quotes).
+
 ## Headline (combined models)
 
 | Test bed | n | top-1 | top-3 | top-5 | balanced | macro-F1 |
 |---|---|---|---|---|---|---|
-| **In-domain v3 sealed, image+text union (de-leak v2) - full** | 14,170 | 82.84% | 93.51% | 96.34% | 0.8359 | 0.8224 |
-| **In-domain - dedup >0.95 (primary)** | 11,981 | **80.84%** | **92.55%** | **95.83%** | **0.8145** | **0.8012** |
-| **DermaCon-IN official shared-19 - image + meta+D descriptors, w=0.5** | 750 | **76.13%** | **92.53%** | **97.07%** | **0.6498** | **0.6034** |
-| **PAD-UFES-20 5 classes - image + symptom-B, w=0.4 (nested)** | 1,568 | **78.89%** | **97.83%** | 100%* | **0.7548** | **0.7407** |
+| In-domain v3 sealed, image+text union (de-leak v2) - full - **DEMOTED, see E45** | 14,170 | 82.84% | 93.51% | 96.34% | 0.8359 | 0.8224 |
+| In-domain - dedup >0.95 - **DEMOTED, see E45 (use E47 clean re-score)** | 11,981 | 80.84% | 92.55% | 95.83% | 0.8145 | 0.8012 |
+| **DermaCon-IN official shared-19 - image + meta+D descriptors, w=0.5 (E46 pass)** | 750 | **76.13%** | **92.53%** | **97.07%** | **0.6498** | **0.6034** |
+| **PAD-UFES-20 5 classes - image + symptom-B, w=0.4 (nested; E46 pass)** | 1,568 | **78.89%** | **97.83%** | 100%* | **0.7548** | **0.7407** |
 
 *5 classes -> top-5 is trivially 100%.
 
@@ -28,14 +36,21 @@ one single 37-class multimodal model).
 
 ## Reading
 
-- In-domain: adding the de-leaked caption text (union word+char TF-IDF) lifts top-1
-  38.24% -> 80.84% (dedup>0.95), top-3 59.14% -> 92.55%, top-5 69.33% -> 95.83%.
-  Caveat: captions are research-only text (not deployment symptom text) and in-domain
-  labels are noisy.
+- In-domain caption branch (DEMOTED after E45): the apparent lift 38.24% -> 80.84%
+  (dedup>0.95) is inflated by residual diagnosis/treatment words, caption near-duplicates
+  and source style; do not cite it as accuracy. E47 recomputes a clean de-leak v3 + exact
+  caption-dedup number as a research-only result. Deployment claims rest on the image
+  model plus structured triage text, not Derm1M captions.
 - DermaCon-IN: image + descriptors fusion: 65.73% -> 76.13% top-1, 87.33% -> 92.53% top-3,
   93.47% -> 97.07% top-5, balanced .4695 -> .6498, F1 .4535 -> .6034. Descriptors are
-  dermatologist-observed (see E42/E43 for checklist sizes / assisted checklist).
+  dermatologist-observed (see E42/E43 for checklist sizes / assisted checklist; E46 audit
+  passed: descriptors pure morphology, near-dup exclusion negligible, permutation collapse).
 - PAD-UFES-20: image + symptoms: 67.79% -> 78.89% top-1, 95.09% -> 97.83% top-3,
-  balanced .5911 -> .7548, F1 .5740 -> .7407. 5-class Brazilian cohort, w=0.4 nested.
+  balanced .5911 -> .7548, F1 .5740 -> .7407. 5-class Brazilian cohort, w=0.4 nested;
+  E46 audit passed (no UNK shortcut, stable seeds, permutation chance, no image overlap;
+  complete-case symptom sensitivity .6243/.5634/.4963).
 - Fusion weights (0.4, 0.5) were chosen on dev folds / sweeps; the three combined numbers are
-  from three bed-specific fusion models, not one unified 37-class two-modality model.
+  from three bed-specific fusion models, not one unified 37-class two-modality model; the
+  two external rows are dev-external (DermaCon official test used for w/descriptor sweeps),
+  so they carry selection optimism until a prospective cohort. Full audit:
+  `results/AUDIT_REPORT.md`.

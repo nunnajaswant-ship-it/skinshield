@@ -3,6 +3,13 @@
 Date: 17 Dec 2026. Machine: college PC. Code: `e36_deleak_v2.py` at commit `908d31c`.
 Same sealed v3 rows as E33/E35 (67,970; 37 classes; test 14,170; dedup>0.95 kept 11,981).
 
+> **Post-audit correction (E45, 17 Dec 2026):** the E36 headline below is **DEMOTED**.
+> E45 found de-leak v2 still leaves diagnosis/treatment/Chinese-label words in top features,
+> 6,888/14,170 test captions are approximate caption near-duplicates of train (fused .904
+> there vs .756 rest), and the image 0.95-0.99 band is still inflated. Do not quote the
+> 77.43% text / 80.84% fused numbers as clean accuracy; E47 (`e47_deleak_v3_dedup.py`,
+> commit `b805cef`) is the pending clean re-score. See `results/AUDIT_REPORT.md`.
+
 ## De-leak v2
 Replaces the v3 class phrase + a curated synonym/abbreviation/subtype list per class
 (bcc, scc, bowen, shingles, hives, ringworm, pityriasis, nevi, lentigines, molluscum,

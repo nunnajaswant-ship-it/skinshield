@@ -4,6 +4,30 @@ Date: 16 Dec 2026. This is the one-page state of the image-only disease classifi
 E0-E28. Every number below is from a real run in `codes/`; detail in the per-experiment
 results files listed at the bottom.
 
+## UPDATE 17 Dec - audit verdict (E45/E46; full detail `results/AUDIT_REPORT.md`)
+
+- **Image-only model: stands.** E30-E32 overlap checks and E45 image-sim bands confirm the
+  in-domain row is near-dup inflated at the full/dedup>0.95 boundary; quote dedup>0.95
+  0.3824 top-1 / 0.4427 bal / 0.3872 F1 (E45 <=0.90 image-sim band top-1 0.3769; full
+  metrics in E47). External DermaCon-IN and MILK10k rows stand (but are **dev-external**:
+  offsets, SK lambda, MILK probe choices used them; no pristine holdout yet).
+- **PAD-UFES symptom fusion: PASS** E46 audit - no UNK shortcut (no-UNK symptom model
+  0.6830/0.7063/0.6362; complete-case 0.6243/0.5634/0.4963), stable across 5 fold seeds,
+  label permutation at chance, 0 PAD images >0.99 to any training source.
+- **DermaCon meta+D fusion: PASS** E46 audit - 47 descriptors are pure morphology, excluding
+  12 >0.95 test rows changes fused .7613/.6498/.6034 to .7588/.6521/.6032, descriptor-row
+  permutation collapses fused to .4160/.2749/.2578. Dev-external and human-observed caveats
+  remain; short MI-15 checklist fused .7360/.5973/.5584; assisted N=15 .6720/.5733/.5223.
+- **In-domain caption fusion: FAILS CLEAN AUDIT / DEMOTED.** E45 found residual
+  diagnosis/treatment/Chinese-label words in de-leak v2 top features, 6,888/14,170 test
+  captions approximate near-duplicates of train (fused .904 vs .756 rest), and source style
+  spread. Do not cite 80.84%/82.84% as accuracy; E47 (`e47_deleak_v3_dedup.py`, commit
+  `b805cef`) is the pending clean re-score (research-only Derm1M caption experiment).
+- **Deployment claim:** image-only 37-class (34 active-core) model + structured triage form
+  (6 symptom flags + age/sex/site + <=15 checked morphology descriptors, missing-text
+  fallback). External text evidence is 5-class PAD and 19-class DermaCon subsets, not a
+  unified 37-class two-modality model; Indian free-text data collection remains the gap.
+
 ## UPDATE 17 Dec - final config (E28)
 
 Model = v3 37-class, combined x5 (DermaCon-IN official train x5) + DERM12345 7-class

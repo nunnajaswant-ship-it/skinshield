@@ -4,6 +4,14 @@ Date: 17 Dec 2026. Machine: college PC. Code: `e40_padufes_validation.py` at com
 Same data/folds/models as E38/E39 (5 v3 classes, 1,568 images, 969 patients; patient-grouped
 5-fold CV).
 
+> **Post-audit note (E46): PASS.** Missingness is class-skewed (nevus 69.3% blank, SK 80.0%,
+> others 0%) but the no-UNK symptom model is unchanged (.6830/.7063/.6362 vs .6824/.7034/
+> .6362); complete-case rows only .6243/.5634/.4963. Fused w=.4 is stable across fold seeds
+> (acc .7851-.7921, bal .7506-.7609, F1 .7379-.7447), label permutation is at chance
+> (balanced .188), and 0 PAD images are >0.99 to any training source (max .952, one >.95).
+> Remaining caveats: 5 classes / Brazil / dev-tuned external / complete-case class mix. See
+> `results/AUDIT_REPORT.md`.
+
 ## Base OOF metrics
 
 | model | acc | balanced | macro-F1 |
