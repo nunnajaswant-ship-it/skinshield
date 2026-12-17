@@ -1,6 +1,6 @@
 """E38 - PAD-UFES-20 symptom / structured-clinical baseline (5 v3 classes, patient-grouped CV).
 
-Data: E:\SkinShield\datasets\PAD-UFES-20\padufes_meta.csv (E37: 2,298 images, 1,373 patients,
+Data: E:/SkinShield/datasets/PAD-UFES-20/padufes_meta.csv (E37: 2,298 images, 1,373 patients,
 1,641 lesions). Map diagnostics -> v3:
   BCC -> basal cell carcinoma, SCC -> squamous cell carcinoma, MEL -> melanoma,
   NEV -> nevus, SEK -> seborrheic keratosis; ACK dropped (not in v3). Expected n = 1,568.
