@@ -1,0 +1,41 @@
+# E44 - combined (image + text) models: top-1/3/5 and full metrics
+
+Date: 17 Dec 2026. Machine: college PC. Code: `e44_combined_topk.py` at commit `4d78a0c`.
+Each test bed uses the best text branch found in E33-E43 (a bed-specific combined model, not
+one single 37-class multimodal model).
+
+## Headline (combined models)
+
+| Test bed | n | top-1 | top-3 | top-5 | balanced | macro-F1 |
+|---|---|---|---|---|---|---|
+| **In-domain v3 sealed, image+text union (de-leak v2) - full** | 14,170 | 82.84% | 93.51% | 96.34% | 0.8359 | 0.8224 |
+| **In-domain - dedup >0.95 (primary)** | 11,981 | **80.84%** | **92.55%** | **95.83%** | **0.8145** | **0.8012** |
+| **DermaCon-IN official shared-19 - image + meta+D descriptors, w=0.5** | 750 | **76.13%** | **92.53%** | **97.07%** | **0.6498** | **0.6034** |
+| **PAD-UFES-20 5 classes - image + symptom-B, w=0.4 (nested)** | 1,568 | **78.89%** | **97.83%** | 100%* | **0.7548** | **0.7407** |
+
+*5 classes -> top-5 is trivially 100%.
+
+## Components / references
+
+| bed | model | top-1 | top-3 | top-5 | balanced | macro-F1 |
+|---|---|---|---|---|---|---|
+| In-domain full | image-only, final 37-class model (E29) | 41.88% | 62.78% | 72.31% | 0.4780 | 0.4240 |
+| In-domain dedup>0.95 | image-only, final 37-class model (E32) | 38.24% | 59.14% | 69.33% | 0.4427 | 0.3872 |
+| DermaCon shared-19 | image-only, restricted-19 | 65.73% | 87.33% | 93.47% | 0.4695 | 0.4535 |
+| DermaCon shared-19 | meta+D descriptors only | 69.07% | 92.40% | 96.80% | 0.6283 | 0.5554 |
+| PAD-UFES | image-only (combined probe) | 67.79% | 95.09% | 100% | 0.5911 | 0.5740 |
+| PAD-UFES | symptom-only (B, OOF) | 68.24% | 97.00% | 100% | 0.7034 | 0.6362 |
+
+## Reading
+
+- In-domain: adding the de-leaked caption text (union word+char TF-IDF) lifts top-1
+  38.24% -> 80.84% (dedup>0.95), top-3 59.14% -> 92.55%, top-5 69.33% -> 95.83%.
+  Caveat: captions are research-only text (not deployment symptom text) and in-domain
+  labels are noisy.
+- DermaCon-IN: image + descriptors fusion: 65.73% -> 76.13% top-1, 87.33% -> 92.53% top-3,
+  93.47% -> 97.07% top-5, balanced .4695 -> .6498, F1 .4535 -> .6034. Descriptors are
+  dermatologist-observed (see E42/E43 for checklist sizes / assisted checklist).
+- PAD-UFES-20: image + symptoms: 67.79% -> 78.89% top-1, 95.09% -> 97.83% top-3,
+  balanced .5911 -> .7548, F1 .5740 -> .7407. 5-class Brazilian cohort, w=0.4 nested.
+- Fusion weights (0.4, 0.5) were chosen on dev folds / sweeps; the three combined numbers are
+  from three bed-specific fusion models, not one unified 37-class two-modality model.
