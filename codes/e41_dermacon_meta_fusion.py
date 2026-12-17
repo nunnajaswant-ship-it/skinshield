@@ -81,8 +81,10 @@ def main():
 
     # ---- metadata tokens
     def row_tokens(r, with_desc=False):
-        t = {"age=%s" % clean_val(r.get("Age", "")), "sex=%s" % clean_val(r.get("Sex", "")),
-             "fst=%s" % clean_val(r.get("Fitzpatrick", "")), "mst=%s" % clean_val(r.get("Monk_skin_tone", ""))}
+        t = {"age=%s" % clean_val(r.get("Age", "")): 1.0,
+             "sex=%s" % clean_val(r.get("Sex", "")): 1.0,
+             "fst=%s" % clean_val(r.get("Fitzpatrick", "")): 1.0,
+             "mst=%s" % clean_val(r.get("Monk_skin_tone", "")): 1.0}
         bp = str(r.get("Body_part", ""))
         for part in bp.split(","):
             p = clean_val(part)
