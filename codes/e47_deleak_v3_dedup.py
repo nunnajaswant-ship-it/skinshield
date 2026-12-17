@@ -28,12 +28,12 @@ caption similarity and clean-subset masks:
 Needs labels_v3.py and e36_deleak_v2.py beside this script (already downloaded for E45).
 """
 import argparse
-import itertools
 import json
 import os
 import re
 import sys
 import unicodedata
+from functools import lru_cache
 
 import numpy as np
 import pandas as pd
@@ -118,10 +118,16 @@ def global_terms(EXTRA_SYNONYMS):
     return _GLOBAL_CACHE[key]
 
 
+@lru_cache(maxsize=None)
+def _compiled_terms(terms_tuple):
+    pattern = r"(?<!\w)(?:" + "|".join(re.escape(t) for t in terms_tuple) + r")(?!\w)"
+    return re.compile(pattern, flags=re.I)
+
+
 def _replace_terms(s, terms):
-    for t in terms:
-        s = re.sub(r"(?<!\w)" + re.escape(t) + r"(?!\w)", " lesion ", s, flags=re.I)
-    return s
+    if not terms:
+        return s
+    return _compiled_terms(tuple(terms)).sub(" lesion ", s)
 
 
 def deleak_v3(text, cls, EXTRA_SYNONYMS, target_terms=None):
