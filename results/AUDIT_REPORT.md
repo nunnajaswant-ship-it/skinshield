@@ -2,7 +2,7 @@
 
 Date: 17 Dec 2026. Machine: college PC. Code: `codes/e45_audit_text_fusion.py`,
 `codes/e46_audit_pad_dermacon.py` at commit `e743554`; clean caption re-score script
-`codes/e47_deleak_v3_dedup.py` at commit `b805cef`. Evidence JSON:
+`codes/e47_deleak_v3_dedup.py` at commit `aa316bd`. Evidence JSON:
 `E:\SkinShield\text\e45_audit_text_fusion.json`,
 `E:\SkinShield\padufes\e46_audit_pad_dermacon.json`. Co-author files: E30/E32 (image-side
 leak audit), E36 (de-leak v2), E40/E41 (PAD/DermaCon fusion), E44 (combined top-k).
@@ -266,12 +266,12 @@ and descriptor-selection sweeps (dev-external), and 19 shared classes only.
 
 ## 7. E47 - the remaining clean-up run (caption branch only)
 
-Script: `codes/e47_deleak_v3_dedup.py` (commit `b805cef`). Run on the college PC after
+Script: `codes/e47_deleak_v3_dedup.py` (commit `aa316bd`). Run on the college PC after
 `labels_v3.py` and `e36_deleak_v2.py` (already present from E45/E36):
 
 ```
 cd /d C:\Users\admin
-curl -O https://cdn.jsdelivr.net/gh/nunnajaswant-ship-it/skinshield@b805cef/codes/e47_deleak_v3_dedup.py
+curl -O https://cdn.jsdelivr.net/gh/nunnajaswant-ship-it/skinshield@aa316bd/codes/e47_deleak_v3_dedup.py
 python -W ignore e47_deleak_v3_dedup.py
 ```
 
@@ -315,4 +315,4 @@ Decision rule after E47 returns:
 - `results/TEXT_BRANCH_SUMMARY.md`, `results/CURRENT_MODEL_SUMMARY.md` - summaries updated
   with the E45/E46 verdicts.
 - `codes/e45_audit_text_fusion.py`, `codes/e46_audit_pad_dermacon.py` (commit `e743554`);
-  `codes/e47_deleak_v3_dedup.py` (commit `b805cef`).
+  `codes/e47_deleak_v3_dedup.py` (commit `aa316bd`).

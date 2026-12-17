@@ -11,7 +11,7 @@ Every number from runs in `codes/`.
 > in <=.90). E46 **passed** the two external structured-fusion results: PAD-UFES symptom
 > fusion and DermaCon-IN meta+descriptor fusion survive missingness, seed, permutation,
 > overlap and near-duplicate checks (details below). E47
-> (`codes/e47_deleak_v3_dedup.py`, commit `b805cef`) is the pending clean caption re-score.
+> (`codes/e47_deleak_v3_dedup.py`, commit `aa316bd`) is the pending clean caption re-score.
 
 ## 1. In-domain caption branch (Derm1M de-leaked captions, sealed v3 37-class test)
 
@@ -132,7 +132,7 @@ Cannot claim (yet):
   patient text; DermaCon/MILK are dev-external, not pristine holdouts.
 
 ## Next
-1. Run E47 (`codes/e47_deleak_v3_dedup.py`, commit `b805cef`) on the college PC and fold
+1. Run E47 (`codes/e47_deleak_v3_dedup.py`, commit `aa316bd`) on the college PC and fold
    the clean caption re-score + top-feature sanity into `results/AUDIT_REPORT.md` and
    `E47_DELEAK_V3.md`.
 2. Deployable triage form spec: 6 symptom flags + age, sex, site + 15-descriptor checklist

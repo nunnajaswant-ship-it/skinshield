@@ -22,7 +22,7 @@ results files listed at the bottom.
   diagnosis/treatment/Chinese-label words in de-leak v2 top features, 6,888/14,170 test
   captions approximate near-duplicates of train (fused .904 vs .756 rest), and source style
   spread. Do not cite 80.84%/82.84% as accuracy; E47 (`e47_deleak_v3_dedup.py`, commit
-  `b805cef`) is the pending clean re-score (research-only Derm1M caption experiment).
+  `aa316bd`) is the pending clean re-score (research-only Derm1M caption experiment).
 - **Deployment claim:** image-only 37-class (34 active-core) model + structured triage form
   (6 symptom flags + age/sex/site + <=15 checked morphology descriptors, missing-text
   fallback). External text evidence is 5-class PAD and 19-class DermaCon subsets, not a
