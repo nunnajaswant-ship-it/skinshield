@@ -1,5 +1,11 @@
 # Deployment on the Jetson Nano (4 GB)
 
+> **Final-model note (18 Dec 2026):** this folder was written for the earlier 12-class
+> smoke / tri-modal path. For the current final audited **37-class image model**, use
+> `deploy/FINAL37_JETSON_RUNBOOK.md`, `codes/export_final37_deploy.py` and
+> `deploy/final37_infer.py`. The old `run_day_one.sh` / `smoke_device.py` package is
+> still useful for JetPack/TensorRT smoke testing and the `image_branch.onnx` graph.
+
 The device is a **Jetson Nano Developer Kit (4 GB, Maxwell)** - not an Orin Nano. That single fact
 changes the software stack, the latency target and the sensor wiring. This folder is the runbook for
 the port.
