@@ -226,8 +226,11 @@ def main():
     # ---------------- ONNX image branch ----------------
     onnx_path = os.path.join(args.out, "image_branch.onnx")
     if args.existing_onnx:
-        shutil.copyfile(args.existing_onnx, onnx_path)
-        print("[export] copied", args.existing_onnx, "->", onnx_path)
+        if os.path.abspath(args.existing_onnx) != os.path.abspath(onnx_path):
+            shutil.copyfile(args.existing_onnx, onnx_path)
+            print("[export] copied", args.existing_onnx, "->", onnx_path)
+        else:
+            print("[export] existing ONNX is already at", onnx_path)
     elif not args.no_onnx:
         export_image_onnx(model, onnx_path, opset=args.opset, img_size=args.img_size)
         print("[export] wrote", onnx_path)

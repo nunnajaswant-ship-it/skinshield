@@ -88,8 +88,9 @@ def load_preprocess(path):
         return json.load(f)
 
 
-def preprocess(path, pre, img_size=None):
-    im = Image.open(path).convert("RGB")
+def preprocess(src, pre, img_size=None):
+    # src may be a path or an already-opened PIL image
+    im = src.convert("RGB") if hasattr(src, "convert") else Image.open(src).convert("RGB")
     size = int(img_size or pre.get("image_size", 224))
     w, h = im.size
     # torchvision Resize(int) keeps aspect; shortest edge becomes size.
