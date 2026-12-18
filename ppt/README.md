@@ -1,12 +1,12 @@
 # SkinShield - Presentation Decks
 
-## Technical review deck (HTML, 35 slides, 18 Dec 2026)
+## Technical review deck (HTML, 23 slides, 18 Dec 2026)
 
 | File | Use |
 |---|---|
 | `SkinShield_Technical_Review.html` | Open in a browser; arrow keys / on-screen arrows navigate; print to PDF for slides |
 
-Covers problem, solution, architecture, prerequisites, datasets, taxonomy, features, splits, image model, text model, fusion, E45-E47 audit, final results, edge deployment, limitations and roadmap, plus appendices A1-A5. Every slide has a one-line `KEY TAKEAWAY` footer; slides after the problem statement are points-only. The old 4-slide pitch deck below is kept unchanged.
+Covers problem, solution, architecture, prerequisites, datasets, taxonomy, features, splits, image encoder bake-off (why DermLIP ViT-B-16), text encoder bake-off and selection, final image model and results, structured text form, caption audit exclusion, PAD-UFES/DermaCon fusion and final results. Every slide has a one-line `KEY TAKEAWAY` footer; slides after the problem statement are points-only. The old 4-slide pitch deck below is kept unchanged.
 
 ## 4-Slide Pitch Deck
 
