@@ -64,12 +64,12 @@ Run on the college PC (the script uses the E:\\SkinShield caches from E28/E29):
 
 ```bat
 cd /d C:\Users\admin
-curl -O https://cdn.jsdelivr.net/gh/nunnajaswant-ship-it/skinshield@<commit>/codes/export_final37_deploy.py
+curl -O https://cdn.jsdelivr.net/gh/nunnajaswant-ship-it/skinshield@3c1d5b5/codes/export_final37_deploy.py
 python -W ignore export_final37_deploy.py --out E:\SkinShield\deploy_final37
 ```
 
-`<commit>` is the commit containing `codes/export_final37_deploy.py` and
-`deploy/final37_infer.py` (see the repo HEAD; this runbook was added with them).
+The commit containing `codes/export_final37_deploy.py` and
+`deploy/final37_infer.py` is `3c1d5b5`.
 
 It writes:
 
