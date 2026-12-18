@@ -7,8 +7,12 @@ Same sealed v3 rows as E33/E35 (67,970; 37 classes; test 14,170; dedup>0.95 kept
 > E45 found de-leak v2 still leaves diagnosis/treatment/Chinese-label words in top features,
 > 6,888/14,170 test captions are approximate caption near-duplicates of train (fused .904
 > there vs .756 rest), and the image 0.95-0.99 band is still inflated. Do not quote the
-> 77.43% text / 80.84% fused numbers as clean accuracy; E47 (`e47_deleak_v3_dedup.py`,
-> commit `aa316bd`) is the pending clean re-score. See `results/AUDIT_REPORT.md`.
+> 77.43% text / 80.84% fused numbers as clean accuracy. E47 (`e47_deleak_v3_dedup.py`,
+> commit `aa316bd`) ran de-leak v3 + exact caption dedup: full text .7207 / fused .7918;
+> clean subset (image<=.90 & caption<=.90, n=4,996) research-only fused .7082 top1 / .7039
+> bal / .6874 F1, still optimistic (residual label/treatment words, 58% YouTube, 5,461 raw
+> exact caption duplicates). Caption branch excluded from deployment claims; see
+> `results/E47_DELEAK_V3.md`, `results/AUDIT_REPORT.md`.
 
 ## De-leak v2
 Replaces the v3 class phrase + a curated synonym/abbreviation/subtype list per class

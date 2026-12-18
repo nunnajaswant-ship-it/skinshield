@@ -1,11 +1,13 @@
-# SkinShield audit report - leakage, overfitting, underfitting (E45/E46)
+# SkinShield audit report - leakage, overfitting, underfitting (E45/E46/E47)
 
-Date: 17 Dec 2026. Machine: college PC. Code: `codes/e45_audit_text_fusion.py`,
+Date: 17-18 Dec 2026. Machine: college PC. Code: `codes/e45_audit_text_fusion.py`,
 `codes/e46_audit_pad_dermacon.py` at commit `e743554`; clean caption re-score script
-`codes/e47_deleak_v3_dedup.py` at commit `aa316bd`. Evidence JSON:
+`codes/e47_deleak_v3_dedup.py` at commit `aa316bd` (run 18 Dec 2026). Evidence JSON:
 `E:\SkinShield\text\e45_audit_text_fusion.json`,
-`E:\SkinShield\padufes\e46_audit_pad_dermacon.json`. Co-author files: E30/E32 (image-side
-leak audit), E36 (de-leak v2), E40/E41 (PAD/DermaCon fusion), E44 (combined top-k).
+`E:\SkinShield\padufes\e46_audit_pad_dermacon.json`,
+`E:\SkinShield\text\e47_deleak_v3_dedup.json`. Co-author files: E30/E32 (image-side
+leak audit), E36 (de-leak v2), E40/E41 (PAD/DermaCon fusion), E44 (combined top-k),
+E47_DELEAK_V3.md (clean caption re-score).
 
 This report separates three questions: was any test label or test row leaked / duplicated
 (leakage), did the model or feature selection fit noise or dev quirks (overfitting), and is
@@ -18,22 +20,23 @@ branch.
 | component | verdict | what to quote |
 |---|---|---|
 | Splits, subject/patient grouping, cross-dataset ID overlap | **PASS** | in-domain sealed cluster split; DermaCon official subject split; PAD patient-grouped CV; MILK never trained; MILK n DERM12345 ISIC ids = 0 |
-| In-domain image-only model | **PASS with dedup qualifier** | E29 full 41.88% top-1; quote dedup>0.95 38.24% / bal 0.4427 / F1 0.3872. E45 confirms the <=0.90 image-sim band is 37.69% top-1 (full metrics in E47) |
-| In-domain caption text + caption fusion (E36/E44 headline) | **FAILS CLEAN AUDIT - DEMOTED** | do NOT quote 80.84% / 82.84% as model accuracy. Residual diagnosis/treatment/Chinese-label words + caption near-duplicates + source style inflate it. Research-only Derm1M caption experiment; E47 re-scores it cleanly |
+| In-domain image-only model | **PASS with dedup qualifier** | E29 full 41.88% top-1; quote dedup>0.95 38.24% / bal 0.4427 / F1 0.3872. E47 plain cls12 probe on image<=0.90: .3769 / .4258 / .3757 (top1/bal/F1); no new image leakage |
+| In-domain caption text + caption fusion (E36/E44 headline) | **FAILS CLEAN AUDIT - EXCLUDED FROM DEPLOYMENT CLAIMS** | do NOT quote 80.84% / 82.84% as model accuracy. E47 de-leak v3 + exact dedup: clean subset (n=4,996) research-only 70.82% top1 / .7039 bal / .6874 F1, down ~8-12 pp, and still has residual label/treatment words + 58% YouTube + 5,461 raw exact caption duplicates. Caption branch closed; not deployment text |
 | PAD-UFES-20 image + structured symptom fusion | **PASS with caveats** | fused w=0.4 nested 0.7889 acc / 0.7548 bal / 0.7407 F1 (5 classes, Brazil). Use no-UNK symptom model 0.6830 / 0.7063 / 0.6362; complete-case rows 0.6243 / 0.5634 / 0.4963 |
 | DermaCon-IN image + meta + 47 descriptors | **PASS with caveats** | fused w=0.5 0.7613 acc / 0.6498 bal / 0.6034 F1 (19 classes, n=750); excluding 12 near-duplicate rows 0.7588 / 0.6521 / 0.6032. Descriptors are pure morphology but are dermatologist-observed |
 | DermaCon deployable short checklist | **REAL BUT SMALLER** | MI top-15 descriptors fused 0.7360 / 0.5973 / 0.5584; assisted human-confirmed N=15 0.6720 / 0.5733 / 0.5223 (E42/E43) |
 | DermaCon/MILK as "holdouts" | **DEV-EXTERNAL, not pristine** | weights/offsets/lambda, fusion w, descriptor selection, and some model choices used these beds. Audit shows no leakage, but the reported external numbers carry selection optimism; a fresh prospective Indian cohort is the true test |
 | Underfitting | **PARTLY REAL, NOT HIDDEN** | image branch is label-noise and data limited (in-domain labels ~46% strict agreement; frozen linear probe near ceiling; MLP worse). Weak rare classes and missing Indian free-text data remain. No evidence that a bigger/deeper head would fix it |
 
-## 1. What E45/E46 were checking
+## 1. What E45/E46/E47 were checking
 
 E45 attacked the in-domain caption-fusion result (E36/E44): image-similarity accuracy bands,
 top word features of the de-leaked model, accuracy by caption source, and caption
 near-duplicate statistics. E46 attacked the two external fusion results: PAD-UFES missingness
 by class, UNK-free retraining, complete-case subset, fold-seed stability, label permutation,
 and image overlap with every training source; DermaCon descriptor-name sanity, near-duplicate
-exclusion, and descriptor-row permutation.
+exclusion, and descriptor-row permutation. E47 then rebuilt the caption branch with de-leak v3
++ exact sparse caption similarity + clean masks, and closed the caption line (Section 2.5).
 
 The already-verified controls from E30-E32/E40-E41 were not repeated: in-domain cluster split
 (zero cluster straddle), DermaCon official split (zero subject overlap), MILK never in any
@@ -105,12 +108,43 @@ cosine (computed on de-leak v2 captions): median 0.937, p99 1.000, max 1.000; 6,
 test rows (48.6%) above 0.95; 1-NN label agreement 0.563. Fused accuracy was 0.9043 on the
 >0.95 rows vs 0.7565 on the rest; for >0.90 rows 0.8880 vs 0.7544 on the rest. The median
 is inflated by short/templated de-leaked captions and the SVD approximation, so E45's counts
-are a red flag, not a final dedup measurement; E47 recomputes exact sparse cosine, raw exact
-duplicates, v3-cleaned duplicates, and metrics on caption-clean subsets.
+are a red flag, not a final dedup measurement. E47 recomputed exact sparse cosine, raw exact
+duplicates, v3-cleaned duplicates, and metrics on caption-clean subsets (Section 2.5).
 
-**Verdict:** the in-domain caption result fails clean audit as a headline. It is still useful
-as an encoder bake-off (sparse lexical union beat every dense encoder on the same texts) and
-as a warning about label/source leakage, not as evidence of deployable multimodal accuracy.
+### 2.5 E47 exact captions and clean re-score (run 18 Dec 2026)
+
+De-leak v3 replaced all v3 class names + all E36 class synonyms globally + 315 global terms
+and boilerplate; 1,175/67,970 captions became `unk`. Exact word-TF-IDF caption cosine
+test->train: median .712, p99 1.000, max 1.000; **6,047** test rows >.95, 6,288 >.90, 6,498
+>.85; 1-NN label agreement .609. **5,461/14,170 test rows (38.5%) have a raw normalized
+caption that exactly matches a train caption**; v3-cleaned exact duplicates = 5,616. This is
+direct caption duplication, not just source style.
+
+| mask | n | image top1 / bal / F1 | text-v3 top1 / bal / F1 | fused top1 / top3 / top5 / bal / F1 |
+|---|---:|---|---|---|
+| FULL | 14,170 | .4434 / .5022 / .4519 | .7207 / .7266 / .7097 | .7918 / .9131 / .9478 / .8010 / .7845 |
+| image-cos <=0.95 | 11,981 | .4049 / .4642 / .4138 | .7154 / .7181 / .7026 | .7706 / .9013 / .9404 / .7784 / .7620 |
+| image-cos <=0.90 | 6,964 | .3769 / .4258 / .3757 | .7063 / .6926 / .6778 | .7579 / .8913 / .9322 / .7542 / .7363 |
+| caption-cos <=0.90 | 7,882 | .4122 / .4322 / .3978 | .6691 / .6641 / .6543 | .7131 / .8721 / .9213 / .7118 / .7007 |
+| **CLEAN: image<=.90 & caption<=.90** | **4,996** | **.4013 / .4160 / .3805** | **.6527 / .6423 / .6273** | **.7082 / .8681 / .9169 / .7039 / .6874** |
+| CLEAN minus raw caption duplicates | 4,991 | .4011 / .4157 / .3802 | .6524 / .6418 / .6269 | .7081 / .8680 / .9169 / .7038 / .6872 |
+
+Caption-similarity bands: <=.90 (n=7,882) image .4122 / text .6691 / fused .7131;
+0.90-0.95 (n=241) .4232 / .4730 / .6888; >.95 (n=6,047) .4849 / .7978 / .8985.
+De-leak v3 drops full text-only .7893 -> .7207 and full fused .8284 -> .7918 vs E45 v2;
+exact caption cleaning drops fused a further ~8 pp to .7082 on the clean subset. Clean
+source distribution is 58% YouTube (2,897/4,996), and text accuracy still ranges .10-.73
+across sources (public n=30). Top v3 features are mostly morphology now, but residual
+label-adjacent/treatment terms remain (e.g. lupus `erythematosus` 18.16, Kaposi `kaposis`
+6.96, hemangioma `angioma/angiomas`, BCC `vismodegib`, impetigo `mupirocin`, scabies
+`sulfur`, SCC `bowens/squamous`, plus abbrev/subtype tokens `bp`, `lp`, `em`, `aa`, `nf`,
+`mc`, `conglobata`, `mucinosa`, `decalvans`). So even the 70.82% clean-subset number is an
+optimistic research estimate, not a clinical symptom model.
+
+**Verdict:** the in-domain caption result fails clean audit as a headline and is excluded
+from deployment claims. The encoder bake-off (sparse lexical union beat every dense encoder
+on the same texts) and the leak findings are useful research lessons only. No more caption
+de-leak iterations; captions are not deployment symptom text.
 
 ## 3. PAD-UFES-20 audit (E46) - passes, with missingness caveats
 
@@ -238,9 +272,10 @@ and descriptor-selection sweeps (dev-external), and 19 shared classes only.
 
 ### 5.2 Underfitting / real headroom
 
-- In-domain image-only is ~0.38 top-1 on dedup>0.95 (0.377 on <=0.90; E47 full metrics
-  pending). The in-domain labels are noise-capped (2,000-image audit: 45.9% strict
-  agreement, 52.8% of-lesion), so part of the error is label error, not model error.
+- In-domain image-only is ~0.38 top-1 on dedup>0.95; E47's plain cls12 probe on
+  image-cos <=0.90 is .3769 top-1 / .4258 bal / .3757 F1, consistent. The in-domain labels
+  are noise-capped (2,000-image audit: 45.9% strict agreement, 52.8% of-lesion), so part of
+  the error is label error, not model error.
 - DermaCon image-only shared-19 balanced 0.4695; descriptors lift it to 0.6498, so the
   image branch is underusing clinical context, not overfitting it. The frozen-feature
   linear probe was near the within-dataset ceiling in E15 (0.5852 OOF acc / 0.5748 bal)
@@ -256,51 +291,52 @@ and descriptor-selection sweeps (dev-external), and 19 shared classes only.
 
 | claim | status | quote instead |
 |---|---|---|
-| In-domain image-only full 41.88% top-1 | qualified | 38.24% top-1 / 44.27% bal / 38.72% F1 excluding >0.95 image twins (E32); E45 <=0.90 band top-1 37.69%, E47 will give full metrics |
-| In-domain image+text 80.84% dedup / 82.84% full | **DO NOT USE AS ACCURACY** | research-only caption experiment; E45 shows caption near-dup/source/label-word inflation. Use E47 clean re-score only after it is run, and still label it Derm1M caption research, not deployment |
-| In-domain caption encoder ranking | qualified | valid only for the E33-E36 caption benchmark with the audit caveats; sparse union beat dense encoders on those texts, but source/style leakage limits the interpretation |
+| In-domain image-only full 41.88% top-1 | qualified | 38.24% top-1 / 44.27% bal / 38.72% F1 excluding >0.95 image twins (E32); E47 plain probe image<=.90 .3769 / .4258 / .3757 (top1/bal/F1) |
+| In-domain image+text 80.84% dedup / 82.84% full | **DO NOT USE AS ACCURACY** | excluded from deployment claims. E47 clean research subset (n=4,996): 70.82% top1 / 86.81% top3 / 91.69% top5 / bal .7039 / F1 .6874, still optimistic (residual label/treatment words, 58% YouTube, 5,461 raw exact caption duplicates). Derm1M caption research only |
+| In-domain caption encoder ranking | qualified | valid only for the E33-E36 caption benchmark with the audit caveats; sparse union beat dense encoders on those texts, but source/style leakage limits the interpretation; caption branch now closed |
 | DermaCon-IN image+meta+47 descriptors 0.7613 / 0.6498 / 0.6034 | PASS | same, with dev-external + human-observed-descriptor caveat; near-dup excl .7588 / .6521 / .6032; top-15 MI checklist .7360 / .5973 / .5584; assisted N=15 .6720 / .5733 / .5223 |
 | PAD-UFES image+symptom 0.7889 / 0.7548 / 0.7407 | PASS | same, with 5-class/Brazil/complete-case caveats; symptom no-UNK .6830 / .7063 / .6362; complete-case .6243 / .5634 / .4963 |
 | DermaCon/MILK "external holdout" | qualified | dev-external validation; no pristine holdout yet |
 | Concept head AUROC 0.900; predicted concepts add no accuracy | PASS | explanation/checklist pre-fill only; accuracy gains require human-confirmed descriptors (E43) |
 
-## 7. E47 - the remaining clean-up run (caption branch only)
+## 7. E47 clean re-score - result and closure (18 Dec 2026)
 
-Script: `codes/e47_deleak_v3_dedup.py` (commit `aa316bd`). Run on the college PC after
-`labels_v3.py` and `e36_deleak_v2.py` (already present from E45/E36):
+Script `codes/e47_deleak_v3_dedup.py` (commit `aa316bd`) was run on the college PC; outputs
+are `E:\SkinShield\text\e47_deleak_v3_dedup.json` and
+`E:\SkinShield\text\e47_word_top_features_v3.csv`. Full result tables and residual-word
+discussion: `results/E47_DELEAK_V3.md`. Summary:
 
-```
-cd /d C:\Users\admin
-curl -O https://cdn.jsdelivr.net/gh/nunnajaswant-ship-it/skinshield@aa316bd/codes/e47_deleak_v3_dedup.py
-python -W ignore e47_deleak_v3_dedup.py
-```
+- De-leak v3: 67,970 rows, 315 global terms, 1,175 captions -> `unk`; full test text-only
+  .7207 (vs v2 .7893), fused .7918 (vs v2 .8284). Cleaning removed most explicit label and
+  Chinese-label words, but not all label-adjacent/treatment cues.
+- Exact caption cosine (v3): median .712; 6,047 test rows >.95; 1-NN agree .609.
+  **Raw normalized exact caption duplicate in train: 5,461/14,170 test rows (38.5%)**;
+  v3-cleaned exact duplicate: 5,616.
+- Clean subset (image-cos <=.90 AND caption-cos <=.90, n=4,996): image-only .4013 top1 /
+  .4160 bal / .3805 F1; text-v3 .6527 / .6423 / .6273; fused-v3 **.7082 top1 / .8681 top3 /
+  .9169 top5 / .7039 bal / .6874 F1**. Dropping the remaining raw caption duplicates
+  (n=4,991) changes nothing (.7081 / .7038 / .6872). Removing near-dup rows leaves ~-8 pp
+  fused versus the full E47 .7918 and ~-12 pp versus the demoted E44 82.84% full.
+- Top v3 features are now mostly morphology (pearly, blisters, targetoid, vesicles, pain,
+  honey, burrows, depigmentation, scaly...), but explicit/adjacent terms remain: lupus
+  `erythematosus` (18.16), Kaposi `kaposis` (6.96), hemangioma `angioma/angiomas`, BCC
+  `vismodegib`, impetigo `mupirocin`, scabies `sulfur`, SCC `bowens/squamous`, plus abbrev/
+  subtype tokens (`bp`, `lp`, `em`, `aa`, `nf`, `mc`, `hhv`, `conglobata`, `mucinosa`,
+  `decalvans`, `whitlow`, `zosteriform`, `ichthyosiform`, `rhinophyma`, `incognito`...).
+- Clean-subset source distribution is 58% YouTube (2,897/4,996); text accuracy ranges .10-.73
+  across sources (public n=30), so source/style effects persist even after exact dedup.
 
-E47 does four things and writes `E:\SkinShield\text\e47_deleak_v3_dedup.json` plus
-`E:\SkinShield\text\e47_word_top_features_v3.csv`:
+Decision and closure:
 
-1. **De-leak v3:** ASCII-only (drops Chinese label names), removes digits; strips ALL v3
-   class names and all E36 class-specific synonyms globally (not only the row's own class),
-   plus residual diagnosis/subtype/treatment words; removes stopwords and template boilerplate
-   while keeping morphology/symptom words. Prints raw -> v3 samples.
-2. **Exact caption similarity:** word-TF-IDF exact sparse cosine test->train (no SVD),
-   1-NN label agreement, counts >0.95/>0.90/>0.85, accuracy by caption-similarity band, plus
-   normalised raw-caption exact duplicate count.
-3. **Full clean-mask metrics (n, top-1/3/5, balanced, macro-F1)** for image-only, text-v3
-   and fused-v3 on: full; image-cos <=0.95; image-cos <=0.90; caption-cos <=0.95;
-   caption-cos <=0.90; clean = both <=0.90; clean minus raw exact duplicate rows.
-4. **Top v3 word features per class, per-source accuracy on full and clean masks**, to
-   confirm residual diagnosis words are gone and see whether a real morphology signal
-   survives.
-
-Decision rule after E47 returns:
-
-- If v3 top features are morphological/symptom words and clean fused (image <=0.90 and
-  caption <=0.90) still beats image-only, report that clean subset, but only as a
-  Derm1M-caption research result. The deployment claim remains the image model plus the
-  structured triage form, with PAD/DermaCon fusion as the external text evidence.
-- If the clean caption gain collapses, keep only the encoder/nature-of-leak findings and
-  drop the combined in-domain number from all summaries, slides, and reports.
-- In either case, do not change PAD or DermaCon numbers: E46 passed them.
+- **Caption branch is closed and excluded from deployment claims.** Do not cite 80.84% /
+  82.84% as accuracy. If the clean research number is needed, quote the n=4,996 subset
+  .7082 top1 / .8681 top3 / .9169 top5 / .7039 bal / .6874 F1 with the explicit caveat that
+  it is an optimistic Derm1M-caption research result (residual words + YouTube-heavy).
+- **No more caption de-leak iterations.** Captions are not deployment symptom text; the
+  product path is the image model + structured triage form, with PAD/DermaCon as external
+  text evidence. E46's PAD/DermaCon conclusions stand unchanged.
+- If a caption row appears in a slide or report, label it "research-only Derm1M captions,
+  demoted by E45/E47" and prefer the clean-subset line over the old headline.
 
 ## 8. Evidence map
 
@@ -312,7 +348,9 @@ Decision rule after E47 returns:
   checklist size, human-confirmed concept results.
 - `results/E44_COMBINED_TOPK.md` - combined top-k tables; in-domain caption row marked
   demoted by this audit.
+- `results/E47_DELEAK_V3.md` - E47 de-leak v3 + exact caption-dedup full tables and
+  residual-word discussion.
 - `results/TEXT_BRANCH_SUMMARY.md`, `results/CURRENT_MODEL_SUMMARY.md` - summaries updated
-  with the E45/E46 verdicts.
+  with the E45/E46/E47 verdicts.
 - `codes/e45_audit_text_fusion.py`, `codes/e46_audit_pad_dermacon.py` (commit `e743554`);
   `codes/e47_deleak_v3_dedup.py` (commit `aa316bd`).

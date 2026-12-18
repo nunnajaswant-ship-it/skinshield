@@ -1,23 +1,29 @@
-# SkinShield text branch - consolidated evidence (E33-E46)
+# SkinShield text branch - consolidated evidence (E33-E47)
 
-Date: 17 Dec 2026. Companion to `docs/TEXT_MODEL_PLAN.md` and `results/AUDIT_REPORT.md`.
+Date: 18 Dec 2026. Companion to `docs/TEXT_MODEL_PLAN.md` and `results/AUDIT_REPORT.md`.
 Every number from runs in `codes/`.
 
-> **Audit verdict (E45/E46, 17 Dec 2026):** the in-domain Derm1M caption-fusion headline
-> (E36/E44: 80.84% dedup / 82.84% full) is **DEMOTED and not a deployable accuracy claim**.
-> E45 found residual diagnosis/treatment/Chinese-label words in de-leak v2 top features,
-> 6,888/14,170 test captions near-duplicate to train by approximate caption cosine (fused
-> .904 there vs .756 rest), and image-sim .95-.99 rows still inflated (image .655 vs .377
-> in <=.90). E46 **passed** the two external structured-fusion results: PAD-UFES symptom
-> fusion and DermaCon-IN meta+descriptor fusion survive missingness, seed, permutation,
-> overlap and near-duplicate checks (details below). E47
-> (`codes/e47_deleak_v3_dedup.py`, commit `aa316bd`) is the pending clean caption re-score.
+> **Audit verdict (E45/E46/E47, 17-18 Dec 2026):** the in-domain Derm1M caption-fusion
+> headline (E36/E44: 80.84% dedup / 82.84% full) is **DEMOTED, EXCLUDED from deployment
+> claims**. E45 found residual diagnosis/treatment/Chinese-label words, caption near-dups
+> and source style; E47 de-leak v3 + exact caption dedup gives a clean-subset research
+> estimate of **70.82% top-1 / 86.81% top-3 / 91.69% top-5 / bal .7039 / F1 .6874**
+> (n=4,996, image<=.90 & caption<=.90), still optimistic (residual label/treatment words,
+> 58% YouTube, 5,461 raw exact caption duplicates). E46 **passed** the two external
+> structured-fusion results: PAD-UFES symptom fusion and DermaCon-IN meta+descriptor fusion
+> survive missingness, seed, permutation, overlap and near-duplicate checks (details below).
+> The deployment text branch is structured triage-form input, not Derm1M captions.
 
 ## 1. In-domain caption branch (Derm1M de-leaked captions, sealed v3 37-class test)
 
-Research-only caption benchmark. **Do not quote the pooled image+text in-domain row as a
-model accuracy** until E47 returns; even then it is Derm1M web/teaching-caption research,
-not deployment symptom text.
+Research-only caption benchmark, closed after E47. **Do not quote the pooled image+text
+in-domain row as a model accuracy, and do not use it as deployment evidence.** The cleanest
+E47 mask is image-cos <=.90 AND caption-cos <=.90: n=4,996; image .4013 top1 / .4160 bal /
+.3805 F1; text-v3 .6527/.6423/.6273; fused-v3 .7082 top1 / .8681 top3 / .9169 top5 /
+.7039 bal / .6874 F1 (full details `E47_DELEAK_V3.md`). Even this mask is optimistic:
+top v3 features still contain label-adjacent/treatment tokens (lupus `erythematosus`,
+Kaposi `kaposis`, hemangioma `angioma`, BCC `vismodegib`, impetigo `mupirocin`, etc.) and
+58% of rows are YouTube.
 
 | setup | text-only dedup95 top1 / F1 | + image dedup95 top1 / F1 |
 |---|---|---|
@@ -43,8 +49,14 @@ not deployment symptom text.
   enough; the <=.90 image band is the defensible clean image subset.
 - E45 caption near-duplicate red flag (approximate SVD-128 cosine on v2 captions): median
   .937, 6,888 test rows >.95, 1-NN label agreement .563; fused .9043 on >.95 rows vs .7565
-  on rest. E47 replaces this with exact sparse cosine, raw/v3 exact duplicates and clean
-  mask metrics.
+  on rest. E47 exact sparse cosine on v3 captions: median .712, 6,047 >.95, 1-NN .609;
+  **raw normalized exact caption duplicate in train: 5,461/14,170 test rows (38.5%)**;
+  v3-cleaned exact duplicate: 5,616.
+- E47 clean masks (image-only / text-v3 / fused-v3 top1): image<=.95 n=11,981 .4049/.7154/
+  .7706; image<=.90 n=6,964 .3769/.7063/.7579; caption<=.90 n=7,882 .4122/.6691/.7131;
+  **clean both n=4,996 .4013/.6527/.7082** (fused bal .7039, F1 .6874). Full E47 text .7207
+  + fused .7918, down from E45 v2 .7893/.8284. Caption branch closed after E47; no more
+  de-leak iterations.
 - Best text encoder for this caption benchmark: union word 1-2 + char 3-5 TF-IDF with a
   linear model (tiny on-device). It is not a validated deployment symptom encoder.
 
@@ -119,12 +131,16 @@ Can claim (real runs, audit-qualified):
 - A 15-25 item structured triage form is enough to capture most of the clinical-text gain
   (E42); assisted human-confirmed checklist gives a smaller real gain (E43).
 - For the Derm1M caption benchmark only, a union word+char TF-IDF linear model was the best
-  encoder; after E45 do not interpret its pooled in-domain fusion number as deployment
-  accuracy. E47 gives the clean research re-score.
+  encoder; after E45/E47 do not interpret its pooled in-domain fusion number as deployment
+  accuracy. The clean-subset research line (n=4,996: .7082 top1 / .7039 bal / .6874 F1) is
+  also not a clinical claim.
+- Caption branch is closed/excluded; no more de-leak iterations.
 
 Cannot claim (yet):
 - Pooled in-domain image+text 80.84% / 82.84% as a model accuracy; Derm1M caption fusion is
-  inflated by residual label/treatment words, caption near-duplicates and source style.
+  inflated by residual label/treatment words, caption exact/near duplicates and source style.
+- Clean-subset caption+image .7082 top1 as clinical accuracy; it is an optimistic research
+  mask (residual words, 58% YouTube, source variation .10-.73 text).
 - Indian free-text symptom fusion (no Indian symptom dataset collected);
 - local-language / speech input; only English de-leaked captions and field tokens tested;
 - the PAD cohort is Brazilian, mostly light-skinned, 5 classes (52 melanomas) - a clean
@@ -132,13 +148,10 @@ Cannot claim (yet):
   patient text; DermaCon/MILK are dev-external, not pristine holdouts.
 
 ## Next
-1. Run E47 (`codes/e47_deleak_v3_dedup.py`, commit `aa316bd`) on the college PC and fold
-   the clean caption re-score + top-feature sanity into `results/AUDIT_REPORT.md` and
-   `E47_DELEAK_V3.md`.
-2. Deployable triage form spec: 6 symptom flags + age, sex, site + 15-descriptor checklist
+1. Deployable triage form spec: 6 symptom flags + age, sex, site + 15-descriptor checklist
    (plus optional diameter/FST), English/local-language; missing-text fallback image-only.
-3. Collect 500-1,000 Indian symptom notes (with partner clinics) to fit the symptom branch
+2. Collect 500-1,000 Indian symptom notes (with partner clinics) to fit the symptom branch
    for all classes; until then the text branch is validated only on 5 PAD / 19 DermaCon-
    descriptor classes.
-4. Optional: image-predicted concept head as explanation/checklist pre-fill; text->image
+3. Optional: image-predicted concept head as explanation/checklist pre-fill; text->image
    distillation still not promising.

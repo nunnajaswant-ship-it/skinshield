@@ -9,8 +9,11 @@ one single 37-class multimodal model).
 > 6,888/14,170 test captions are approximate caption near-duplicates of train (fused acc
 > .904 there vs .756 rest), and the 0.95-0.99 image-sim band is still inflated. Treat both
 > in-domain image+text rows below as **DEMOTED research-only caption numbers, not deployable
-> accuracy**; clean re-score is E47 (`results/AUDIT_REPORT.md`). E46 **passed** the PAD-UFES
-> and DermaCon-IN fusion rows (see audit report for caveats and re-quotes).
+> accuracy**. E47 de-leak v3 + exact caption dedup gives clean-subset research fused **70.82%
+> top1 / 86.81% top3 / 91.69% top5 / bal .7039 / F1 .6874** (n=4,996), still optimistic
+> (residual label/treatment words, 58% YouTube, 5,461 raw exact caption duplicates); caption
+> branch closed. E46 **passed** the PAD-UFES and DermaCon-IN fusion rows (see
+> `results/E47_DELEAK_V3.md`, `results/AUDIT_REPORT.md` for caveats and re-quotes).
 
 ## Headline (combined models)
 
@@ -38,9 +41,10 @@ one single 37-class multimodal model).
 
 - In-domain caption branch (DEMOTED after E45): the apparent lift 38.24% -> 80.84%
   (dedup>0.95) is inflated by residual diagnosis/treatment words, caption near-duplicates
-  and source style; do not cite it as accuracy. E47 recomputes a clean de-leak v3 + exact
-  caption-dedup number as a research-only result. Deployment claims rest on the image
-  model plus structured triage text, not Derm1M captions.
+  and source style; do not cite it as accuracy. E47 ran de-leak v3 + exact caption dedup and
+  gives a clean-subset research-only fused 70.82% top1 / .7039 bal / .6874 F1 (n=4,996),
+  still optimistic (residual words + 58% YouTube). Caption branch closed; deployment claims
+  rest on the image model plus structured triage text, not Derm1M captions.
 - DermaCon-IN: image + descriptors fusion: 65.73% -> 76.13% top-1, 87.33% -> 92.53% top-3,
   93.47% -> 97.07% top-5, balanced .4695 -> .6498, F1 .4535 -> .6034. Descriptors are
   dermatologist-observed (see E42/E43 for checklist sizes / assisted checklist; E46 audit
