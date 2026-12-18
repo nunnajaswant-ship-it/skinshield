@@ -1,10 +1,12 @@
 # SkinShield - Presentation Decks
 
-## Technical review deck (HTML, 23 slides, 18 Dec 2026)
+## Technical review deck (HTML + editable PPTX, 23 slides, 18 Dec 2026)
 
 | File | Use |
 |---|---|
-| `SkinShield_Technical_Review.html` | Open in a browser; arrow keys / on-screen arrows navigate; print to PDF for slides |
+| `SkinShield_Technical_Review.html` | Browser version; arrow keys / on-screen arrows navigate; print to PDF for slides |
+| `SkinShield_Technical_Review.pptx` | Editable PowerPoint version; same 16:9 design, text, cards, tables and bar rows as shapes/text boxes |
+| `build_technical_review_pptx.py` | Rebuild script: `python ppt/build_technical_review_pptx.py` (needs playwright + python-pptx) |
 
 Covers problem, solution, architecture, prerequisites, datasets, taxonomy, features, splits, image encoder bake-off (why DermLIP ViT-B-16), text encoder bake-off and selection, final image model and results, structured text form, caption audit exclusion, PAD-UFES/DermaCon fusion and final results. Every slide has a one-line `KEY TAKEAWAY` footer; slides after the problem statement are points-only. The old 4-slide pitch deck below is kept unchanged.
 
