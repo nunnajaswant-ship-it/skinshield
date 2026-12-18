@@ -65,6 +65,11 @@ Run on the college PC (the script uses the E:\\SkinShield caches from E28/E29):
 ```bat
 cd /d C:\Users\admin
 curl -O https://cdn.jsdelivr.net/gh/nunnajaswant-ship-it/skinshield@3c1d5b5/codes/export_final37_deploy.py
+curl -O https://cdn.jsdelivr.net/gh/nunnajaswant-ship-it/skinshield@3c1d5b5/codes/export_onnx.py
+curl -O https://cdn.jsdelivr.net/gh/nunnajaswant-ship-it/skinshield@3c1d5b5/codes/onnx_fold.py
+curl -O https://cdn.jsdelivr.net/gh/nunnajaswant-ship-it/skinshield@3c1d5b5/codes/train_dermlip.py
+curl -O https://cdn.jsdelivr.net/gh/nunnajaswant-ship-it/skinshield@3c1d5b5/codes/labels_v3.py
+curl -O https://cdn.jsdelivr.net/gh/nunnajaswant-ship-it/skinshield@3c1d5b5/codes/labels_v2.py
 python -W ignore export_final37_deploy.py --out E:\SkinShield\deploy_final37
 ```
 
