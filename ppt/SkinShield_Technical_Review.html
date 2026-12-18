@@ -1,0 +1,1868 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SkinShield - Technical Review</title>
+<style>
+:root{
+  --paper:#f3f0e8;
+  --slide:#fffdf8;
+  --ink:#18262f;
+  --muted:#617078;
+  --line:#dcd6c9;
+  --teal:#0e6f68;
+  --teal-dark:#0a4f4a;
+  --teal-soft:#e5f1ed;
+  --amber:#a85f10;
+  --amber-soft:#fbf2e1;
+  --blue:#24577f;
+  --blue-soft:#edf3f8;
+  --red:#9f392b;
+  --red-soft:#f8eae7;
+  --shadow:0 1px 2px rgba(24,38,47,.05);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Aptos","Segoe UI",Calibri,system-ui,sans-serif;overflow:hidden}
+.viewport{position:fixed;left:0;right:0;top:0;bottom:34px;overflow:hidden}
+.slide{
+  position:absolute;left:50%;top:50%;width:1280px;height:720px;
+  background:var(--slide);border:1px solid #d7d1c4;border-radius:4px;
+  box-shadow:0 8px 30px rgba(24,38,47,.08);
+  padding:30px 44px 60px;display:none;flex-direction:column;overflow:hidden;
+  transform-origin:center center;
+}
+.slide.active{display:flex}
+.slide::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:var(--teal)}
+.slide-head{display:flex;justify-content:space-between;gap:24px;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:12px;flex:0 0 auto}
+.eyebrow{font-size:10.5px;line-height:1.1;letter-spacing:.16em;text-transform:uppercase;color:var(--teal);font-weight:700;margin-bottom:4px}
+h2{font-size:27px;line-height:1.12;letter-spacing:-.015em;margin:0;font-weight:650}
+h3{font-size:10.5px;line-height:1.2;letter-spacing:.12em;text-transform:uppercase;margin:0 0 6px;color:var(--teal);font-weight:750}
+.slide-meta{flex:0 0 auto;text-align:right;font-size:10.5px;line-height:1.35;color:var(--muted);padding-top:2px;max-width:230px}
+.slide-no{font-size:11px;font-weight:700;color:var(--ink);letter-spacing:.06em}
+.slide-body{flex:1 1 auto;min-height:0}
+.takeaway{
+  position:absolute;left:0;right:0;bottom:0;height:42px;background:var(--teal-soft);
+  border-top:2px solid var(--teal);padding:0 44px;display:flex;align-items:center;gap:12px;
+  color:var(--teal-dark);font-size:12.5px;line-height:1.15;font-weight:600;
+}
+.takeaway b{font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--teal);font-weight:800;white-space:nowrap}
+.grid{display:grid;gap:11px}
+.g2{grid-template-columns:1fr 1fr}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+.g5{grid-template-columns:repeat(5,1fr)}
+.split-60-40{display:grid;grid-template-columns:1.35fr .9fr;gap:12px}
+.split-40-60{display:grid;grid-template-columns:.9fr 1.35fr;gap:12px}
+.split-67-33{display:grid;grid-template-columns:1.75fr 1fr;gap:12px}
+.block{background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px 14px;box-shadow:var(--shadow)}
+.block.teal{background:var(--teal-soft);border-color:#c4ddd7}
+.block.amber{background:var(--amber-soft);border-color:#e8d3ae}
+.block.blue{background:var(--blue-soft);border-color:#cadbe9}
+.block.red{background:var(--red-soft);border-color:#e3c1ba}
+.block.plain{background:#fffdf9}
+.block.teal h3{color:var(--teal-dark)}
+.block.amber h3{color:var(--amber)}
+.block.blue h3{color:var(--blue)}
+.block.red h3{color:var(--red)}
+ul.points{margin:0;padding-left:16px}
+ul.points li{font-size:15.2px;line-height:1.37;margin:0 0 5px;padding-left:1px}
+ul.points li:last-child{margin-bottom:0}
+ul.points li::marker{color:var(--teal);font-weight:800}
+ul.points.tight li{font-size:13.4px;line-height:1.33;margin-bottom:4px}
+ul.points.small li{font-size:12.4px;line-height:1.3;margin-bottom:4px}
+ul.points.no-marker{list-style:none;padding-left:0}
+ul.points.no-marker li{padding-left:0}
+.lead{font-size:20px;line-height:1.35;font-weight:500;margin:0 0 12px;max-width:820px}
+.question{background:var(--teal-soft);border-left:4px solid var(--teal);padding:11px 14px;font-size:14px;line-height:1.35;font-weight:600;color:var(--teal-dark);border-radius:0 6px 6px 0}
+.note{font-size:10.5px;line-height:1.35;color:var(--muted)}
+.tag{display:inline-block;font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;padding:2px 6px;border-radius:99px;background:#ece8de;color:#4f5b60;white-space:nowrap}
+.tag.teal{background:#d8ebe5;color:var(--teal-dark)}
+.tag.amber{background:#f5e2be;color:#7c470b}
+.tag.red{background:#f1d6d0;color:#7e2c20}
+.tag.blue{background:#dbe8f2;color:#1f4666}
+.flow{display:flex;align-items:stretch;gap:6px}
+.node{flex:1 1 0;background:#fff;border:1px solid var(--line);border-radius:7px;padding:9px 10px;font-size:12.2px;line-height:1.3;box-shadow:var(--shadow)}
+.node b{display:block;font-size:12.2px;color:var(--ink);margin-bottom:2px}
+.node span{color:var(--muted)}
+.node.teal{background:var(--teal-soft);border-color:#b9d7d0}
+.node.amber{background:var(--amber-soft);border-color:#e4cda4}
+.node.blue{background:var(--blue-soft);border-color:#c7d9e8}
+.node.red{background:var(--red-soft);border-color:#e1beb7}
+.node.dashed{border-style:dashed;background:#f8f6f1;color:var(--muted)}
+.arrow{display:flex;align-items:center;justify-content:center;flex:0 0 auto;width:18px;color:var(--teal);font-size:20px;font-weight:800}
+.big{font-size:34px;line-height:1;font-weight:750;letter-spacing:-.03em}
+.metric{background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px 13px;box-shadow:var(--shadow)}
+.metric .big{color:var(--teal-dark)}
+.metric-label{font-size:11.8px;font-weight:700;margin-top:5px;line-height:1.25}
+.metric-sub{font-size:11px;color:var(--muted);line-height:1.25;margin-top:2px}
+.metric.amber .big{color:var(--amber)}
+.metric.amber{background:var(--amber-soft);border-color:#e6d0a7}
+.metric.blue .big{color:var(--blue)}
+.metric.blue{background:var(--blue-soft);border-color:#c9dbe9}
+.metric.red .big{color:var(--red)}
+.metric.red{background:var(--red-soft);border-color:#e2bfb8}
+.table{width:100%;border-collapse:collapse;font-size:13px;line-height:1.27}
+.table th{background:#eef2ed;color:#2c3a40;font-size:10.2px;letter-spacing:.07em;text-transform:uppercase;text-align:left;padding:7px 8px;border-bottom:1px solid #cfd8d3;font-weight:750}
+.table td{padding:6px 8px;border-bottom:1px solid #e8e3d8;vertical-align:top}
+.table tr:last-child td{border-bottom:0}
+.table td.num,.table th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.table td.b{font-weight:700}
+.table tr.hl td{background:var(--teal-soft)}
+.table.compact td{padding:4px 6px;font-size:12.2px}
+.table.compact th{padding:4px 6px;font-size:9.8px}
+.bar-row{display:grid;grid-template-columns:150px 1fr 52px;align-items:center;gap:8px;margin-bottom:7px}
+.bar-name{font-size:12.2px;line-height:1.18;font-weight:600}
+.bar-track{height:15px;background:#ebe6db;border-radius:2px;overflow:hidden}
+.bar-fill{height:100%;background:var(--teal)}
+.bar-fill.amber{background:#c27a24}
+.bar-fill.blue{background:#3d75a8}
+.bar-val{font-size:12.2px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.stack{display:flex;flex-direction:column;gap:10px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.chip{display:inline-block;font-size:11px;line-height:1.2;border:1px solid var(--line);background:#fff;border-radius:99px;padding:3px 7px;font-weight:600;color:#34434a;white-space:nowrap}
+.chip.on{background:var(--teal-soft);border-color:#b8d5ce;color:var(--teal-dark)}
+.chip.amber{background:var(--amber-soft);border-color:#e5cfa8;color:#7a460b}
+.chip.red{background:var(--red-soft);border-color:#e0bbb4;color:#7d2b20}
+.divider{height:1px;background:var(--line);margin:8px 0}
+.title-slide{padding-top:38px}
+.title-grid{display:grid;grid-template-columns:1.35fr .95fr;gap:34px;align-items:center;height:100%}
+.title-slide h1{font-size:74px;line-height:.95;letter-spacing:-.055em;margin:0 0 8px;font-weight:760}
+.subtitle{font-size:25px;line-height:1.2;font-weight:500;color:#31434b;margin-bottom:18px;max-width:660px}
+.title-points li{font-size:15px}
+.team{font-size:13px;line-height:1.5;color:var(--muted);margin-top:20px;border-top:1px solid var(--line);padding-top:10px}
+.title-side{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.title-side .metric{padding:13px}
+.title-side .metric:first-child{grid-column:1 / -1}
+.title-side .metric:first-child .big{font-size:48px}
+.title-slide .takeaway{font-size:12.5px}
+.funnel{display:flex;flex-direction:column;gap:7px}
+.funnel-step{display:flex;align-items:center;gap:9px}
+.funnel-bar{height:28px;border-radius:5px;background:var(--teal);color:#fff;display:flex;align-items:center;padding:0 9px;font-size:11px;font-weight:700;white-space:nowrap}
+.funnel-bar.b2{background:#2c857d;width:82%}
+.funnel-bar.b3{background:#579a92;width:68%}
+.funnel-bar.b4{background:#81b2ab;width:56%}
+.funnel-bar.b5{background:#b1cfc9;color:#123e3b;width:45%}
+.funnel-side{font-size:11px;line-height:1.25;color:#42535a;max-width:240px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 9px;font-size:12px;line-height:1.28}
+.kv dt{color:var(--muted);font-weight:600}
+.kv dd{margin:0;font-weight:600}
+.timeline{display:flex;align-items:stretch;gap:7px}
+.tl-card{flex:1;background:#fff;border:1px solid var(--line);border-top:4px solid var(--teal);border-radius:7px;padding:9px 9px 8px;box-shadow:var(--shadow)}
+.tl-card .yr{font-size:15px;font-weight:750;letter-spacing:-.02em;color:var(--teal-dark);margin-bottom:3px}
+.tl-card .hd{font-size:11px;font-weight:750;line-height:1.2;margin-bottom:4px}
+.tl-card ul{margin:0;padding-left:14px}
+.tl-card li{font-size:10.5px;line-height:1.25;margin-bottom:2px}
+.tick{font-weight:800;color:var(--teal)}
+.cross{font-weight:800;color:var(--red)}
+.checklist{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.check{font-size:10.6px;line-height:1.18;border:1px solid #c9ddd7;background:#fff;border-radius:5px;padding:5px 5px;font-weight:600;color:#164b47}
+.takeaway span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.hud{position:fixed;left:50%;bottom:5px;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:8px;background:#fffdf8;border:1px solid #cfc8ba;border-radius:99px;padding:3px 11px;font-size:11px;color:#405057;box-shadow:0 2px 8px rgba(24,38,47,.08)}
+.hud button{border:0;background:transparent;color:var(--teal-dark);font-size:15px;font-weight:800;cursor:pointer;padding:1px 5px;line-height:1}
+.hud button:hover{background:var(--teal-soft)}
+.hud .hint{color:var(--muted);margin-left:5px}
+@media print{
+  body{background:#fff;overflow:visible}
+  .viewport{position:static;overflow:visible;inset:auto}
+  .slide{display:flex !important;position:relative;left:auto;top:auto;transform:none !important;width:1280px;height:720px;page-break-after:always;margin:0 auto;border:0;border-radius:0;box-shadow:none}
+  .hud{display:none}
+  @page{size:13.333in 7.5in;margin:0}
+}
+</style>
+</head>
+<body>
+<div class="viewport" id="viewport">
+
+<!-- 1 TITLE -->
+<section class="slide title-slide" id="s1">
+  <div class="title-grid">
+    <div class="title-main">
+      <div class="eyebrow">Technical review - 18 Dec 2026</div>
+      <h1>SkinShield</h1>
+      <div class="subtitle">Audited multimodal triage for rural skin care</div>
+      <ul class="points title-points">
+        <li>Final 37-class image model + structured triage form</li>
+        <li>External fusion validated on PAD-UFES and DermaCon-IN subsets</li>
+        <li>Leakage, overfitting and underfitting audit completed</li>
+      </ul>
+      <div class="team">N. Jaswanth Sriram - Harini Shree R - Dr. K. Deepa<br>Amrita Vishwa Vidyapeetham</div>
+    </div>
+    <div class="title-side">
+      <div class="metric"><div class="big">65.07%</div><div class="metric-label">DermaCon shared-19 top-1</div><div class="metric-sub">Final 37-class image model</div></div>
+      <div class="metric"><div class="big">91.60%</div><div class="metric-label">DermaCon shared-19 top-5</div><div class="metric-sub">Audited external bed</div></div>
+      <div class="metric amber"><div class="big">78.89%</div><div class="metric-label">PAD-UFES fused top-1</div><div class="metric-sub">5 classes - structured symptoms</div></div>
+      <div class="metric blue"><div class="big">76.13%</div><div class="metric-label">DermaCon fused top-1</div><div class="metric-sub">19 classes - descriptors</div></div>
+      <div class="metric"><div class="big">38.24%</div><div class="metric-label">In-domain dedup top-1</div><div class="metric-sub">37 classes - label-noise capped</div></div>
+    </div>
+  </div>
+  <div class="takeaway"><b>KEY TAKEAWAY</b><span>SkinShield pairs a 37-class image model with a structured triage form and an audited external evidence base.</span></div>
+</section>
+
+<!-- 2 INDEX -->
+<section class="slide" id="s2">
+  <div class="slide-head">
+    <div><div class="eyebrow">Roadmap</div><h2>Index</h2></div>
+    <div class="slide-meta"><div class="slide-no">02 / 35</div>Deck map</div>
+  </div>
+  <div class="slide-body">
+    <div class="grid g2">
+      <div class="block teal">
+        <h3>Act 1 - Problem and design (slides 3-6)</h3>
+        <ul class="points tight">
+          <li>Problem statement and solution designed</li>
+          <li>System architecture</li>
+          <li>Novelty and contributions</li>
+        </ul>
+      </div>
+      <div class="block blue">
+        <h3>Act 2 - Foundations and data (slides 7-13)</h3>
+        <ul class="points tight">
+          <li>Prerequisites: ML vs DL, encoders, fine-tuning, metrics</li>
+          <li>Evaluation and leakage discipline</li>
+          <li>Datasets, taxonomy and label audit</li>
+          <li>Feature extraction and train/test splits</li>
+        </ul>
+      </div>
+      <div class="block">
+        <h3>Act 3 - Models, results and audit (slides 14-24)</h3>
+        <ul class="points tight">
+          <li>Research map: what was built, kept and rejected</li>
+          <li>Image model, text model, concept head</li>
+          <li>PAD-UFES and DermaCon fusion results</li>
+          <li>Full leakage / overfitting / underfitting audit</li>
+        </ul>
+      </div>
+      <div class="block amber">
+        <h3>Act 4 - Final model and plan (slides 25-30)</h3>
+        <ul class="points tight">
+          <li>Final model card and final metrics</li>
+          <li>Edge deployment, limitations, roadmap</li>
+          <li>Conclusion, references and Q&amp;A</li>
+          <li>Appendix A1-A5: experiment log and detailed tables</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="takeaway"><b>KEY TAKEAWAY</b><span>The deck moves from clinical need to data, audited models, final results, and deployment.</span></div>
+</section>
+
+<!-- 3 PROBLEM -->
+<section class="slide" id="s3">
+  <div class="slide-head">
+    <div><div class="eyebrow">Act 1 - Problem</div><h2>Problem statement</h2></div>
+    <div class="slide-meta"><div class="slide-no">03 / 35</div>Clinical need</div>
+  </div>
+  <div class="slide-body">
+    <div class="split-60-40">
+      <div>
+        <div class="lead">Rural primary care needs skin triage that works offline, uses the clinical context a health worker can actually collect, and stays honest about its uncertainty.</div>
+        <ul class="points">
+          <li><b>Access gap:</b> specialist dermatology is concentrated in urban tertiary centres.</li>
+          <li><b>Image-only ambiguity:</b> many skin conditions look similar without site, symptoms, age and history.</li>
+          <li><b>Data and device constraints:</b> low bandwidth, intermittent power, no Indian free-text symptom dataset.</li>
+        </ul>
+        <div class="question">Research question: can an edge system combine a skin image and a short structured form to give reliable top-k triage support in rural primary care?</div>
+      </div>
+      <div class="stack">
+        <div class="block teal">
+          <h3>What must be true</h3>
+          <ul class="points tight">
+            <li>Useful top-k ranking, not just top-1 guesses</li>
+            <li>Runs on low-cost edge hardware</li>
+            <li>Auditable: no hidden leakage or cherry-picked metrics</li>
+            <li>Deployable inputs a health worker can collect</li>
+          </ul>
+        </div>
+        <div class="block amber">
+          <h3>Why this project matters</h3>
+          <ul class="points tight">
+            <li>Research prototype for patent and rural pilot</li>
+            <li>Built around Indian clinical data and constraints</li>
+            <li>Designed for referral support, not autonomous diagnosis</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="takeaway"><b>KEY TAKEAWAY</b><span>The gap is not just diagnosis; it is reliable triage under rural data, device and specialist constraints.</span></div>
+</section>
+
+<!-- 4 SOLUTION -->
+<section class="slide" id="s4">
+  <div class="slide-head">
+    <div><div class="eyebrow">Act 1 - Solution</div><h2>Solution designed</h2></div>
+    <div class="slide-meta"><div class="slide-no">04 / 35</div>Workflow</div>
+  </div>
+  <div class="slide-body">
+    <div class="flow" style="margin-bottom:12px">
+      <div class="node teal"><b>1. Capture</b><span>Skin photo + short triage form</span></div>
+      <div class="arrow">&rarr;</div>
+      <div class="node"><b>2. Image encoder</b><span>Frozen DermLIP ViT-B-16 <code>cls12</code></span></div>
+      <div class="arrow">&rarr;</div>
+      <div class="node"><b>3. Classifiers</b><span>37-class image head + structured-form head</span></div>
+      <div class="arrow">&rarr;</div>
+      <div class="node"><b>4. Fuse</b><span>Image + form probabilities (validated subsets)</span></div>
+      <div class="arrow">&rarr;</div>
+      <div class="node amber"><b>5. Output</b><span>Top-1/3/5 + referral support</span></div>
+    </div>
+    <div class="grid g3">
+      <div class="block">
+        <h3>Edge workflow</h3>
+        <ul class="points tight">
+          <li>Offline first on Raspberry Pi / Jetson</li>
+          <li>Camera + form UI; no cloud dependency</li>
+          <li>Image-only fallback if form is incomplete</li>
+        </ul>
+      </div>
+      <div class="block blue">
+        <h3>Validated scope</h3>
+        <ul class="points tight">
+          <li>37-class image model: final deployable classifier</li>
+          <li>PAD 5-class fusion: symptoms + image</li>
+          <li>DermaCon 19-class fusion: descriptors + image</li>
+        </ul>
+      </div>
+      <div class="block amber">
+        <h3>Why this design</h3>
+        <ul class="points tight">
+          <li>Structured form is collectable in rural clinics</li>
+          <li>Captions were leak-prone and excluded by audit</li>
+          <li>IoT / sensor stream: planned block, not in current metrics</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="takeaway"><b>KEY TAKEAWAY</b><span>SkinShield pairs a 37-class image model with a short structured triage form and an image-only fallback.</span></div>
+</section>
+
+<!-- 5 ARCHITECTURE -->
+<section class="slide" id="s5">
+  <div class="slide-head">
+    <div><div class="eyebrow">Act 1 - Architecture</div><h2>System architecture</h2></div>
+    <div class="slide-meta"><div class="slide-no">05 / 35</div>Deployable path + validated fusion</div>
+  </div>
+  <div class="slide-body">
+    <div class="flow" style="margin-bottom:10px">
+      <div class="node teal"><b>Capture layer</b><span>Skin image<br>Structured triage form</span></div>
+      <div class="arrow">&rarr;</div>
+      <div class="node"><b>Image branch</b><span>DermLIP ViT-B-16 <code>cls12</code> 512-d frozen<br>Logistic head: 37 classes / 34 active core</span></div>
+      <div class="arrow">&rarr;</div>
+      <div class="node blue"><b>Text branch</b><span>Sparse form tokens<br>Logistic head: bed-specific</span></div>
+      <div class="arrow">&rarr;</div>
+      <div class="node amber"><b>Fusion layer</b><span>Weighted probabilities<br>PAD w=0.4 - DermaCon w=0.5</span></div>
+      <div class="arrow">&rarr;</div>
+      <div class="node teal"><b>Decision layer</b><span>Top-1/3/5 + referral support<br>Human review</span></div>
+    </div>
+    <div class="flow" style="margin-bottom:12px">
+      <div class="node dashed"><b>Planned / optional</b><span>IoT sensor stream - not in current accuracy claims</span></div>
+      <div class="arrow">&rarr;</div>
+      <div class="node dashed"><b>Explanation layer</b><span>Image-predicted descriptors: AUROC 0.900 - pre-fill only</span></div>
+      <div class="arrow">&rarr;</div>
+      <div class="node dashed"><b>Deployment layer</b><span>Raspberry Pi / Jetson offline bundle - parity + device smoke checks</span></div>
+    </div>
+    <div class="grid g3">
+      <div class="block">
+        <h3>Deployable path</h3>
+        <ul class="points tight">
+          <li>37-class image model is the final classifier</li>
+          <li>Form branch adds evidence on validated subsets</li>
+          <li>Missing form: image-only fallback</li>
+        </ul>
+      </div>
+      <div class="block blue">
+        <h3>Model boundary</h3>
+        <ul class="points tight">
+          <li>No single unified 37-class image+text checkpoint yet</li>
+          <li>Fusion models are bed-specific</li>
+          <li>No Indian 37-class free-text data collected yet</li>
+        </ul>
+      </div>
+      <div class="block amber">
+        <h3>Why this architecture</h3>
+        <ul class="points tight">
+          <li>Frozen encoder + linear head is CPU-friendly</li>
+          <li>Sparse form tokens are interpretable and light</li>
+          <li>Every validated choice maps to a deployment role</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="takeaway"><b>KEY TAKEAWAY</b><span>The deployable path is offline image inference plus a structured form, with fusion evidence proven on external subsets.</span></div>
+</section>
+
+<!-- 6 NOVELTY -->
+<section class="slide" id="s6">
+  <div class="slide-head">
+    <div><div class="eyebrow">Act 1 - Novelty</div><h2>Novelty and contributions</h2></div>
+    <div class="slide-meta"><div class="slide-no">06 / 35</div>Six contributions</div>
+  </div>
+  <div class="slide-body">
+    <div class="grid g3">
+      <div class="block teal">
+        <h3>1. Label-audited taxonomy</h3>
+        <ul class="points tight">
+          <li>50 raw classes to 37 classes</li>
+          <li>34-class active core after quarantine</li>
+          <li>2,000-image manual label audit drove decisions</li>
+        </ul>
+      </div>
+      <div class="block blue">
+        <h3>2. Audited image model</h3>
+        <ul class="points tight">
+          <li>Frozen DermLIP <code>cls12</code> + balanced logistic head</li>
+          <li>Clean Indian + 7-class tumour training data</li>
+          <li>Near-duplicate and leakage checks before quoting</li>
+        </ul>
+      </div>
+      <div class="block amber">
+        <h3>3. Structured clinical text fusion</h3>
+        <ul class="points tight">
+          <li>PAD 5-class symptoms + demographics + image</li>
+          <li>DermaCon 19-class morphology descriptors + image</li>
+          <li>External gains validated with audit checks</li>
+        </ul>
+      </div>
+      <div class="block">
+        <h3>4. Practical checklist design</h3>
+        <ul class="points tight">
+          <li>MI top-15 descriptors recover most of the gain</li>
+          <li>Human-confirmed assisted checklist is deployable</li>
+          <li>Predicted concepts: pre-fill and explanation, not accuracy</li>
+        </ul>
+      </div>
+      <div class="block">
+        <h3>5. Audit-first evaluation</h3>
+        <ul class="points tight">
+          <li>E45/E46/E47 red-team pass</li>
+          <li>Caption fusion headline demoted and excluded</li>
+          <li>Overfitting / underfitting reported openly</li>
+        </ul>
+      </div>
+      <div class="block">
+        <h3>6. Edge and data plan</h3>
+        <ul class="points tight">
+          <li>Raspberry Pi / Jetson offline deployment path</li>
+          <li>Structured triage form spec</li>
+          <li>500-1,000 Indian forms with clinician labels next</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="takeaway"><b>KEY TAKEAWAY</b><span>The novelty is an audited multimodal pipeline: label-audited taxonomy, structured form fusion, and honest external validation.</span></div>
+</section>
+
+<!-- 7 PREREQ 1 -->
+<section class="slide" id="s7">
+  <div class="slide-head">
+    <div><div class="eyebrow">Act 2 - Prerequisites</div><h2>ML vs DL, encoders, frozen features and fine-tuning</h2></div>
+    <div class="slide-meta"><div class="slide-no">07 / 35</div>Concepts before the models</div>
+  </div>
+  <div class="slide-body">
+    <div class="split-60-40">
+      <div class="block">
+        <h3>Core terms</h3>
+        <ul class="points">
+          <li><b>Model and feature:</b> a model maps inputs to a prediction; a feature is a measurable input signal.</li>
+          <li><b>ML vs DL:</b> classical ML learns a simple decision rule on human-defined features; deep learning learns the representation inside a neural network.</li>
+          <li><b>Encoder:</b> a network that converts a raw image or text into a fixed-length embedding vector.</li>
+          <li><b>Frozen vs fine-tuned:</b> frozen keeps encoder weights fixed; fine-tuning updates some or all weights on new data.</li>
+          <li><b>Linear probe / transfer learning:</b> train a simple classifier on frozen pre-trained embeddings; fast and strong when data are limited.</li>
+        </ul>
+      </div>
+      <div class="stack">
+        <div class="block teal">
+          <h3>How SkinShield uses them</h3>
+          <ul class="points tight">
+            <li><b>DL encoder, ML head:</b> DermLIP ViT-B-16 <code>cls12</code> is used frozen; logistic regression is the classifier.</li>
+            <li><b>No final fine-tuning:</b> small clean data, label noise, edge CPU target and our fine-tune experiments did not beat the frozen probe.</li>
+            <li><b>Why this fits:</b> reproducible, lightweight, deterministic, and easy to audit.</li>
+          </ul>
+        </div>
+        <div class="block amber">
+          <h3>Encoder types we compared</h3>
+          <ul class="points tight">
+            <li>Image: DermLIP ViT-B-16 <code>cls12</code>, 512-d L2-normalized.</li>
+            <li>Text: dense sentence encoders vs sparse TF-IDF / character n-grams vs sparse form tokens.</li>
+            <li>Final deployment text: sparse structured tokens, not dense captions.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="takeaway"><b>KEY TAKEAWAY</b><span>Frozen DermLIP features plus a linear probe give a strong, reproducible, CPU-friendly image model.</span></div>
+</section>
+
+<!-- 8 PREREQ 2 -->
+<section class="slide" id="s8">
+  <div class="slide-head">
+    <div><div class="eyebrow">Act 2 - Prerequisites</div><h2>Classifier design and metrics we report</h2></div>
+    <div class="slide-meta"><div class="slide-no">08 / 35</div>How we measure</div>
+  </div>
+  <div class="slide-body">
+    <div class="split-60-40">
+      <div class="stack">
+        <div class="block">
+          <h3>How the classifiers work</h3>
+          <ul class="points tight">
+            <li><b>Multinomial logistic regression:</b> linear scores converted to class probabilities; regularization strength = <code>C</code>.</li>
+            <li><b>Class weighting:</b> <code>class_weight=balanced</code> reweights rare classes so they are not ignored.</li>
+            <li><b>Post-hoc offsets:</b> log-probability shifts for dermatofibroma -2.0 and melanoma +1.0.</li>
+            <li><b>SK boost:</b> text-margin boost lambda 0.5 for seborrheic keratosis.</li>
+            <li><b>Text encodings:</b> word 1-2 + char 3-5 TF-IDF for caption research; sparse one-hot tokens for the deployment form.</li>
+          </ul>
+        </div>
+        <div class="block amber">
+          <h3>Why these choices</h3>
+          <ul class="points tight">
+            <li>Linear head was near the within-dataset ceiling; an MLP probe was worse (E20).</li>
+            <li>Balanced weights and macro-F1 keep rare classes visible.</li>
+            <li>Offsets and SK boost target known external failure modes.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="stack">
+        <div class="metric"><div class="big">Top-1</div><div class="metric-label">Accuracy = highest-scoring class is correct</div></div>
+        <div class="metric"><div class="big">Top-3</div><div class="metric-label">True class is among the 3 highest scores</div></div>
+        <div class="metric"><div class="big">Top-5</div><div class="metric-label">True class is among the 5 highest scores; trivially 100% for 5 classes</div></div>
+        <div class="metric amber"><div class="big">Bal. acc.</div><div class="metric-label">Mean per-class recall; protects rare classes</div></div>
+        <div class="metric blue"><div class="big">Macro-F1</div><div class="metric-label">Unweighted mean of per-class F1 scores</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="takeaway"><b>KEY TAKEAWAY</b><span>Top-1/3/5, balanced accuracy and macro-F1 expose both triage hit-rate and rare-class performance.</span></div>
+</section>
+
+<!-- 9 PREREQ 3 -->
+<section class="slide" id="s9">
+  <div class="slide-head">
+    <div><div class="eyebrow">Act 2 - Prerequisites</div><h2>Evaluation discipline: leakage, overfitting, underfitting</h2></div>
+    <div class="slide-meta"><div class="slide-no">09 / 35</div>Audit rules</div>
+  </div>
+  <div class="slide-body">
+    <div class="grid g3" style="margin-bottom:11px">
+      <div class="block red">
+        <h3>Leakage</h3>
+        <ul class="points tight">
+          <li>Same image, near-duplicate, same patient/source, or label words leaking into text</li>
+          <li>Test rows or caption copies appearing in train</li>
+          <li>Missingness tokens acting as class shortcuts</li>
+        </ul>
+      </div>
+      <div class="block amber">
+        <h3>Overfitting</h3>
+        <ul class="points tight">
+          <li>Model fits split-specific quirks or source style</li>
+          <li>Weights, offsets, features chosen on the evaluation bed</li>
+          <li>High score on one split, collapse on permutation or new seed</li>
+        </ul>
+      </div>
+      <div class="block blue">
+        <h3>Underfitting</h3>
+        <ul class="points tight">
+          <li>Real learnable signal left unused</li>
+          <li>Weak rare classes and coverage gaps</li>
+          <li>Tested with better probes and label audits, not hidden</li>
+        </ul>
+      </div>
+    </div>
+    <div class="block teal">
+      <h3>Audit checks we ran</h3>
+      <div class="grid g3">
+        <ul class="points tight">
+          <li><b>Duplicates:</b> image cosine bands; dedup at >0.99 / >0.95 / <=0.90</li>
+          <li><b>Text copies:</b> exact caption cosine + raw normalized exact duplicates</li>
+          <li><b>Residual words:</b> top-feature review after de-leaking</li>
+        </ul>
+        <ul class="points tight">
+          <li><b>PAD missingness:</b> UNK-free retrain + complete-case subset</li>
+          <li><b>Stability:</b> 5 patient-grouped fold seeds</li>
+          <li><b>Permutation:</b> label shuffle and descriptor-row shuffle</li>
+        </ul>
+        <ul class="points tight">
+          <li><b>Splits:</b> cluster-sealed, official subject split, patient-grouped CV</li>
+          <li><b>Dev honesty:</b> DermaCon/MILK marked dev-external, not pristine</li>
+          <li><b>Cross-check:</b> independent pipelines agree to 4 decimals</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="takeaway"><b>KEY TAKEAWAY</b><span>Every reported number is checked for duplicate, leakage and dev-tuning bias before it enters the final claim.</span></div>
+</section>
+
+<!-- 10 DATASETS -->
+<section class="slide" id="s10">
+  <div class="slide-head">
+    <div><div class="eyebrow">Act 2 - Data</div><h2>Datasets: image and text</h2></div>
+    <div class="slide-meta"><div class="slide-no">10 / 35</div>Five sources</div>
+  </div>
+  <div class="slide-body">
+    <div class="grid g5">
+      <div class="block teal">
+        <h3>Derm1M</h3>
+        <ul class="points small">
+          <li>79,852 total rows</li>
+          <li>v3 modeled: 67,970</li>
+          <li>Train 53,800 / test 14,170</li>
+          <li>37 classes; captions research-only</li>
+        </ul>
+        <div class="row" style="margin-top:6px"><span class="tag teal">breadth</span><span class="tag">in-domain</span></div>
+      </div>
+      <div class="block blue">
+        <h3>DermaCon-IN</h3>
+        <ul class="points small">
+          <li>3,923 mapped images</li>
+          <li>Shared-19: train 3,093 / test 750</li>
+          <li>47 morphology descriptors</li>
+          <li>Official subject split</li>
+        </ul>
+        <div class="row" style="margin-top:6px"><span class="tag blue">Indian clinical</span><span class="tag">CC BY-NC-SA</span></div>
+      </div>
+      <div class="block">
+        <h3>DERM12345</h3>
+        <ul class="points small">
+          <li>12,031 mapped images</li>
+          <li>7-class subset</li>
+          <li>Official train 9,612</li>
+          <li>Clean tumour training source</li>
+        </ul>
+        <div class="row" style="margin-top:6px"><span class="tag">clean 7-class</span><span class="tag">CC BY 4.0</span></div>
+      </div>
+      <div class="block amber">
+        <h3>MILK10k</h3>
+        <ul class="points small">
+          <li>4,635 clinical close-ups</li>
+          <li>7 shared classes</li>
+          <li>Never trained on</li>
+          <li>External + dev-tuned offset check</li>
+        </ul>
+        <div class="row" style="margin-top:6px"><span class="tag amber">external</span><span class="tag">CC BY-NC</span></div>
+      </div>
+      <div class="block">
+        <h3>PAD-UFES-20</h3>
+        <ul class="points small">
+          <li>2,298 images; 1,373 patients</li>
+          <li>5-class subset: 1,568 images; 969 patients</li>
+          <li>6 symptom flags + demographics</li>
+          <li>Patient-grouped 5-fold CV</li>
+        </ul>
+        <div class="row" style="margin-top:6px"><span class="tag">symptoms + image</span><span class="tag">CC BY 4.0</span></div>
+      </div>
+    </div>
+    <div class="grid g2" style="margin-top:11px">
+      <div class="block">
+        <h3>Text available per source</h3>
+        <ul class="points tight">
+          <li><b>Derm1M:</b> web/teaching captions - research-only, excluded from deployment by E45/E47.</li>
+          <li><b>PAD-UFES-20:</b> yes/no symptom flags + age, sex, site, Fitzpatrick, diameter bins.</li>
+          <li><b>DermaCon-IN:</b> metadata + 47 physician-observed morphology descriptors.</li>
+        </ul>
+      </div>
+      <div class="block amber">
+        <h3>Why each source is in the final evidence</h3>
+        <ul class="points tight">
+          <li><b>Derm1M:</b> in-domain breadth and label-noise audit.</li>
+          <li><b>DermaCon-IN:</b> Indian clinical target and descriptor fusion.</li>
+          <li><b>DERM12345 + MILK:</b> clean 7-class training + external check.</li>
+          <li><b>PAD-UFES:</b> independent structured-symptom fusion test.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="takeaway"><b>KEY TAKEAWAY</b><span>Derm1M, DermaCon-IN, DERM12345, MILK and PAD-UFES cover in-domain breadth, Indian clinical data and external validation.</span></div>
+</section>
+
+<!-- 11 TAXONOMY -->
+<section class="slide" id="s11">
+  <div class="slide-head">
+    <div><div class="eyebrow">Act 2 - Labels</div><h2>Taxonomy: 50 to 37 classes, and the label audit</h2></div>
+    <div class="slide-meta"><div class="slide-no">11 / 35</div>Labels before models</div>
+  </div>
+  <div class="slide-body">
+    <div class="split-60-40">
+      <div class="block">
+        <h3>Taxonomy funnel</h3>
+        <div class="funnel">
+          <div class="funnel-step"><div class="funnel-bar" style="width:100%">50 raw Derm1M classes</div><div class="funnel-side">Start point</div></div>
+          <div class="funnel-step"><div class="funnel-bar b2">42 kept after dropping 8 classes</div><div class="funnel-side">Drop: proliferations, systemic disease, cyst, vascular, ulcer, nail disease, keratosis, onychomycosis</div></div>
+          <div class="funnel-step"><div class="funnel-bar b3">38 after clinical merges</div><div class="funnel-side">4 dermatitis labels to 1; 2 SK labels to 1; bullous pemphigoid to bullous disease</div></div>
+          <div class="funnel-step"><div class="funnel-bar b4">37 after tinea merge</div><div class="funnel-side">tinea corporis merged into tinea: +4.7pp DermaCon OOF accuracy, balanced/F1 flat</div></div>
+          <div class="funnel-step"><div class="funnel-bar b5">34 active core classes</div><div class="funnel-side">Quarantine: syphilis, cellulitis, neurofibromatosis</div></div>
+        </div>
+      </div>
+      <div class="stack">
+        <div class="grid g2">
+          <div class="metric"><div class="big">2,000</div><div class="metric-label">images manually audited</div><div class="metric-sub">40 per raw class</div></div>
+          <div class="metric amber"><div class="big">45.9%</div><div class="metric-label">strict label agreement</div><div class="metric-sub">95% CI 43.7-48.1</div></div>
+          <div class="metric"><div class="big">52.8%</div><div class="metric-label">agreement on lesion images</div><div class="metric-sub">11.7% no lesion; 1.4% unsure</div></div>
+          <div class="metric red"><div class="big">4 / 50</div><div class="metric-label">classes at >=70% strict agreement</div><div class="metric-sub">YouTube worst: 39.3%</div></div>
+        </div>
+        <div class="block amber">
+          <h3>Why this taxonomy</h3>
+          <ul class="points tight">
+            <li>Merges are clinical label duplicates, not "drop hard classes".</li>
+            <li>Quarantine removes unusable labels from headline metrics until relabelled.</li>
+            <li>Label noise caps in-domain accuracy; external clean data still gives real signal.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="takeaway"><b>KEY TAKEAWAY</b><span>The 50-to-37 taxonomy and 34-class active core remove duplicate and noisy labels before model comparison.</span></div>
+</section>
+
+<!-- 12 FEATURES -->
+<section class="slide" id="s12">
+  <div class="slide-head">
+    <div><div class="eyebrow">Act 2 - Features</div><h2>Feature extraction: image and text encoders</h2></div>
+    <div class="slide-meta"><div class="slide-no">12 / 35</div>What each modality becomes</div>
+  </div>
+  <div class="slide-body">
+    <div class="grid g2">
+      <div class="block teal">
+        <h3>Image encoder - final model</h3>
+        <div class="flow" style="margin:8px 0 9px">
+          <div class="node"><b>Skin image</b><span>224 x 224</span></div>
+          <div class="arrow">&rarr;</div>
+          <div class="node"><b>DermLIP ViT-B-16</b><span>frozen; <code>cls12</code></span></div>
+          <div class="arrow">&rarr;</div>
+          <div class="node"><b>512-d embedding</b><span>L2-normalized</span></div>
+          <div class="arrow">&rarr;</div>
+          <div class="node"><b>Logistic head</b><span>37 classes</span></div>
+        </div>
+        <ul class="points tight">
+          <li><b>Why frozen:</b> small clean data, noisy labels, CPU/edge target; fine-tuning did not beat it.</li>
+          <li><b>Why DermLIP:</b> dermatology-specialised image-text pre-training; strong linear probe.</li>
+          <li><b>Why cached:</b> fast, deterministic experiments; same features for every probe.</li>
+          <li><b>Licence:</b> CC BY-NC-ND - research-only; productisation needs a licensed encoder.</li>
+        </ul>
+      </div>
+      <div class="block blue">
+        <h3>Text encoders - research vs deployment</h3>
+        <div class="grid g2" style="margin:8px 0 9px">
+          <div class="node dashed"><b>Research: Derm1M captions</b><span>DermLIP text tower; MiniLM; BGE-small; PubMedBERT; mE5; char TF-IDF; union word+char TF-IDF</span></div>
+          <div class="node teal"><b>Deployment: form tokens</b><span>binary symptom flags; age/sex/site bins; morphology descriptors; sparse one-hot vectors</span></div>
+        </div>
+        <ul class="points tight">
+          <li><b>Caption winner:</b> union word 1-2 + char 3-5 TF-IDF beat every dense encoder on F1.</li>
+          <li><b>Deployment choice:</b> sparse tokens + if-then logistic model; interpretable, missing-field friendly.</li>
+          <li><b>Why captions excluded:</b> residual label words, exact caption copies, source style - E45/E47.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="takeaway"><b>KEY TAKEAWAY</b><span>Frozen DermLIP image features and interpretable sparse form tokens are the two deployable encoders; caption encoders are research-only.</span></div>
+</section>
+
+<!-- 13 SPLITS -->
+<section class="slide" id="s13">
+  <div class="slide-head">
+    <div><div class="eyebrow">Act 2 - Splits</div><h2>Train and test splits</h2></div>
+    <div class="slide-meta"><div class="slide-no">13 / 35</div>What was separated</div>
+  </div>
+  <div class="slide-body">
+    <div class="grid g3" style="margin-bottom:11px">
+      <div class="block teal">
+        <h3>In-domain - Derm1M</h3>
+        <ul class="points tight">
+          <li>Sealed cluster-grouped split by source + video stem</li>
+          <li>Zero cluster overlap</li>
+          <li>Train 53,800 / test 14,170 (v3 rows)</li>
+          <li>Post-hoc: 304 test rows >0.99 image cosine</li>
+          <li>Primary eval: dedup >0.95 = 11,981 rows</li>
+        </ul>
+      </div>
+      <div class="block blue">
+        <h3>External clinical - DermaCon-IN</h3>
+        <ul class="points tight">
+          <li>Official subject-wise split</li>
+          <li>Zero subject overlap</li>
+          <li>Shared-19: train 3,093 / test 750</li>
+          <li>All mapped: 767 test rows</li>
+          <li>Post-hoc: 12 test rows >0.95 image cosine; 0 >0.99</li>
+        </ul>
+      </div>
+      <div class="block amber">
+        <h3>External / CV - PAD and MILK</h3>
+        <ul class="points tight">
+          <li>PAD: patient-grouped 5-fold CV; 1,568 images, 969 patients</li>
+          <li>MILK: never trained on; 4,635 images, 7 classes</li>
+          <li>MILK intersect DERM12345 by ISIC id = 0</li>
+          <li>Near-dup check: MILK -> Derm1M max 0.959; 0 >0.99</li>
+        </ul>
+      </div>
+    </div>
+    <div class="block">
+      <h3>Why the split rules matter</h3>
+      <ul class="points tight">
+        <li><b>Cluster grouping</b> stops the same video/teaching case appearing on both sides.</li>
+        <li><b>Official subject split</b> stops the same patient appearing in train and test for DermaCon.</li>
+        <li><b>Patient-grouped CV</b> stops the same PAD patient leaking across folds.</li>
+        <li><b>Post-hoc dedup</b> catches cross-filename twins the cluster rule missed; E32/E46 show external near-dup exclusion is negligible.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="takeaway"><b>KEY TAKEAWAY</b><span>Splits are patient/source separated and metrics are re-checked after near-duplicate removal.</span></div>
+</section>
+
+<!-- 14 RESEARCH MAP -->
+<section class="slide" id="s14">
+  <div class="slide-head">
+    <div><div class="eyebrow">Act 3 - Research map</div><h2>Models we made, ran, kept and rejected</h2></div>
+    <div class="slide-meta"><div class="slide-no">14 / 35</div>E0-E47 in one view</div>
+  </div>
+  <div class="slide-body">
+    <div class="timeline" style="margin-bottom:11px">
+      <div class="tl-card">
+        <div class="yr">E0-E32</div>
+        <div class="hd">Image pipeline</div>
+        <ul>
+          <li>Sealed split, probes, encoder bake-off</li>
+          <li>Label audit, v2/v3 taxonomy</li>
+          <li>DermaCon / MILK / DERM12345</li>
+          <li>Final image report + leak audits</li>
+        </ul>
+      </div>
+      <div class="tl-card">
+        <div class="yr">E33-E44</div>
+        <div class="hd">Text and fusion</div>
+        <ul>
+          <li>Text encoder bake-off + de-leak</li>
+          <li>PAD symptom model + fusion</li>
+          <li>DermaCon meta + descriptor fusion</li>
+          <li>Checklist size, concept head, top-k</li>
+        </ul>
+      </div>
+      <div class="tl-card" style="border-top-color:var(--amber)">
+        <div class="yr">E45-E47</div>
+        <div class="hd">Red-team audit</div>
+        <ul>
+          <li>Text-fusion leakage checks</li>
+          <li>PAD missingness / seeds / overlap</li>
+          <li>DermaCon near-dup / permutation</li>
+          <li>De-leak v3 + exact caption dedup</li>
+        </ul>
+      </div>
+    </div>
+    <div class="block">
+      <h3>What survived the evidence</h3>
+      <table class="table compact">
+        <tr><th>Decision</th><th>Verdict</th><th>Evidence</th></tr>
+        <tr><td><b>Frozen DermLIP <code>cls12</code> + linear probe</b></td><td><span class="tick">KEPT</span></td><td>Near ceiling; MLP worse; fine-tune did not help</td></tr>
+        <tr><td><b>v3 taxonomy (37 / 34 active)</b></td><td><span class="tick">KEPT</span></td><td>Label audit + tinea merge gain</td></tr>
+        <tr><td><b>Structured form fusion (PAD / DermaCon)</b></td><td><span class="tick">KEPT</span></td><td>E40/E41 + E46 audit pass</td></tr>
+        <tr><td><b>Concept head as explanation / pre-fill</b></td><td><span class="tick">KEPT</span></td><td>AUROC 0.900; predicted concepts add no disease accuracy</td></tr>
+        <tr><td><b>Derm1M caption fusion</b></td><td><span class="cross">REJECTED</span></td><td>E45/E47 residual label words + 5,461 exact caption duplicates</td></tr>
+        <tr><td><b>Predicted concepts as accuracy lever</b></td><td><span class="cross">REJECTED</span></td><td>Fusion best weight w=0 (E43)</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="takeaway"><b>KEY TAKEAWAY</b><span>Most techniques were tested and rejected; only those surviving external and audit checks remain in the final model.</span></div>
+</section>
+
+<!-- 15 IMAGE BUILD -->
+<section class="slide" id="s15">
+  <div class="slide-head">
+    <div><div class="eyebrow">Act 3 - Image model</div><h2>Final image model: how it is built</h2></div>
+    <div class="slide-meta"><div class="slide-no">15 / 35</div>E28 / E29</div>
+  </div>
+  <div class="slide-body">
+    <div class="flow" style="margin-bottom:11px">
+      <div class="node teal"><b>Input</b><span>Skin image</span></div>
+      <div class="arrow">&rarr;</div>
+      <div class="node"><b>Frozen encoder</b><span>DermLIP ViT-B-16 <code>cls12</code><br>512-d, L2-normalized</span></div>
+      <div class="arrow">&rarr;</div>
+      <div class="node blue"><b>Classifier</b><span>Multinomial logistic<br><code>C=3</code>, balanced</span></div>
+      <div class="arrow">&rarr;</div>
+      <div class="node amber"><b>Post-hoc</b><span>DF -2.0 / melanoma +1.0<br>SK boost lambda 0.5</span></div>
+      <div class="arrow">&rarr;</div>
+      <div class="node teal"><b>Output</b><span>37 classes<br>34 active core</span></div>
+    </div>
+    <div class="split-60-40">
+      <div class="block">
+        <h3>Training recipe - final config B</h3>
+        <ul class="points tight">
+          <li><b>Derm1M sealed train:</b> 53,800 rows, 37 classes</li>
+          <li><b>DermaCon-IN official train:</b> 3,156 rows x5 sample weight</li>
+          <li><b>DERM12345 7-class train:</b> 9,612 rows x1 sample weight</li>
+          <li><b>Post-hoc:</b> log-prob offsets; SK text-margin boost lambda 0.5</li>
+          <li><b>Deployment constants:</b> offsets and z-standardization saved in the model bundle</li>
+        </ul>
+      </div>
+      <div class="block amber">
+        <h3>Why this is the final image model</h3>
+        <ul class="points tight">
+          <li><b>Frozen encoder:</b> near clean-data ceiling; MLP worse; edge-friendly.</li>
+          <li><b>Clean Indian training data:</b> biggest external gain (DermaCon all-mapped 30.25% -> 64.15% across iterations).</li>
+          <li><b>Offsets + SK boost:</b> improve dev external balance/head accuracy; cost on noisy in-domain was accepted.</li>
+          <li><b>Rejected:</b> fine-tuning, extra layers, text distillation, encoder swaps.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="takeaway"><b>KEY TAKEAWAY</b><span>The final image model is a frozen DermLIP cls12 feature extractor plus balanced logistic regression, trained with clean Indian and 7-class tumour data.</span></div>
+</section>
+
+<!-- 16 IMAGE RESULTS -->
+<section class="slide" id="s16">
+  <div class="slide-head">
+    <div><div class="eyebrow">Act 3 - Image model</div><h2>Image-only results across datasets</h2></div>
+    <div class="slide-meta"><div class="slide-no">16 / 35</div>E29 / E32 / E41</div>
+  </div>
+  <div class="slide-body">
+    <table class="table">
+      <tr><th>Evaluation bed</th><th class="num">n</th><th class="num">Top-1 (acc)</th><th class="num">Top-3</th><th class="num">Top-5</th><th class="num">Balanced</th><th class="num">Macro-F1</th></tr>
+      <tr><td>In-domain Derm1M v3 sealed, 37-class - full (label-noise capped)</td><td class="num">14,170</td><td class="num">41.88%</td><td class="num">62.78%</td><td class="num">72.31%</td><td class="num">0.4780</td><td class="num">0.4240</td></tr>
+      <tr class="hl"><td><b>In-domain 37-class - dedup >0.95 (primary)</b></td><td class="num">11,981</td><td class="num b">38.24%</td><td class="num b">59.14%</td><td class="num b">69.33%</td><td class="num b">0.4427</td><td class="num b">0.3872</td></tr>
+      <tr><td>DermaCon-IN official, all mapped - 37-class rank</td><td class="num">767</td><td class="num">64.15%</td><td class="num">85.14%</td><td class="num">90.87%</td><td class="num">-</td><td class="num">-</td></tr>
+      <tr class="hl"><td><b>DermaCon-IN shared-19 - 37-class rank (final image model)</b></td><td class="num">750</td><td class="num b">65.07%</td><td class="num b">85.73%</td><td class="num b">91.60%</td><td class="num b">0.4592</td><td class="num b">0.4462</td></tr>
+      <tr><td>DermaCon-IN shared-19 - restricted-19 image probe (fusion baseline)</td><td class="num">750</td><td class="num">65.73%</td><td class="num">87.33%</td><td class="num">93.47%</td><td class="num">0.4695</td><td class="num">0.4535</td></tr>
+      <tr><td>MILK10k clinical - 37-class head</td><td class="num">4,635</td><td class="num">64.62%</td><td class="num">88.72%</td><td class="num">94.65%</td><td class="num">0.4892</td><td class="num">0.4234</td></tr>
+      <tr><td>MILK10k clinical - task-specific 7-class probe</td><td class="num">4,635</td><td class="num">67.16%</td><td class="num">93.87%</td><td class="num">98.43%</td><td class="num">0.5382</td><td class="num">0.5006</td></tr>
+    </table>
+    <div class="grid g3" style="margin-top:10px">
+      <div class="block teal">
+        <h3>Read this</h3>
+        <ul class="points tight">
+          <li>In-domain is label-noise capped; 45.9% strict label agreement.</li>
+          <li>E47 image-cos <=0.90 plain probe: 37.69% top-1 / 59.85% top-3 / 70.89% top-5 / .4258 bal / .3757 F1.</li>
+        </ul>
+      </div>
+      <div class="block blue">
+        <h3>External headline</h3>
+        <ul class="points tight">
+          <li>DermaCon shared-19: 65.07% top-1, 85.73% top-3, 91.60% top-5.</li>
+          <li>All-mapped accuracy: 64.15%.</li>
+          <li>These are dev-external, not pristine holdouts.</li>
+        </ul>
+      </div>
+      <div class="block amber">
+        <h3>Why quote these rows</h3>
+        <ul class="points tight">
+          <li>Dedup>0.95 fixes image twins.</li>
+          <li>Shared-19 is the fair class-matched external view.</li>
+          <li>MILK task-specific row shows 7-class ceiling; 37-class head is the general model.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="takeaway"><b>KEY TAKEAWAY</b><span>On the audited external bed the 37-class image model reaches 65.07% top-1 / 91.60% top-5 on DermaCon shared-19 and 64.62% top-1 on MILK.</span></div>
+</section>
+
+<!-- 17 IMAGE GAINS -->
+<section class="slide" id="s17">
+  <div class="slide-head">
+    <div><div class="eyebrow">Act 3 - Image model</div><h2>What improved the image model - and what still limits it</h2></div>
+    <div class="slide-meta"><div class="slide-no">17 / 35</div>Gains and failure modes</div>
+  </div>
+  <div class="slide-body">
+    <div class="split-60-40">
+      <div class="block">
+        <h3>External accuracy journey - DermaCon all mapped</h3>
+        <div class="bar-row"><div class="bar-name">Derm1M-only 38-class head</div><div class="bar-track"><div class="bar-fill" style="width:47%"></div></div><div class="bar-val">30.25%</div></div>
+        <div class="bar-row"><div class="bar-name">Combined x5 clean Indian data</div><div class="bar-track"><div class="bar-fill blue" style="width:91%"></div></div><div class="bar-val">58.15%</div></div>
+        <div class="bar-row"><div class="bar-name">Final v3 config B</div><div class="bar-track"><div class="bar-fill amber" style="width:100%"></div></div><div class="bar-val">64.15%</div></div>
+        <div class="note" style="margin-bottom:7px">Across taxonomy/config iterations - not a single-factor ablation.</div>
+        <div class="divider"></div>
+        <ul class="points tight">
+          <li><b>Biggest lever:</b> clean DermaCon-IN training data (+27.9pp all-mapped).</li>
+          <li><b>Taxonomy:</b> v3 tinea merge +4.7pp DermaCon OOF accuracy.</li>
+          <li><b>DERM12345 x1:</b> MILK 37-class head 61.10% -> 64.38% before lambda, +0.24pp with lambda 0.5.</li>
+          <li><b>Rejected:</b> fine-tuning, extra layers, MLP probe, encoder swaps - none beat frozen linear probe.</li>
+        </ul>
+      </div>
+      <div class="stack">
+        <div class="block red">
+          <h3>Still weak</h3>
+          <ul class="points tight">
+            <li><b>DermaCon:</b> drug eruption, impetigo, lichen planus, vasculitis recall low.</li>
+            <li><b>MILK 37-head:</b> SK and melanoma remain hard; 7-class probe helps.</li>
+            <li><b>In-domain:</b> labels noisy; some classes at 8-20% recall.</li>
+          </ul>
+        </div>
+        <div class="block amber">
+          <h3>Why we did not force more</h3>
+          <ul class="points tight">
+            <li>Frozen linear probe was near the within-DermaCon ceiling in E15.</li>
+            <li>MLP was worse than logistic (E20).</li>
+            <li>Next real lever is more clean clinical data, not a deeper head.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="takeaway"><b>KEY TAKEAWAY</b><span>Clean Indian training data and taxonomy fixes drive the large external gain; label noise and rare classes cap the rest.</span></div>
+</section>
+
+<!-- 18 TEXT FORM -->
+<section class="slide" id="s18">
+  <div class="slide-head">
+    <div><div class="eyebrow">Act 3 - Text model</div><h2>Deployable text: the structured triage form</h2></div>
+    <div class="slide-meta"><div class="slide-no">18 / 35</div>What a health worker can collect</div>
+  </div>
+  <div class="slide-body">
+    <div class="split-60-40">
+      <div class="block">
+        <h3>Triage form mockup</h3>
+        <div class="grid g2">
+          <div>
+            <div class="note" style="font-weight:700;color:var(--ink);margin-bottom:3px">Symptom flags - tick yes/no</div>
+            <div class="row" style="margin-bottom:8px">
+              <span class="chip on">itch</span><span class="chip on">grew</span><span class="chip on">hurt</span>
+              <span class="chip on">changed</span><span class="chip on">bleed</span><span class="chip on">elevation</span>
+            </div>
+            <div class="note" style="font-weight:700;color:var(--ink);margin-bottom:3px">Demographics and site</div>
+            <div class="row" style="margin-bottom:8px">
+              <span class="chip on">age bin</span><span class="chip on">sex</span><span class="chip on">body site</span>
+              <span class="chip on">diameter bins</span><span class="chip on">Fitzpatrick</span>
+            </div>
+            <div class="note" style="font-weight:700;color:var(--ink);margin-bottom:3px">History fields tested: no gain</div>
+            <div class="row"><span class="chip">history</span><span class="chip">duration free-text</span></div>
+          </div>
+          <div>
+            <div class="note" style="font-weight:700;color:var(--ink);margin-bottom:3px">Morphology checklist - MI top-15 (12 shown)</div>
+            <div class="checklist">
+              <div class="check">Plaque</div><div class="check">White</div><div class="check">Patch</div><div class="check">Papule</div>
+              <div class="check">Pigmented</div><div class="check">Scale</div><div class="check">Hair Patch</div><div class="check">Erythema</div>
+              <div class="check">Vesicle</div><div class="check">Comedo</div><div class="check">Lichenification</div><div class="check">Scar</div>
+            </div>
+            <div class="row" style="margin-top:7px"><span class="chip amber">+3 more selected on train</span><span class="chip">health-worker tick boxes</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="stack">
+        <div class="block blue">
+          <h3>How the text model works</h3>
+          <ul class="points tight">
+            <li>Sparse one-hot tokens -> logistic regression, C=1 balanced.</li>
+            <li>PAD: patient-grouped OOF; 6 flags + demographics/site/diameter.</li>
+            <li>DermaCon: metadata + 47 descriptors; MI top-15 checklist; assisted N=15.</li>
+          </ul>
+        </div>
+        <div class="block amber">
+          <h3>Why structured form is final</h3>
+          <ul class="points tight">
+            <li>Collectable in a rural clinic; no free-text Indian dataset exists yet.</li>
+            <li>Interpretable; missing fields are handled without UNK shortcuts.</li>
+            <li>Validate externally; then train the 37-class text branch on new Indian forms.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="takeaway"><b>KEY TAKEAWAY</b><span>Deployment text is a short structured form, not free-text captions: symptoms, demographics, site and morphology descriptors.</span></div>
+</section>
+
+<!-- 19 CAPTIONS -->
+<section class="slide" id="s19">
+  <div class="slide-head">
+    <div><div class="eyebrow">Act 3 - Text research</div><h2>Caption encoder bake-off - and why captions are excluded</h2></div>
+    <div class="slide-meta"><div class="slide-no">19 / 35</div>Derm1M only - research branch</div>
+  </div>
+  <div class="slide-body">
+    <div class="split-60-40">
+      <div class="block">
+        <h3>Text-only macro-F1, dedup95 (E34/E35/E36)</h3>
+        <div class="bar-row"><div class="bar-name">DermLIP text tower</div><div class="bar-track"><div class="bar-fill" style="width:59%"></div></div><div class="bar-val">0.596</div></div>
+        <div class="bar-row"><div class="bar-name">MiniLM-L6</div><div class="bar-track"><div class="bar-fill" style="width:62%"></div></div><div class="bar-val">0.620</div></div>
+        <div class="bar-row"><div class="bar-name">BGE-small</div><div class="bar-track"><div class="bar-fill" style="width:64%"></div></div><div class="bar-val">0.637</div></div>
+        <div class="bar-row"><div class="bar-name">PubMedBERT-MS-MARCO</div><div class="bar-track"><div class="bar-fill" style="width:60%"></div></div><div class="bar-val">0.602</div></div>
+        <div class="bar-row"><div class="bar-name">mE5-small</div><div class="bar-track"><div class="bar-fill" style="width:62%"></div></div><div class="bar-val">0.617</div></div>
+        <div class="bar-row"><div class="bar-name">char 3-5 TF-IDF</div><div class="bar-track"><div class="bar-fill amber" style="width:74%"></div></div><div class="bar-val">0.737</div></div>
+        <div class="bar-row"><div class="bar-name">union word+char TF-IDF</div><div class="bar-track"><div class="bar-fill amber" style="width:77%"></div></div><div class="bar-val">0.769</div></div>
+        <div class="note" style="margin-top:6px">Caption fusion headline 80.84% dedup / 82.84% full is DEMOTED and excluded from deployment claims.</div>
+      </div>
+      <div class="stack">
+        <div class="block red">
+          <h3>Why the headline failed the audit</h3>
+          <ul class="points tight">
+            <li><b>Label words leak:</b> residual diagnosis/treatment/Chinese-label terms in top features.</li>
+            <li><b>Caption copies:</b> 5,461 / 14,170 test rows have a raw normalized exact train caption.</li>
+            <li><b>Source style:</b> 58% of clean subset is YouTube; text accuracy varies .10-.73.</li>
+            <li><b>Clean research subset:</b> n=4,996; fused 70.82% top-1 / 86.81% top-3 / 91.69% top-5 / .7039 bal / .6874 F1 - still optimistic.</li>
+          </ul>
+        </div>
+        <div class="block amber">
+          <h3>Decision</h3>
+          <ul class="points tight">
+            <li><b>Caption branch closed.</b> No more de-leak iterations.</li>
+            <li><b>Research lesson:</b> sparse union beat dense encoders on captions.</li>
+            <li><b>Deployment:</b> captions are not symptom text; use structured form.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="takeaway"><b>KEY TAKEAWAY</b><span>Derm1M captions are a leak-prone research signal; E45/E47 demote the 80.84% caption-fusion headline and close that branch.</span></div>
+</section>
+
+<!-- 20 PAD -->
+<section class="slide" id="s20">
+  <div class="slide-head">
+    <div><div class="eyebrow">Act 3 - PAD-UFES</div><h2>PAD-UFES-20: symptom model and image fusion</h2></div>
+    <div class="slide-meta"><div class="slide-no">20 / 35</div>5 classes - Brazil</div>
+  </div>
+  <div class="slide-body">
+    <div class="flow" style="margin-bottom:10px">
+      <div class="node teal"><b>PAD image</b><span>Combined image probe<br>ours + DermaCon x5 + DERM x1</span></div>
+      <div class="arrow">&rarr;</div>
+      <div class="node amber"><b>Symptom-B model</b><span>6 flags + age/sex/site/FST/diameter<br>patient-grouped 5-fold OOF</span></div>
+      <div class="arrow">&rarr;</div>
+      <div class="node"><b>Fusion</b><span>0.6 x image + 0.4 x symptom<br>w=0.4 selected nested</span></div>
+      <div class="arrow">&rarr;</div>
+      <div class="node teal"><b>Fused OOF</b><span>Top-1 78.89%<br>Top-3 97.83% - Top-5 100%</span></div>
+    </div>
+    <div class="split-60-40">
+      <div class="block">
+        <h3>Results - n=1,568, 969 patients, 5 classes</h3>
+        <table class="table compact">
+          <tr><th>Model</th><th class="num">Top-1</th><th class="num">Top-3</th><th class="num">Top-5</th><th class="num">Balanced</th><th class="num">Macro-F1</th></tr>
+          <tr><td>Image-only combined probe</td><td class="num">67.79%</td><td class="num">95.09%</td><td class="num">100%</td><td class="num">0.5911</td><td class="num">0.5740</td></tr>
+          <tr><td>Symptom-B only, OOF</td><td class="num">68.24%</td><td class="num">97.00%</td><td class="num">100%</td><td class="num">0.7034</td><td class="num">0.6362</td></tr>
+          <tr class="hl"><td><b>Fused image + symptom-B, w=0.4 nested</b></td><td class="num b">78.89%</td><td class="num b">97.83%</td><td class="num b">100%</td><td class="num b">0.7548</td><td class="num b">0.7407</td></tr>
+        </table>
+        <div class="note" style="margin-top:5px">Top-5 is trivially 100% for 5 classes. Majority accuracy 53.9%.</div>
+      </div>
+      <div class="block teal">
+        <h3>Audit - E46 passed</h3>
+        <ul class="points tight">
+          <li><b>No UNK shortcut:</b> UNK-free symptom model .6830 / .7063 / .6362.</li>
+          <li><b>Complete-case sensitivity:</b> n=1,211; .6243 / .5634 / .4963.</li>
+          <li><b>Seed-stable:</b> 5 fold seeds fused acc .7851-.7921, bal .7506-.7609, F1 .7379-.7447.</li>
+          <li><b>Permutation:</b> balanced .188 vs chance .20.</li>
+          <li><b>No overlap:</b> 0 PAD images >.99 vs train; max .952 (1 >.95).</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="takeaway"><b>KEY TAKEAWAY</b><span>Structured symptoms add real external value on PAD-UFES: balanced accuracy rises .591 to .755 and macro-F1 .574 to .741.</span></div>
+</section>
+
+<!-- 21 DERMACON -->
+<section class="slide" id="s21">
+  <div class="slide-head">
+    <div><div class="eyebrow">Act 3 - DermaCon-IN</div><h2>DermaCon-IN: metadata + morphology descriptors</h2></div>
+    <div class="slide-meta"><div class="slide-no">21 / 35</div>19 shared classes - India</div>
+  </div>
+  <div class="slide-body">
+    <table class="table compact">
+      <tr><th>Model - official test shared-19, n=750</th><th class="num">Top-1 (acc)</th><th class="num">Top-3</th><th class="num">Top-5</th><th class="num">Balanced</th><th class="num">Macro-F1</th></tr>
+      <tr><td>Image-only restricted-19</td><td class="num">65.73%</td><td class="num">87.33%</td><td class="num">93.47%</td><td class="num">0.4695</td><td class="num">0.4535</td></tr>
+      <tr><td>Meta only (age, sex, site, FST, Monk)</td><td class="num">29.47%</td><td class="num">-</td><td class="num">-</td><td class="num">0.1869</td><td class="num">0.1691</td></tr>
+      <tr><td>Meta + 47 descriptors only</td><td class="num">69.07%</td><td class="num">92.40%</td><td class="num">96.80%</td><td class="num">0.6283</td><td class="num">0.5554</td></tr>
+      <tr class="hl"><td><b>Fused image + meta + 47 descriptors, w=0.5</b></td><td class="num b">76.13%</td><td class="num b">92.53%</td><td class="num b">97.07%</td><td class="num b">0.6498</td><td class="num b">0.6034</td></tr>
+    </table>
+    <div class="split-60-40" style="margin-top:11px">
+      <div class="block">
+        <h3>Checklist size - E42</h3>
+        <div class="bar-row"><div class="bar-name">MI top-15 + meta</div><div class="bar-track"><div class="bar-fill teal" style="width:97%"></div></div><div class="bar-val">73.60%</div></div>
+        <div class="bar-row"><div class="bar-name">MI top-25 + meta</div><div class="bar-track"><div class="bar-fill blue" style="width:99%"></div></div><div class="bar-val">75.47%</div></div>
+        <div class="bar-row"><div class="bar-name">All 47 + meta</div><div class="bar-track"><div class="bar-fill amber" style="width:100%"></div></div><div class="bar-val">76.13%</div></div>
+        <ul class="points tight" style="margin-top:6px">
+          <li><b>Top-15 fused:</b> acc 73.60% / bal .5973 / F1 .5584.</li>
+          <li><b>Top-15 = practical form</b>; 25 is close to all 47; assisted human N=15 67.20% /.5733/.5223.</li>
+        </ul>
+      </div>
+      <div class="block teal">
+        <h3>Audit - E46 passed</h3>
+        <ul class="points tight">
+          <li><b>47 descriptors are pure morphology</b> - no diagnosis or treatment names.</li>
+          <li><b>Near-dup exclusion:</b> 0 >.99; 12 >.95; excluding rows n=738 gives .7588/.6521/.6032.</li>
+          <li><b>Row permutation:</b> collapsed to .4160 acc / .2749 bal / .2578 F1 (real .7613).</li>
+          <li><b>Human input:</b> descriptors are dermatologist-observed, not free patient text.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="takeaway"><b>KEY TAKEAWAY</b><span>Dermatologist descriptors add the largest DermaCon gain; a 15-item checklist captures most of it, and human confirmation is the deployable lever.</span></div>
+</section>
+
+<!-- 22 CONCEPT HEAD -->
+<section class="slide" id="s22">
+  <div class="slide-head">
+    <div><div class="eyebrow">Act 3 - Explainability</div><h2>Image-predicted concept head</h2></div>
+    <div class="slide-meta"><div class="slide-no">22 / 35</div>E43 - explanation layer</div>
+  </div>
+  <div class="slide-body">
+    <div class="split-60-40">
+      <div class="stack">
+        <div class="grid g2">
+          <div class="metric"><div class="big">0.900</div><div class="metric-label">mean descriptor AUROC</div><div class="metric-sub">median 0.924; 44 descriptors</div></div>
+          <div class="metric teal"><div class="big">55.73%</div><div class="metric-label">predicted concepts only acc</div><div class="metric-sub">F1 0.3536</div></div>
+        </div>
+        <div class="block">
+          <h3>Disease tests - shared-19 official test</h3>
+          <table class="table compact">
+            <tr><th>Model</th><th class="num">Acc</th><th class="num">Balanced</th><th class="num">Macro-F1</th></tr>
+            <tr><td>Image-only restricted-19</td><td class="num">65.73%</td><td class="num">0.4695</td><td class="num">0.4535</td></tr>
+            <tr><td>Predicted concepts only</td><td class="num">55.73%</td><td class="num">0.4398</td><td class="num">0.3536</td></tr>
+            <tr><td>Fusion image + predicted concepts (best w=0)</td><td class="num">65.73%</td><td class="num">0.4695</td><td class="num">0.4535</td></tr>
+            <tr><td>Ground-truth concepts fused, w=0.5</td><td class="num">72.27%</td><td class="num">0.6784</td><td class="num">0.5857</td></tr>
+            <tr class="hl"><td><b>Assisted checklist: confirm top-15, rest predicted</b></td><td class="num b">67.20%</td><td class="num b">0.5733</td><td class="num b">0.5223</td></tr>
+          </table>
+        </div>
+      </div>
+      <div class="stack">
+        <div class="block teal">
+          <h3>Top predicted descriptors</h3>
+          <ul class="points tight">
+            <li>Induration, Hair Patch, Burrow, Comedo, Telangiectasia, Wheal, Ulcer, Purpura/Petechiae, Cyst, Hyperkeratotic plaques</li>
+            <li>Weakest: Brown hyperpigmentation, Poikiloderma, Macule, Xerosis, Edema</li>
+          </ul>
+        </div>
+        <div class="block amber">
+          <h3>Why this is in the final system - as explanation only</h3>
+          <ul class="points tight">
+            <li><b>Explanation layer:</b> shows observed morphology to the clinician.</li>
+            <li><b>Checklist pre-fill:</b> model suggests descriptors; human corrects.</li>
+            <li><b>No accuracy claim:</b> predicted concepts add no disease accuracy; only human-confirmed concepts do.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="takeaway"><b>KEY TAKEAWAY</b><span>The image model predicts descriptors well (mean AUROC 0.900) for explanations and pre-fill, but predicted concepts add no disease accuracy.</span></div>
+</section>
+
+<!-- 23 FUSION SUMMARY -->
+<section class="slide" id="s23">
+  <div class="slide-head">
+    <div><div class="eyebrow">Act 3 - Fusion</div><h2>Fusion model: validated external summary</h2></div>
+    <div class="slide-meta"><div class="slide-no">23 / 35</div>Two beds, two fusion weights</div>
+  </div>
+  <div class="slide-body">
+    <div class="split-60-40">
+      <div class="grid g2">
+        <div class="block amber">
+          <h3>PAD-UFES - 5 classes</h3>
+          <div class="big" style="color:var(--amber);margin:3px 0">78.89%</div>
+          <ul class="points tight">
+            <li>Top-3 97.83% / Top-5 100%</li>
+            <li>Balanced 0.7548 / Macro-F1 0.7407</li>
+            <li>n=1,568; 969 patients; Brazil</li>
+            <li>Fusion: 0.6 image + 0.4 symptom-B; w=0.4 nested</li>
+            <li>Signal: symptom flags + age/sex/site/FST/diameter</li>
+          </ul>
+          <div class="row" style="margin-top:6px"><span class="tag amber">E40 nested</span><span class="tag">E46 audit pass</span></div>
+        </div>
+        <div class="block blue">
+          <h3>DermaCon-IN - 19 classes</h3>
+          <div class="big" style="color:var(--blue);margin:3px 0">76.13%</div>
+          <ul class="points tight">
+            <li>Top-3 92.53% / Top-5 97.07%</li>
+            <li>Balanced 0.6498 / Macro-F1 0.6034</li>
+            <li>n=750; official subject split; India</li>
+            <li>Fusion: 0.5 image + 0.5 meta+47 descriptors</li>
+            <li>Signal: age/sex/site/FST/Monk + morphology checklist</li>
+          </ul>
+          <div class="row" style="margin-top:6px"><span class="tag blue">E41 official test</span><span class="tag">E46 audit pass</span></div>
+        </div>
+      </div>
+      <div class="stack">
+        <div class="block red">
+          <h3>Important scope</h3>
+          <ul class="points tight">
+            <li>These are two bed-specific fusion models, not one unified 37-class two-modality checkpoint.</li>
+            <li>PAD is 5 classes, Brazilian; DermaCon is 19 classes, Indian, descriptors doctor-observed.</li>
+            <li>Both are dev-external: weights/selection saw dev sweeps; no pristine prospective holdout yet.</li>
+          </ul>
+        </div>
+        <div class="block teal">
+          <h3>Why this is still a strong claim</h3>
+          <ul class="points tight">
+            <li>Fusion beats both image-only and text-only on PAD.</li>
+            <li>Descriptors add +18pp balanced on DermaCon.</li>
+            <li>Audit: no UNK shortcut, seed-stable, permutation collapse, near-dup negligible.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="takeaway"><b>KEY TAKEAWAY</b><span>Fusion is validated on 5-class PAD and 19-class DermaCon subsets, not as one unified 37-class two-modality model.</span></div>
+</section>
+
+<!-- 24 AUDIT -->
+<section class="slide" id="s24">
+  <div class="slide-head">
+    <div><div class="eyebrow">Act 3 - Audit</div><h2>Leakage, overfitting and underfitting verdict</h2></div>
+    <div class="slide-meta"><div class="slide-no">24 / 35</div>E45 / E46 / E47</div>
+  </div>
+  <div class="slide-body">
+    <div class="grid g2">
+      <div class="block teal">
+        <h3>PASS - splits and overlap</h3>
+        <ul class="points tight">
+          <li>Cluster-sealed in-domain; official DermaCon subject split; PAD patient-grouped CV.</li>
+          <li>MILK never trained; MILK intersect DERM12345 ISIC ids = 0.</li>
+          <li>External beds: 0 rows >0.99 cosine.</li>
+        </ul>
+      </div>
+      <div class="block teal">
+        <h3>PASS - image-only model</h3>
+        <ul class="points tight">
+          <li>In-domain dedup>0.95 quote: 38.24% / .4427 / .3872.</li>
+          <li>E45/E47 image<=0.90 probe: 37.69% top-1 / .4258 bal / .3757 F1.</li>
+          <li>No hidden image-side leakage; DermaCon/MILK rows stand as dev-external.</li>
+        </ul>
+      </div>
+      <div class="block teal">
+        <h3>PASS - PAD and DermaCon fusion</h3>
+        <ul class="points tight">
+          <li>PAD: no UNK shortcut, seed-stable, permutation chance, no image overlap.</li>
+          <li>DermaCon: descriptors pure morphology, near-dup exclusion negligible, permutation collapses fusion.</li>
+          <li>Complete-case and short-checklist sensitivities reported.</li>
+        </ul>
+      </div>
+      <div class="block red">
+        <h3>FAIL - in-domain caption fusion</h3>
+        <ul class="points tight">
+          <li>Residual diagnosis/treatment/Chinese-label words in top features.</li>
+          <li>5,461 / 14,170 raw exact caption duplicates; 6,047 rows >0.95 exact caption cosine.</li>
+          <li>Clean subset n=4,996 fused 70.82% top-1 / .7039 bal / .6874 F1 - research only.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="block amber" style="margin-top:11px">
+      <h3>What remains - honest limits</h3>
+      <ul class="points tight">
+        <li><b>Dev-external:</b> DermaCon/MILK used for offsets, SK lambda, fusion weights and descriptor selection.</li>
+        <li><b>Underfitting is real:</b> in-domain labels 45.9% strict agreement; weak rare classes; frozen linear probe near ceiling; MLP worse.</li>
+        <li><b>Data gap:</b> no Indian 37-class structured symptom/descriptor dataset yet.</li>
+        <li><b>Caption rule:</b> never quote 80.84% / 82.84% as accuracy; caption branch is closed.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="takeaway"><b>KEY TAKEAWAY</b><span>The audit passes PAD/DermaCon fusion and removes the in-domain caption-fusion headline; final claims are smaller but defensible.</span></div>
+</section>
+
+<!-- 25 FINAL MODEL -->
+<section class="slide" id="s25">
+  <div class="slide-head">
+    <div><div class="eyebrow">Act 4 - Final model</div><h2>Final model and final results</h2></div>
+    <div class="slide-meta"><div class="slide-no">25 / 35</div>What we claim</div>
+  </div>
+  <div class="slide-body">
+    <div class="grid g4" style="margin-bottom:10px">
+      <div class="block teal"><h3>37-class image model</h3><ul class="points tight"><li>DermLIP <code>cls12</code> frozen + LR</li><li>34 active core</li><li>Image-only fallback</li></ul></div>
+      <div class="block blue"><h3>Triage form</h3><ul class="points tight"><li>6 symptoms + age/sex/site</li><li>MI top-15 descriptors</li><li>Human-checked</li></ul></div>
+      <div class="block amber"><h3>Fusion evidence</h3><ul class="points tight"><li>PAD 5-class symptoms</li><li>DermaCon 19-class descriptors</li><li>Bed-specific models</li></ul></div>
+      <div class="block red"><h3>Excluded</h3><ul class="points tight"><li>Derm1M caption fusion</li><li>Predicted concepts as accuracy</li><li>80.84% / 82.84% headline</li></ul></div>
+    </div>
+    <table class="table compact">
+      <tr><th>Final evaluation row</th><th class="num">n</th><th class="num">Top-1 (acc)</th><th class="num">Top-3</th><th class="num">Top-5</th><th class="num">Balanced</th><th class="num">Macro-F1</th></tr>
+      <tr><td>In-domain 37-class image-only - dedup >0.95 (label-noise capped)</td><td class="num">11,981</td><td class="num">38.24%</td><td class="num">59.14%</td><td class="num">69.33%</td><td class="num">0.4427</td><td class="num">0.3872</td></tr>
+      <tr class="hl"><td><b>DermaCon shared-19 image-only - 37-class rank (final image model)</b></td><td class="num">750</td><td class="num b">65.07%</td><td class="num b">85.73%</td><td class="num b">91.60%</td><td class="num b">0.4592</td><td class="num b">0.4462</td></tr>
+      <tr><td>DermaCon shared-19 image-only - restricted-19 probe</td><td class="num">750</td><td class="num">65.73%</td><td class="num">87.33%</td><td class="num">93.47%</td><td class="num">0.4695</td><td class="num">0.4535</td></tr>
+      <tr><td>MILK10k - task-specific 7-class probe</td><td class="num">4,635</td><td class="num">67.16%</td><td class="num">93.87%</td><td class="num">98.43%</td><td class="num">0.5382</td><td class="num">0.5006</td></tr>
+      <tr class="hl"><td><b>PAD-UFES 5-class - image + symptom form, w=0.4 nested</b></td><td class="num">1,568</td><td class="num b">78.89%</td><td class="num b">97.83%</td><td class="num b">100%</td><td class="num b">0.7548</td><td class="num b">0.7407</td></tr>
+      <tr class="hl"><td><b>DermaCon-IN 19-class - image + meta + 47 descriptors, w=0.5</b></td><td class="num">750</td><td class="num b">76.13%</td><td class="num b">92.53%</td><td class="num b">97.07%</td><td class="num b">0.6498</td><td class="num b">0.6034</td></tr>
+    </table>
+    <div class="grid g2" style="margin-top:9px">
+      <div class="block amber"><h3>Why these rows</h3><ul class="points tight"><li>Audited, reproducible, class-scope explicit.</li><li>Caption fusion and predicted-concept accuracy removed.</li></ul></div>
+      <div class="block blue"><h3>Read the scope</h3><ul class="points tight"><li>External fusion rows are bed-specific; all external numbers are dev-external.</li><li>Short checklist / assisted rows are the deployable DermaCon view.</li></ul></div>
+    </div>
+  </div>
+  <div class="takeaway"><b>KEY TAKEAWAY</b><span>The final claim is a 37-class image model plus structured triage form, with audited external top-1/3/5, balanced accuracy and macro-F1.</span></div>
+</section>
+
+<!-- 26 EDGE -->
+<section class="slide" id="s26">
+  <div class="slide-head">
+    <div><div class="eyebrow">Act 4 - Deployment</div><h2>Edge deployment on Raspberry Pi / Jetson</h2></div>
+    <div class="slide-meta"><div class="slide-no">26 / 35</div>Offline and human-reviewed</div>
+  </div>
+  <div class="slide-body">
+    <div class="flow" style="margin-bottom:11px">
+      <div class="node teal"><b>Capture</b><span>Camera + form UI<br>image + ticks</span></div>
+      <div class="arrow">&rarr;</div>
+      <div class="node"><b>On-device inference</b><span>Frozen cls12 features<br>linear heads</span></div>
+      <div class="arrow">&rarr;</div>
+      <div class="node blue"><b>Triage output</b><span>Top-1/3/5<br>referral support</span></div>
+      <div class="arrow">&rarr;</div>
+      <div class="node amber"><b>Human review</b><span>ASHA / clinician<br>confirms or overrides</span></div>
+      <div class="arrow">&rarr;</div>
+      <div class="node teal"><b>Local record</b><span>Offline storage<br>no cloud dependency</span></div>
+    </div>
+    <div class="grid g2">
+      <div class="block">
+        <h3>Engineering choices</h3>
+        <ul class="points tight">
+          <li>Frozen encoder + small linear heads keep compute and memory low.</li>
+          <li>Image-only fallback when form is missing; no hard failure.</li>
+          <li>Concept head can pre-fill the checklist; human confirms.</li>
+          <li>Model bundle exports offsets and z-standardization constants.</li>
+        </ul>
+      </div>
+      <div class="block amber">
+        <h3>Why this fits rural primary care</h3>
+        <ul class="points tight">
+          <li>Works offline; no specialist network needed for inference.</li>
+          <li>Top-k output supports referral, not autonomous diagnosis.</li>
+          <li>Structured form fits a health-worker workflow.</li>
+          <li>Camera + form + local record is a realistic pilot setup.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="takeaway"><b>KEY TAKEAWAY</b><span>SkinShield is built for offline edge use: image + form inference on Raspberry Pi/Jetson with image-only fallback and human review.</span></div>
+</section>
+
+<!-- 27 LIMITS -->
+<section class="slide" id="s27">
+  <div class="slide-head">
+    <div><div class="eyebrow">Act 4 - Boundaries</div><h2>Limitations, risks and claim boundaries</h2></div>
+    <div class="slide-meta"><div class="slide-no">27 / 35</div>What we do not claim</div>
+  </div>
+  <div class="slide-body">
+    <div class="grid g2">
+      <div class="block red">
+        <h3>Evidence limits</h3>
+        <ul class="points tight">
+          <li>DermaCon/MILK are dev-external; no pristine prospective holdout.</li>
+          <li>PAD fusion is 5-class Brazil; 52 melanomas; complete-case sensitivity lower.</li>
+          <li>DermaCon descriptors are dermatologist-observed; short checklist or assisted review needed.</li>
+        </ul>
+      </div>
+      <div class="block amber">
+        <h3>Data limits</h3>
+        <ul class="points tight">
+          <li>No Indian 37-class structured symptom/descriptor dataset yet.</li>
+          <li>In-domain Derm1M labels only 45.9% strict agreement.</li>
+          <li>Tone strata under-sampled; no fairness claim possible yet.</li>
+        </ul>
+      </div>
+      <div class="block blue">
+        <h3>Scope limits</h3>
+        <ul class="points tight">
+          <li>No unified 37-class image+text model; fusion is bed-specific.</li>
+          <li>Caption fusion excluded; no local-language or speech input tested.</li>
+          <li>IoT/sensor layer is planned, not in current metrics.</li>
+        </ul>
+      </div>
+      <div class="block">
+        <h3>Licence limits</h3>
+        <ul class="points tight">
+          <li>DermaCon-IN: CC BY-NC-SA 4.0</li>
+          <li>MILK10k: CC-BY-NC; PAD-UFES-20: CC BY 4.0; DERM12345: CC BY 4.0</li>
+          <li>DermLIP: CC BY-NC-ND - research-only; productisation needs licensed encoder or permission</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="takeaway"><b>KEY TAKEAWAY</b><span>The remaining limits are data and validation, not hidden leakage: no Indian 37-class form data, no pristine prospective holdout, and licence constraints.</span></div>
+</section>
+
+<!-- 28 ROADMAP -->
+<section class="slide" id="s28">
+  <div class="slide-head">
+    <div><div class="eyebrow">Act 4 - Plan</div><h2>Roadmap and next steps</h2></div>
+    <div class="slide-meta"><div class="slide-no">28 / 35</div>From research to pilot</div>
+  </div>
+  <div class="slide-body">
+    <div class="timeline" style="margin-bottom:12px">
+      <div class="tl-card">
+        <div class="yr">1</div>
+        <div class="hd">Collect Indian forms</div>
+        <ul><li>500-1,000 triage forms</li><li>Clinician diagnosis labels</li><li>Image + structured fields</li></ul>
+      </div>
+      <div class="tl-card">
+        <div class="yr">2</div>
+        <div class="hd">Train 37-class text branch</div>
+        <ul><li>Symptoms + descriptors + meta</li><li>Audit missingness and leakage</li><li>Lock final fusion weights</li></ul>
+      </div>
+      <div class="tl-card">
+        <div class="yr">3</div>
+        <div class="hd">Prospective pilot</div>
+        <ul><li>Compare image-only vs form fusion</li><li>Rural primary-care site</li><li>Human review workflow</li></ul>
+      </div>
+      <div class="tl-card">
+        <div class="yr">4</div>
+        <div class="hd">Edge deployment</div>
+        <ul><li>Raspberry Pi / Jetson bundle</li><li>Offline parity + smoke tests</li><li>Usability and uptime</li></ul>
+      </div>
+      <div class="tl-card">
+        <div class="yr">5</div>
+        <div class="hd">Report and protect</div>
+        <ul><li>Model card + publication</li><li>Patent / IP support</li><li>Licence path for encoder</li></ul>
+      </div>
+    </div>
+    <div class="grid g2">
+      <div class="block teal">
+        <h3>What success looks like</h3>
+        <ul class="points tight">
+          <li>Prospective Indian cohort confirms structured form gain over image-only.</li>
+          <li>Top-k triage and referral accepted by front-line health workers.</li>
+          <li>Audit checks stay part of every future release.</li>
+        </ul>
+      </div>
+      <div class="block amber">
+        <h3>What we will not do</h3>
+        <ul class="points tight">
+          <li>Do not chase caption de-leak iterations; branch is closed.</li>
+          <li>Do not claim 37-class fusion before Indian form data exists.</li>
+          <li>Do not report numbers without near-dup and dev-tuning checks.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="takeaway"><b>KEY TAKEAWAY</b><span>The next milestone is 500-1,000 Indian triage forms with clinician diagnoses, followed by a prospective pilot.</span></div>
+</section>
+
+<!-- 29 CONCLUSION -->
+<section class="slide" id="s29">
+  <div class="slide-head">
+    <div><div class="eyebrow">Act 4 - Conclusion</div><h2>What to remember</h2></div>
+    <div class="slide-meta"><div class="slide-no">29 / 35</div>Three messages</div>
+  </div>
+  <div class="slide-body">
+    <div class="grid g3" style="margin-bottom:12px">
+      <div class="metric"><div class="big">65.07%</div><div class="metric-label">DermaCon shared-19 top-1</div><div class="metric-sub">91.60% top-5 / .4592 bal / .4462 F1</div></div>
+      <div class="metric amber"><div class="big">78.89%</div><div class="metric-label">PAD-UFES fused top-1</div><div class="metric-sub">5 classes / .7548 bal / .7407 F1</div></div>
+      <div class="metric blue"><div class="big">76.13%</div><div class="metric-label">DermaCon fused top-1</div><div class="metric-sub">19 classes / .6498 bal / .6034 F1</div></div>
+    </div>
+    <div class="grid g3">
+      <div class="block teal">
+        <h3>1. Audited model</h3>
+        <ul class="points tight">
+          <li>37-class frozen DermLIP + linear head</li>
+          <li>Dedup and label-noise qualified</li>
+          <li>Caption fusion excluded</li>
+        </ul>
+      </div>
+      <div class="block amber">
+        <h3>2. Structured text works</h3>
+        <ul class="points tight">
+          <li>PAD symptoms lift balanced .591 -> .755</li>
+          <li>DermaCon descriptors lift balanced .470 -> .650</li>
+          <li>Short checklist and human confirmation are the deployment path</li>
+        </ul>
+      </div>
+      <div class="block blue">
+        <h3>3. Real gap is data</h3>
+        <ul class="points tight">
+          <li>No Indian 37-class form dataset yet</li>
+          <li>No pristine prospective holdout</li>
+          <li>Collect forms, then validate prospectively</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="takeaway"><b>KEY TAKEAWAY</b><span>SkinShield is a complete, audited research pipeline ready for structured-form data collection and edge piloting.</span></div>
+</section>
+
+<!-- 30 REFERENCES -->
+<section class="slide" id="s30">
+  <div class="slide-head">
+    <div><div class="eyebrow">Act 4 - Close</div><h2>References, licences and Q&amp;A</h2></div>
+    <div class="slide-meta"><div class="slide-no">30 / 35</div>Evidence trace</div>
+  </div>
+  <div class="slide-body">
+    <div class="grid g3">
+      <div class="block">
+        <h3>Datasets and licences</h3>
+        <ul class="points tight">
+          <li>Derm1M / DermLIP: CC BY-NC-ND research-only</li>
+          <li>DermaCon-IN: CC BY-NC-SA 4.0</li>
+          <li>MILK10k: CC-BY-NC</li>
+          <li>DERM12345: CC BY 4.0</li>
+          <li>PAD-UFES-20: CC BY 4.0</li>
+        </ul>
+      </div>
+      <div class="block teal">
+        <h3>Evidence files</h3>
+        <ul class="points tight">
+          <li><code>results/AUDIT_REPORT.md</code> - E45/E46/E47 verdicts</li>
+          <li><code>results/E29_FINAL_REPORT.md</code> - image final metrics</li>
+          <li><code>results/E40_PADUFES_VALIDATION.md</code> - PAD validation</li>
+          <li><code>results/E41_DERMACON_META_FUSION.md</code> - DermaCon fusion</li>
+          <li><code>results/E47_DELEAK_V3.md</code> - caption closure</li>
+        </ul>
+      </div>
+      <div class="block amber">
+        <h3>Team and next step</h3>
+        <ul class="points tight">
+          <li>N. Jaswanth Sriram - Team Leader</li>
+          <li>Harini Shree R - Research Scholar</li>
+          <li>Dr. K. Deepa - Professor</li>
+          <li>Amrita Vishwa Vidyapeetham</li>
+          <li>Next: Indian structured triage-form collection + prospective pilot</li>
+        </ul>
+      </div>
+    </div>
+    <div class="question" style="margin-top:14px">Questions and pilot-data discussions are welcome.</div>
+  </div>
+  <div class="takeaway"><b>KEY TAKEAWAY</b><span>All numbers in this deck trace to E0-E47 result files and audits; questions and pilot data are the next step.</span></div>
+</section>
+
+<!-- A1 EXPERIMENT LOG -->
+<section class="slide" id="sa1">
+  <div class="slide-head">
+    <div><div class="eyebrow">Appendix A1</div><h2>Experiment log - E0 to E47</h2></div>
+    <div class="slide-meta"><div class="slide-no">A1 / 35</div>Evidence index</div>
+  </div>
+  <div class="slide-body">
+    <table class="table compact">
+      <tr><th>Block</th><th>Experiments</th><th>Outcome</th></tr>
+      <tr><td>Image foundation</td><td>E0-E10: sealed split, linear probes, encoder bake-off, fine-tune tests, MILK external, SK diagnosis</td><td>Frozen features best; fine-tune did not beat; MILK external test set</td></tr>
+      <tr><td>DermaCon / external</td><td>E12-E19: DermaCon official split, ceiling, combined x5, DERM12345</td><td>Clean Indian training data gave the largest image gain</td></tr>
+      <tr><td>Probe tests</td><td>E20-E22: MLP probe, failure table, error analysis</td><td>MLP worse than logistic; linear head stays</td></tr>
+      <tr><td>Taxonomy + final</td><td>E23-E29: v2/v3, MILK class fix, offsets, SK boost, final report</td><td>Final config B: 37 classes, 34 active core; top-1/3/5 report</td></tr>
+      <tr><td>Leak audit</td><td>E30-E32: external overlap, high-sim inspection, in-domain dedup</td><td>External clean; in-domain dedup>0.95 primary row</td></tr>
+      <tr><td>Text + fusion</td><td>E33-E44: text baseline, encoder bake-off, de-leak, PAD, DermaCon, checklist, concept head, top-k</td><td>Structured form fusion works; caption branch suspect</td></tr>
+      <tr><td>Red-team audit</td><td>E45-E47: text-fusion audit, PAD/DermaCon audit, de-leak v3 + exact caption dedup</td><td>PAD/DermaCon pass; caption fusion excluded</td></tr>
+    </table>
+  </div>
+  <div class="takeaway"><b>KEY TAKEAWAY</b><span>Every main-deck claim maps to an E0-E47 experiment and one of the audited result files.</span></div>
+</section>
+
+<!-- A2 PER-CLASS -->
+<section class="slide" id="sa2">
+  <div class="slide-head">
+    <div><div class="eyebrow">Appendix A2</div><h2>Per-class image results</h2></div>
+    <div class="slide-meta"><div class="slide-no">A2 / 35</div>E29 official tables</div>
+  </div>
+  <div class="slide-body">
+    <div class="grid g2">
+      <div class="block" style="padding:8px">
+        <h3>DermaCon-IN shared-19 - 37-class head (n=750)</h3>
+        <table class="table compact" style="font-size:10.5px">
+          <tr><th>Class</th><th class="num">n</th><th class="num">Recall</th><th class="num">Precision</th><th class="num">F1</th></tr>
+          <tr><td>drug eruption</td><td class="num">5</td><td class="num">0.000</td><td class="num">0.000</td><td class="num">0.000</td></tr>
+          <tr><td>impetigo</td><td class="num">4</td><td class="num">0.000</td><td class="num">0.000</td><td class="num">0.000</td></tr>
+          <tr><td>lichen planus</td><td class="num">14</td><td class="num">0.000</td><td class="num">0.000</td><td class="num">0.000</td></tr>
+          <tr><td>vasculitis</td><td class="num">1</td><td class="num">0.000</td><td class="num">0.000</td><td class="num">0.000</td></tr>
+          <tr><td>folliculitis</td><td class="num">5</td><td class="num">0.200</td><td class="num">0.143</td><td class="num">0.167</td></tr>
+          <tr><td>nevus</td><td class="num">7</td><td class="num">0.143</td><td class="num">1.000</td><td class="num">0.250</td></tr>
+          <tr><td>scar</td><td class="num">4</td><td class="num">0.750</td><td class="num">0.176</td><td class="num">0.286</td></tr>
+          <tr><td>warts</td><td class="num">7</td><td class="num">0.429</td><td class="num">0.333</td><td class="num">0.375</td></tr>
+          <tr><td>epidermolysis bullosa</td><td class="num">6</td><td class="num">0.333</td><td class="num">0.667</td><td class="num">0.444</td></tr>
+          <tr><td>dermatitis / eczema</td><td class="num">156</td><td class="num">0.333</td><td class="num">0.675</td><td class="num">0.446</td></tr>
+          <tr><td>psoriasis</td><td class="num">37</td><td class="num">0.514</td><td class="num">0.633</td><td class="num">0.567</td></tr>
+          <tr><td>hemangioma</td><td class="num">9</td><td class="num">0.444</td><td class="num">0.800</td><td class="num">0.571</td></tr>
+          <tr><td>scabies</td><td class="num">54</td><td class="num">0.741</td><td class="num">0.533</td><td class="num">0.620</td></tr>
+          <tr><td>urticaria</td><td class="num">9</td><td class="num">0.556</td><td class="num">0.833</td><td class="num">0.667</td></tr>
+          <tr><td>tinea</td><td class="num">224</td><td class="num">0.763</td><td class="num">0.725</td><td class="num">0.744</td></tr>
+          <tr><td>herpes zoster</td><td class="num">8</td><td class="num">0.750</td><td class="num">0.750</td><td class="num">0.750</td></tr>
+          <tr><td>vitiligo</td><td class="num">111</td><td class="num">0.874</td><td class="num">0.836</td><td class="num">0.855</td></tr>
+          <tr><td>alopecia</td><td class="num">23</td><td class="num">0.957</td><td class="num">0.786</td><td class="num">0.863</td></tr>
+          <tr><td>acne</td><td class="num">66</td><td class="num">0.939</td><td class="num">0.816</td><td class="num">0.873</td></tr>
+        </table>
+      </div>
+      <div class="stack">
+        <div class="block" style="padding:8px">
+          <h3>MILK10k 7 classes - 7-class probe (n=4,635)</h3>
+          <table class="table compact" style="font-size:10.5px">
+            <tr><th>Class</th><th class="num">n</th><th class="num">Recall</th><th class="num">Precision</th><th class="num">F1</th></tr>
+            <tr><td>seborrheic keratosis</td><td class="num">340</td><td class="num">0.400</td><td class="num">0.269</td><td class="num">0.322</td></tr>
+            <tr><td>hemangioma</td><td class="num">34</td><td class="num">0.559</td><td class="num">0.235</td><td class="num">0.330</td></tr>
+            <tr><td>squamous cell carcinoma</td><td class="num">491</td><td class="num">0.411</td><td class="num">0.476</td><td class="num">0.442</td></tr>
+            <tr><td>dermatofibroma</td><td class="num">52</td><td class="num">0.500</td><td class="num">0.419</td><td class="num">0.456</td></tr>
+            <tr><td>melanoma</td><td class="num">450</td><td class="num">0.502</td><td class="num">0.441</td><td class="num">0.469</td></tr>
+            <tr><td>nevus</td><td class="num">746</td><td class="num">0.571</td><td class="num">0.775</td><td class="num">0.657</td></tr>
+            <tr><td>basal cell carcinoma</td><td class="num">2,522</td><td class="num">0.824</td><td class="num">0.831</td><td class="num">0.828</td></tr>
+          </table>
+        </div>
+        <div class="block amber">
+          <h3>Reading the weak classes</h3>
+          <ul class="points tight">
+            <li>DermaCon zero-recall classes have tiny test support (n=1-14).</li>
+            <li>MILK SK and melanoma remain the main rare-class failures.</li>
+            <li>Class-specific clean data is the next lever, not a deeper head.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="takeaway"><b>KEY TAKEAWAY</b><span>Per-class tables show the model is strong on common classes and limited by rare-class support and label quality.</span></div>
+</section>
+
+<!-- A3 AUDIT E46 -->
+<section class="slide" id="sa3">
+  <div class="slide-head">
+    <div><div class="eyebrow">Appendix A3</div><h2>Audit details - E46 PAD and DermaCon</h2></div>
+    <div class="slide-meta"><div class="slide-no">A3 / 35</div>Red-team checks</div>
+  </div>
+  <div class="slide-body">
+    <div class="grid g2">
+      <div class="block teal">
+        <h3>PAD-UFES-20</h3>
+        <table class="table compact">
+          <tr><th>Check</th><th>Result</th></tr>
+          <tr><td>Missing block by class</td><td>Nevus 69.3%; SK 80.0%; BCC/MEL/SCC 0.0%</td></tr>
+          <tr><td>Symptom-B no UNK tokens</td><td>.6830 / .7063 / .6362 (vs .6824 / .7034 / .6362)</td></tr>
+          <tr><td>Complete-case rows (n=1,211)</td><td>.6243 / .5634 / .4963</td></tr>
+          <tr><td>Fused w=.4 - 5 seeds</td><td>acc .7851-.7921; bal .7506-.7609; F1 .7379-.7447</td></tr>
+          <tr><td>Label permutation</td><td>acc .1562; bal .1880; F1 .1432 (chance bal .20)</td></tr>
+          <tr><td>Image overlap</td><td>0 &gt;.99; max .952 vs our train (1 &gt;.95)</td></tr>
+        </table>
+      </div>
+      <div class="block blue">
+        <h3>DermaCon-IN shared-19</h3>
+        <table class="table compact">
+          <tr><th>Check</th><th>Result</th></tr>
+          <tr><td>Descriptor names</td><td>47 pure morphology; no diagnosis/treatment words</td></tr>
+          <tr><td>Image cosine test-&gt;train</td><td>median .898; p99 .953; max .979; 0 &gt;.99; 12 &gt;.95</td></tr>
+          <tr><td>Excluding &gt;.95 rows (n=738)</td><td>fused .7588 / .6521 / .6032 (all .7613 / .6498 / .6034)</td></tr>
+          <tr><td>Meta+D row permutation</td><td>fused .4160 / .2749 / .2578 vs real .7613</td></tr>
+          <tr><td>Audit verdict</td><td>PASS - fusion pairing is real; near-dup exclusion negligible</td></tr>
+        </table>
+      </div>
+    </div>
+    <div class="block amber" style="margin-top:11px">
+      <h3>Interpretation</h3>
+      <ul class="points tight">
+        <li>PAD missingness is class-skewed, but explicit UNK tokens were not driving the score; complete-case is the sensitivity check.</li>
+        <li>DermaCon descriptors are valid morphology; the permutation collapse confirms the clinical-text component, not the image component, drives the lift.</li>
+        <li>Both beds remain dev-external: audit checks leakage/overfitting, not selection optimism from dev tuning.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="takeaway"><b>KEY TAKEAWAY</b><span>E46 confirms PAD and DermaCon fusion are not artefacts of missingness, duplicate images, lucky folds, or accidental pairing.</span></div>
+</section>
+
+<!-- A4 AUDIT E47 -->
+<section class="slide" id="sa4">
+  <div class="slide-head">
+    <div><div class="eyebrow">Appendix A4</div><h2>Audit details - E47 caption branch</h2></div>
+    <div class="slide-meta"><div class="slide-no">A4 / 35</div>Why captions are excluded</div>
+  </div>
+  <div class="slide-body">
+    <div class="split-60-40">
+      <div class="block">
+        <h3>E47 clean-mask metrics (caption branch)</h3>
+        <table class="table compact">
+          <tr><th>Mask</th><th class="num">n</th><th class="num">Image top-1</th><th class="num">Text-v3 top-1</th><th class="num">Fused top-1</th><th class="num">Fused bal / F1</th></tr>
+          <tr><td>Full</td><td class="num">14,170</td><td class="num">.4434</td><td class="num">.7207</td><td class="num">.7918</td><td class="num">.8010 / .7845</td></tr>
+          <tr><td>Image &lt;=0.90</td><td class="num">6,964</td><td class="num">.3769</td><td class="num">.7063</td><td class="num">.7579</td><td class="num">.7542 / .7363</td></tr>
+          <tr><td>Caption &lt;=0.90</td><td class="num">7,882</td><td class="num">.4122</td><td class="num">.6691</td><td class="num">.7131</td><td class="num">.7118 / .7007</td></tr>
+          <tr class="hl"><td><b>Clean: both &lt;=0.90</b></td><td class="num b">4,996</td><td class="num b">.4013</td><td class="num b">.6527</td><td class="num b">.7082</td><td class="num b">.7039 / .6874</td></tr>
+          <tr><td>Clean minus raw exact dup</td><td class="num">4,991</td><td class="num">.4011</td><td class="num">.6524</td><td class="num">.7081</td><td class="num">.7038 / .6872</td></tr>
+        </table>
+        <div class="note" style="margin-top:5px">Clean fused top-3 .8681, top-5 .9169; clean subset is 58% YouTube.</div>
+      </div>
+      <div class="stack">
+        <div class="block red">
+          <h3>Caption duplication facts</h3>
+          <ul class="points tight">
+            <li>Raw exact caption duplicate in train: 5,461 / 14,170 test rows (38.5%).</li>
+            <li>v3-cleaned exact duplicate: 5,616 rows.</li>
+            <li>Exact caption cosine &gt;.95: 6,047 rows; 1-NN label agreement .609.</li>
+            <li>Caption-sim &gt;.95 band fused top-1 .8985 vs &lt;=.90 .7131.</li>
+          </ul>
+        </div>
+        <div class="block amber">
+          <h3>Residual top-feature terms after v3</h3>
+          <ul class="points tight">
+            <li>lupus <code>erythematosus</code> (18.16); Kaposi <code>kaposis</code>; hemangioma <code>angioma</code></li>
+            <li>vismodegib; mupirocin; sulfur; bowens; squamous; bp; lp; em; aa; nf; mc</li>
+            <li>Source accuracy varies .10-.73 across sources (public n=30)</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="takeaway"><b>KEY TAKEAWAY</b><span>E47 confirms exact caption duplication and residual label-adjacent terms; even the clean 70.82% line stays research-only and the caption branch stays closed.</span></div>
+</section>
+
+<!-- A5 GLOSSARY -->
+<section class="slide" id="sa5">
+  <div class="slide-head">
+    <div><div class="eyebrow">Appendix A5</div><h2>Glossary and metric formulas</h2></div>
+    <div class="slide-meta"><div class="slide-no">A5 / 35</div>Quick reference</div>
+  </div>
+  <div class="slide-body">
+    <div class="grid g2">
+      <div class="block">
+        <h3>ML / DL terms</h3>
+        <table class="table compact">
+          <tr><th>Term</th><th>Meaning in this project</th></tr>
+          <tr><td>Encoder</td><td>Network mapping an image/text to an embedding vector; DermLIP <code>cls12</code> is the image encoder.</td></tr>
+          <tr><td>Frozen features</td><td>Pre-trained encoder weights are fixed; only the classifier head is trained.</td></tr>
+          <tr><td>Fine-tuning</td><td>Updating some/all encoder weights on target data; tested, not in final model.</td></tr>
+          <tr><td>Linear probe</td><td>Logistic regression on frozen embeddings; final image head.</td></tr>
+          <tr><td>TF-IDF</td><td>Sparse text weighting; word 1-2 + char 3-5 n-grams for caption research.</td></tr>
+          <tr><td>Balanced logistic</td><td>Logistic regression with class weights inverse to class frequency.</td></tr>
+          <tr><td>Dev-external</td><td>External dataset that informed model choices; not a pristine holdout.</td></tr>
+        </table>
+      </div>
+      <div class="block teal">
+        <h3>Metrics</h3>
+        <table class="table compact">
+          <tr><th>Metric</th><th>Definition</th></tr>
+          <tr><td>Top-1 / accuracy</td><td>Fraction of rows where the highest-scoring class is correct.</td></tr>
+          <tr><td>Top-k</td><td>Fraction of rows where the true class is in the k highest scores.</td></tr>
+          <tr><td>Balanced accuracy</td><td>Mean of per-class recall; all classes weighted equally.</td></tr>
+          <tr><td>Macro-F1</td><td>Mean of per-class F1 scores; equal weight to rare and common classes.</td></tr>
+          <tr><td>AUROC</td><td>Descriptor ranking quality across thresholds; E43 mean 0.900.</td></tr>
+          <tr><td>Cosine similarity</td><td>Embedding closeness used for duplicate/leakage checks.</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="takeaway"><b>KEY TAKEAWAY</b><span>The deck uses standard ML terms consistently and reports top-k, balanced accuracy and macro-F1 throughout.</span></div>
+</section>
+
+</div>
+
+<div class="hud">
+  <button id="prev" aria-label="Previous slide">&larr;</button>
+  <span id="counter">1 / 35</span>
+  <button id="next" aria-label="Next slide">&rarr;</button>
+  <span class="hint">arrow keys</span>
+</div>
+
+<script>
+(function(){
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var cur = 0;
+  var counter = document.getElementById('counter');
+  var total = slides.length;
+
+  function fit(){
+    var padX = 28, padTop = 10, padBottom = 46;
+    var scale = Math.min((window.innerWidth - padX) / 1280, (window.innerHeight - padTop - padBottom) / 720);
+    scale = Math.max(0.25, scale);
+    slides.forEach(function(s){
+      s.style.transform = 'translate(-50%, -50%) scale(' + scale + ')';
+    });
+  }
+
+  function show(i){
+    cur = Math.max(0, Math.min(total - 1, i));
+    slides.forEach(function(s, j){ s.classList.toggle('active', j === cur); });
+    counter.textContent = (cur + 1) + ' / ' + total;
+    if (history.replaceState) { history.replaceState(null, '', '#s' + (cur + 1)); }
+    fit();
+  }
+
+  document.getElementById('prev').addEventListener('click', function(){ show(cur - 1); });
+  document.getElementById('next').addEventListener('click', function(){ show(cur + 1); });
+
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ') {
+      e.preventDefault(); show(cur + 1);
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === 'PageUp') {
+      e.preventDefault(); show(cur - 1);
+    } else if (e.key === 'Home') {
+      e.preventDefault(); show(0);
+    } else if (e.key === 'End') {
+      e.preventDefault(); show(total - 1);
+    }
+  });
+
+  window.addEventListener('resize', fit);
+
+  var start = 0;
+  try {
+    var m = (location.hash || '').match(/^#s(\d+)$/);
+    if (m) {
+      var n = parseInt(m[1], 10);
+      start = Math.max(0, Math.min(total - 1, n - 1));
+    }
+  } catch (e) {}
+  show(start);
+})();
+</script>
+</body>
+</html>

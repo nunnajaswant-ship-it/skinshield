@@ -1,4 +1,14 @@
-# SkinShield — 4-Slide Pitch Deck
+# SkinShield - Presentation Decks
+
+## Technical review deck (HTML, 35 slides, 18 Dec 2026)
+
+| File | Use |
+|---|---|
+| `SkinShield_Technical_Review.html` | Open in a browser; arrow keys / on-screen arrows navigate; print to PDF for slides |
+
+Covers problem, solution, architecture, prerequisites, datasets, taxonomy, features, splits, image model, text model, fusion, E45-E47 audit, final results, edge deployment, limitations and roadmap, plus appendices A1-A5. Every slide has a one-line `KEY TAKEAWAY` footer; slides after the problem statement are points-only. The old 4-slide pitch deck below is kept unchanged.
+
+## 4-Slide Pitch Deck
 
 Submitted to the **Brahmam Global Innovation Grand Challenge 2026**.
 
