@@ -359,7 +359,7 @@ def main():
     vec = DictVectorizer(sparse=True)
     all_tokens = list(dc_tokens_all) + list(pad_tok_list)
     vec.fit(all_tokens)
-    vocab = vec.get_feature_names_out()
+    vocab = np.asarray(vec.get_feature_names_out(), dtype=str)
     V = len(vocab)
     print("[e48] text token vocab: %d | DermaCon rows %d | PAD rows %d" % (
         V, len(derm), len(pad)), flush=True)
@@ -516,9 +516,9 @@ def main():
     np.savez_compressed(
         os.path.join(args.out, "unified37.npz"),
         W_img=W_img, W_text=W_text, b=b,
-        classes=np.array(classes), vocab=np.array(vocab),
-        top15=np.array(top15), top25=np.array(top25),
-        all_descriptors=np.array(all_desc),
+        classes=np.asarray(classes, dtype=str), vocab=np.asarray(vocab, dtype=str),
+        top15=np.asarray(top15, dtype=str), top25=np.asarray(top25, dtype=str),
+        all_descriptors=np.asarray(all_desc, dtype=str),
         meta_json=np.array(json.dumps({
             "model": "E48_unified37", "C": args.C,
             "image_dim": 512, "n_classes": K, "n_tokens": V,
