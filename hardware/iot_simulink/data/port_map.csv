@@ -1,0 +1,32 @@
+id,a_device,a_port,b_device,b_port,net,signal,level,notes
+PM-01,USB-C 5V 4A adapter,output,Jetson Orin Nano dev kit,USB-C power input,VBUS_5V,power,5 V dc,Cable+connector 0.05 ohm budget; simulated VBUS 4.9005 V at 1.990 A
+PM-02,Jetson Orin Nano dev kit,40-pin pin 1 (3V3),Breadboard,3V3 rail,3V3,power,3.3 V dc,0.05 ohm jumper; simulated rail 3.2994 V
+PM-03,Jetson Orin Nano dev kit,40-pin pin 6 (GND),Breadboard,GND rail,GND,power,0 V,0.05 ohm jumper; common ground
+PM-04,Jetson Orin Nano dev kit,40-pin pin 3 (SDA1),Breadboard,SDA1 line,I2C1_SDA,open-drain I2C,3.3 V logic,Jetson is the I2C1 master
+PM-05,Jetson Orin Nano dev kit,40-pin pin 5 (SCL1),Breadboard,SCL1 line,I2C1_SCL,open-drain I2C,3.3 V logic,Jetson is the I2C1 master
+PM-06,Resistor 4.7k (Rpu_SDA),terminal 1,Breadboard,3V3 rail,3V3,power,-,Pull-up SDA high side
+PM-07,Resistor 4.7k (Rpu_SDA),terminal 2,Breadboard,SDA1 line,I2C1_SDA,pull-up,3.3 V,Rise 0.788 us with 200 pF
+PM-08,Resistor 4.7k (Rpu_SCL),terminal 1,Breadboard,3V3 rail,3V3,power,-,Pull-up SCL high side
+PM-09,Resistor 4.7k (Rpu_SCL),terminal 2,Breadboard,SCL1 line,I2C1_SCL,pull-up,3.3 V,Rise 0.788 us with 200 pF
+PM-10,SHT85 breakout,VDD,Breadboard,3V3 rail,3V3,power,2.15-5.5 V allowed,0.10 ohm jumper; simulated 3.2992 V; addr 0x44
+PM-11,SHT85 breakout,VSS,Breadboard,GND rail,GND,power,0 V,-
+PM-12,SHT85 breakout,SDA,Breadboard,SDA1 line,I2C1_SDA,I2C data,3.3 V,-
+PM-13,SHT85 breakout,SCL,Breadboard,SCL1 line,I2C1_SCL,I2C clock,3.3 V,-
+PM-14,MLX90614 medical 3V breakout,VDD,Breadboard,3V3 rail,3V3,power,2.6-3.6 V allowed,0.10 ohm jumper; simulated 3.2992 V; addr 0x5A
+PM-15,MLX90614 medical 3V breakout,VSS,Breadboard,GND rail,GND,power,0 V,-
+PM-16,MLX90614 medical 3V breakout,SDA,Breadboard,SDA1 line,I2C1_SDA,I2C data,3.3 V,-
+PM-17,MLX90614 medical 3V breakout,SCL,Breadboard,SCL1 line,I2C1_SCL,I2C clock,3.3 V,-
+PM-18,TMP117 breakout (optional),VDD,Breadboard,3V3 rail,3V3,power,1.7-5.5 V allowed,0.10 ohm jumper; simulated 3.2994 V; addr 0x48
+PM-19,TMP117 breakout (optional),VSS,Breadboard,GND rail,GND,power,0 V,-
+PM-20,TMP117 breakout (optional),SDA,Breadboard,SDA1 line,I2C1_SDA,I2C data,3.3 V,-
+PM-21,TMP117 breakout (optional),SCL,Breadboard,SCL1 line,I2C1_SCL,I2C clock,3.3 V,-
+PM-22,MAX30205 breakout (optional),VDD,Breadboard,3V3 rail,3V3,power,2.7-3.3 V allowed,0.10 ohm jumper; simulated 3.2993 V; default addr 0x48
+PM-23,MAX30205 breakout (optional),VSS,Breadboard,GND rail,GND,power,0 V,-
+PM-24,MAX30205 breakout (optional),SDA,Breadboard,SDA1 line,I2C1_SDA,I2C data,3.3 V,-
+PM-25,MAX30205 breakout (optional),SCL,Breadboard,SCL1 line,I2C1_SCL,I2C clock,3.3 V,-
+PM-26,Jetson Orin Nano dev kit,USB-A port,Camera (USB),USB connector,USB,USB data,5 V VBUS,0.5 A load budget on VBUS
+PM-27,Jetson Orin Nano dev kit,USB port,SevenExcellence pH meter,USB-B / RS232 adapter,USB,USB CDC / serial,5 V,-,Meter is mains powered; data link only
+PM-28,Jetson Orin Nano dev kit,HDMI / DP,Display,HDMI / DP input,HDMI,display,monitor own supply,UI output
+PM-29,Nonin WristOx2 3150,BLE radio,Jetson Orin Nano dev kit,USB Bluetooth adapter,ble-link,BLE,-,No wire; internal battery
+PM-30,Exergen TemporalScanner 740,display,UI (manual entry),body temperature field,manual,none,n/a,No wired interface; entered into SkinShield UI
+PM-31,Corneometer CM 825 (optional),probe to meter,UI (manual / PC export),hydration fields,optional,none,n/a,Optional hydration channel
