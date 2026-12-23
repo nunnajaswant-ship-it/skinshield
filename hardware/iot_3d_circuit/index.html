@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SkinShield · Sensor Interface Board — 3D Reference Circuit</title>
+<style>
+  :root {
+    --bg: #070d16;
+    --panel: rgba(10, 18, 30, 0.86);
+    --panel-solid: #0b1624;
+    --line: rgba(140, 170, 205, 0.22);
+    --text: #e8eef7;
+    --muted: #93a4ba;
+    --accent: #ffb020;
+    --accent-2: #4ea8ff;
+    --ok: #46d39a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif; }
+  #app { position: fixed; inset: 0; }
+  #app canvas { display: block; outline: none; }
+
+  .ui { position: fixed; z-index: 20; }
+  .glass { background: var(--panel); backdrop-filter: blur(9px); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 12px 40px rgba(0,0,0,0.45); }
+
+  /* header */
+  #hdr { top: 14px; left: 16px; padding: 12px 16px; max-width: 640px; }
+  #hdr .brand { font-size: 12px; letter-spacing: 0.16em; color: var(--accent); font-weight: 700; text-transform: uppercase; }
+  #hdr h1 { margin: 3px 0 2px; font-size: 20px; font-weight: 650; letter-spacing: 0.2px; }
+  #hdr p { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+
+  /* toolbar */
+  #tools { top: 14px; right: 16px; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; max-width: 640px; }
+  .btn { appearance: none; border: 1px solid var(--line); background: rgba(14, 24, 38, 0.8); color: var(--text); padding: 7px 11px; border-radius: 9px; font-size: 12px; cursor: pointer; }
+  .btn:hover { border-color: rgba(255,176,32,0.6); color: #fff; }
+  .btn.active { border-color: var(--accent); background: rgba(255,176,32,0.14); }
+
+  /* side panel */
+  #panel { top: 78px; right: 16px; width: 340px; max-height: calc(100vh - 100px); overflow: auto; padding: 14px 15px; display: none; }
+  #panel.open { display: block; }
+  #panel .badge { display: inline-block; font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; background: rgba(255,176,32,0.16); color: var(--accent); border: 1px solid rgba(255,176,32,0.35); font-weight: 700; }
+  #panel .badge.wire { background: rgba(78,168,255,0.15); color: var(--accent-2); border-color: rgba(78,168,255,0.35); }
+  #panel h2 { margin: 8px 0 4px; font-size: 17px; line-height: 1.25; }
+  #panel p.desc { margin: 6px 0 10px; color: #c6d3e3; font-size: 13px; line-height: 1.5; }
+  #panel .sub { color: var(--muted); font-size: 12px; margin: 0 0 8px; }
+  #panel table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 4px; }
+  #panel th { text-align: left; color: var(--muted); font-weight: 600; padding: 5px 6px; border-bottom: 1px solid var(--line); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; }
+  #panel td { padding: 5px 6px; border-bottom: 1px solid rgba(140,170,205,0.10); vertical-align: top; }
+  #panel td.k { color: var(--muted); white-space: nowrap; }
+  #panel .net-pill { display: inline-block; padding: 1px 6px; border-radius: 5px; background: rgba(255,255,255,0.05); font-family: Consolas, monospace; font-size: 11.5px; }
+  #panel .wire-end { font-size: 13px; margin: 4px 0; }
+  #panel .wire-end b { color: var(--accent); }
+  #panel .close { float: right; cursor: pointer; color: var(--muted); border: none; background: none; font-size: 16px; line-height: 1; padding: 2px 4px; }
+  #panel .close:hover { color: #fff; }
+  #panel ul.conn { margin: 4px 0 0; padding-left: 16px; }
+  #panel ul.conn li { font-size: 12px; margin-bottom: 4px; color: #c9d6e6; }
+
+  /* legend */
+  #legend { left: 16px; bottom: 16px; padding: 10px 12px; font-size: 11.5px; max-width: 430px; }
+  #legend .lg-title { color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; font-size: 10px; margin-bottom: 6px; font-weight: 700; }
+  #legend .row { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+  #legend .it { display: inline-flex; align-items: center; gap: 5px; color: #c6d3e3; }
+  #legend .sw { width: 14px; height: 4px; border-radius: 2px; display: inline-block; }
+
+  /* hint + status */
+  #hint { left: 50%; bottom: 16px; transform: translateX(-50%); padding: 7px 14px; font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+  #hint b { color: #d8e3f0; font-weight: 600; }
+  #status { right: 16px; bottom: 16px; padding: 7px 12px; font-size: 11.5px; }
+  #status .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); margin-right: 6px; }
+
+  /* labels */
+  #labels { position: fixed; inset: 0; pointer-events: none; z-index: 10; overflow: hidden; }
+  .lab { position: absolute; left: 0; top: 0; transform: translate(-50%, -100%); font-size: 11px; color: #dfe9f5; background: rgba(6, 13, 22, 0.74); border: 1px solid rgba(130, 160, 195, 0.28); border-radius: 6px; padding: 2px 6px; white-space: nowrap; pointer-events: none; letter-spacing: 0.01em; will-change: transform; }
+  .lab.small { font-size: 10px; opacity: 0.9; color: #c7d4e4; }
+  .lab.hidden { display: none; }
+  .lab.hl { border-color: var(--accent); color: #fff; background: rgba(40, 30, 5, 0.9); }
+
+  /* verification card */
+  #verifyCard { left: 16px; top: 118px; padding: 12px 14px; width: 360px; display: none; }
+  #verifyCard.open { display: block; }
+  #verifyCard h3 { margin: 0 0 4px; font-size: 13px; color: var(--accent); }
+  #verifyCard .sub { color: var(--muted); font-size: 11.5px; margin-bottom: 8px; }
+  #verifyCard table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+  #verifyCard td { padding: 3px 4px; border-bottom: 1px solid rgba(140,170,205,0.10); }
+  #verifyCard td:last-child { text-align: right; color: #d7e3f0; font-family: Consolas, monospace; }
+
+  @media (max-width: 900px) {
+    #panel { width: min(340px, calc(100vw - 32px)); }
+    #legend { display: none; }
+    #hint { display: none; }
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="labels"></div>
+
+<div id="hdr" class="ui glass">
+  <div class="brand">SkinShield · IoT Sensor Wing</div>
+  <h1>Sensor Interface Board — 3D Reference Circuit</h1>
+  <p>Final wiring to build: 5 V 4 A USB-C → SIB → Jetson Orin Nano 40-pin + TXS0108E I²C buffer → SHT85 · MLX90614 3 V · TMP117 · MAX30205. Click any part or wire.</p>
+</div>
+
+<div id="tools" class="ui">
+  <button class="btn" data-view="overview">Overview</button>
+  <button class="btn" data-view="power">Power</button>
+  <button class="btn" data-view="i2c">I²C bus</button>
+  <button class="btn" data-view="sensors">Sensors</button>
+  <button class="btn" data-view="jetson">Jetson</button>
+  <button class="btn active" id="btnLabels">Labels</button>
+  <button class="btn" id="btnVerify">37/37 checks</button>
+</div>
+
+<div id="verifyCard" class="ui glass">
+  <h3>Simulink verification — 37 / 37 checks passed</h3>
+  <div class="sub">MATLAB R2026a Update 3 · run 2026-12-23 12:00 · DESKTOP-CKOCKQL</div>
+  <table>
+    <tr><td>VBUS_5V @ Jetson</td><td>4.861 V · 1.983 A</td></tr>
+    <tr><td>V3V3_SENS (U1 LDO)</td><td>3.3000 V</td></tr>
+    <tr><td>SHT85 VDD pin</td><td>3.2999 V (2.15–5.5 V)</td></tr>
+    <tr><td>MLX90614 3 V VDD pin</td><td>3.2999 V (2.6–3.6 V)</td></tr>
+    <tr><td>TMP117 VDD pin</td><td>3.3000 V (1.7–5.5 V)</td></tr>
+    <tr><td>MAX30205 VDD pin</td><td>3.3000 V (2.7–3.3 V)</td></tr>
+    <tr><td>I²C idle high (both sides)</td><td>3.299 V ≥ 0.7 VDD</td></tr>
+    <tr><td>3V3 sensor load / worst case</td><td>4.103 mA / 5.508 mA</td></tr>
+    <tr><td>U1 LDO dissipation</td><td>6.41 mW ≤ 800 mW</td></tr>
+    <tr><td>I²C rise time 4.7 k · 200 pF</td><td>0.788 µs ≤ 1.0 µs</td></tr>
+    <tr><td>Data path</td><td>31 packets · all in tolerance</td></tr>
+  </table>
+</div>
+
+<div id="legend" class="ui glass">
+  <div class="lg-title">Net colours</div>
+  <div class="row">
+    <span class="it"><span class="sw" style="background:#e5484d"></span>5 V (VBUS)</span>
+    <span class="it"><span class="sw" style="background:#f5a524"></span>3V3_SENS</span>
+    <span class="it"><span class="sw" style="background:#f8c84e"></span>3V3_JET</span>
+    <span class="it"><span class="sw" style="background:#4ea8ff"></span>SDA</span>
+    <span class="it"><span class="sw" style="background:#3ddc84"></span>SCL</span>
+    <span class="it"><span class="sw" style="background:#8b98a8"></span>GND</span>
+  </div>
+</div>
+
+<div id="hint" class="ui glass"><b>Drag</b> orbit · <b>Scroll</b> zoom · <b>Right-drag</b> pan · <b>Click</b> a part or wire to inspect</div>
+<div id="status" class="ui glass"><span class="dot"></span>37/37 Simulink checks passed · 3D wiring synced to results/summary.md</div>
+
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.js" } }
+</script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
