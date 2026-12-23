@@ -1,4 +1,4 @@
-# SkinShield IoT Sensor Wing - Model Specification
+# SkinShield IoT Sensor Wing - Model Specification (FINAL circuit)
 
 Date: 2026-12-23
 Tools: MATLAB R2026a Update 3 (26.1.0.3276743), Simulink, Simscape, Simscape Electrical.
@@ -6,194 +6,157 @@ Host: DESKTOP-CKOCKQL (college PC). Run scripts in `scripts/`, results in `resul
 
 ## 1. Scope
 
-Build the hardware body of the SkinShield IoT sensor wing as a Simulink/Simscape
-Electrical circuit and an end-to-end data-path simulation:
+Final reference circuit for the SkinShield sensor interface board (SIB) plus end-to-end
+simulation:
 
-1. 5 V input and distribution to the Jetson Orin Nano dev kit.
-2. 3.3 V sensor rail from the Jetson 40-pin header (pin 1) through breadboard
-   wiring to four sensor breakout boards, with I2C1 (pin 3 SDA1, pin 5 SCL1) and
-   pull-ups, all pins at their datasheet voltage limits and common ground.
-3. Optional sensor boards TMP117 and MAX30205 on the same bus.
-4. I2C1 bus electrical rise-time check for the 4.7 k / 200 pF budget.
-5. Data path: sensor behaviour -> 1 Hz packet (skinshield.iot.v1 numeric fields),
-   quality flags and measured-vs-truth checks.
+1. 5 V input protection (connector, PTC fuse, TVS).
+2. Dedicated 3.3 V sensor rail from a surface-mount LDO (U1 AMS1117-3.3) - sensors are
+   NOT powered from a Jetson 3.3 V pin.
+3. I2C1 from the Jetson 40-pin header goes through a level translator / bus buffer
+   (U2 TXS0108E) with separate pull-ups on both sides, series resistors and ESD
+   protection to the sensor bus.
+4. Sensor connectors J3-J6 and sensor boards: SHT85, MLX90614 3 V medical, TMP117,
+   MAX30205 (optional).
+5. Sensor VDD pins checked against their datasheet limits at the pins.
+6. I2C bus electrical rise time check (4.7 k / 200 pF).
+7. Data path: sensor behaviour -> 1 Hz skinshield.iot.v1 packet fields + quality flags.
 
 Non-goals: no changes to the 37-class image model or the Jetson app; no clinical
-validation claims; no PCB layout or EMI/ESD sign-off.
+validation claims; no PCB layout / EMI / ESD sign-off.
 
-## 2. Architecture
+## 2. Architecture (net names as drawn on the schematic)
 
 ```
- 5 V 4 A USB-C adapter (5.000 V)
-   |  USB-C cable + connector (0.05 ohm budget)
-   +--> VBUS 4.90 V (measured)
-   |      |- Jetson Orin Nano board load      5.0 V / 1.5 A  (3.333 ohm)
-   |      |- USB camera                       5.0 V / 0.5 A  (10 ohm)
-   |      |- USB peripheral (serial adapter)  5.0 V / 30 mA  (166.7 ohm)
-   |      +- Jetson Orin Nano 40-pin header (block Jetson_OrinNano_40pin)
-   |           |- pin 1  P1_3V3 : 3.3 V regulator + 0.05 ohm -> 0.05 ohm jumper -> 3V3 rail
-   |           |- pin 6  P6_GND : 0.05 ohm jumper -> GND rail (return)
-   |           |- pin 3  P3_SDA1 -> SDA1 line
-   |           +- pin 5  P5_SCL1 -> SCL1 line
-   |  (USB-A -> camera; USB -> SevenExcellence pH meter data; HDMI -> display)
-   |
- 3V3 rail (3.2994 V measured)
-   |- 4.7 k pull-up -> SDA1 line     (0.788 us rise with 200 pF)
-   |- 4.7 k pull-up -> SCL1 line
-   |- 0.10 ohm wire -> SHT85_Board   VDD   (load 1.5 mA max)   pins: VDD SDA SCL / VSS
-   |- 0.10 ohm wire -> MLX90614_Board VDD  (load 2.0 mA max)   pins: VDD SDA SCL / VSS
-   |- 0.10 ohm wire -> TMP117_Board  VDD   (load 3.5 uA avg)   pins: VDD SDA SCL / VSS
-   +- 0.10 ohm wire -> MAX30205_Board VDD  (load 0.6 mA budget) pins: VDD SDA SCL / VSS
-
- SDA1 / SCL1 lines: Jetson pin 3 / pin 5, 4.7 k pull-ups to 3V3 rail, and the
- SDA / SCL pins of all four sensor boards.
- Every board VSS pin -> GND rail (reference).
+ 5 V 4 A USB-C adapter (V1, 5.000 V)
+   -> J1 connector (0.02 ohm) -> V5_RAW -> F1 PTC fuse 1.5 A hold (0.05 ohm) -> VBUS_5V (4.861 V)
+        |-- D1 TVS SMBJ5.0A clamp to GND (off-state leakage model)
+        |-- R_CAM  USB camera load          0.5 A at 5 V   (10 ohm)      -> GND
+        |-- R_USB  USB peripheral load      30 mA at 5 V   (166.7 ohm)  -> GND
+        |-- J2 Jetson Orin Nano 40-pin header
+        |      P2_5V  -> internal board load 1.5 A (3.333 ohm) -> P6_GND
+        |      P1_3V3 -> V3V3_JET (logic reference only: feeds U2 VCCA through 1 Mohm)
+        |      P3_SDA1 -> SDA_JET          P5_SCL1 -> SCL_JET
+        |      P6_GND  -> GND
+        +-- U1 AMS1117-3.3 LDO (5 V in -> 3.3 V out, 800 mA) -> V3V3_SENS (3.3000 V)
+               |-- Rpu_SDA_B 4.7 k -> SDA_B      |-- Rpu_SCL_B 4.7 k -> SCL_B
+               |-- U2 VCCB                            (U2 A side VCCA = V3V3_JET)
+               |-- J3..J6 VDD_IN (through 0.05 ohm contacts)
+   U2 TXS0108E level translator / bus buffer:
+        A side: VCCA=V3V3_JET, SDA_A=SDA_JET, SCL_A=SCL_JET   (pull-ups 4.7 k on A side to V3V3_JET)
+        B side: SDA_B, SCL_B (pull-ups 4.7 k to V3V3_SENS), VCCB=V3V3_SENS, GND
+        -> Rs_SDA 33 ohm -> SDA_SENS   -> Rs_SCL 33 ohm -> SCL_SENS
+        -> D2/D3 ESD diodes on SDA_SENS / SCL_SENS to GND
+   J3 SHT85 connector  -> SHT_VDD / SHT_SDA / SHT_SCL / SHT_GND -> SHT85 sensor board (0x44)
+   J4 MLX90614 connector -> MLX_* -> MLX90614 3 V medical board (0x5A)
+   J5 TMP117 connector -> TMP_* -> TMP117 board (0x48, optional)
+   J6 MAX30205 connector -> MAX_* -> MAX30205 board (0x48 optional, NOT with TMP117)
+   GND: single star net (GND_REF 0 V); each connector GND contact 0.05 ohm; sensor-side
+        grounds SHT_GND/MLX_GND/TMP_GND/MAX_GND connect only through those contacts.
 ```
 
-Port map (full list in `data/port_map.csv`): Jetson 40-pin header pin 1 = 3V3
-supply, pin 2/4 = 5 V (not used by the 3.3 V sensors), pin 3 = I2C1 SDA1,
-pin 5 = I2C1 SCL1, pin 6 = GND. All sensor boards sit in parallel on the bus.
+## 3. Component values used in the model
 
-## 3. Device data (see data/sensor_specs.csv for the machine-readable table)
+| Block | Model | Value | Note |
+|---|---|---|---|
+| V1 | DC voltage source | 5.0 V | 5 V 4 A USB-C adapter |
+| J1 | resistor | 0.02 ohm | USB-C input contact |
+| F1 | resistor | 0.05 ohm | PTC 1.5 A hold cold resistance |
+| D1 | resistor | 1e7 ohm | TVS SMBJ5.0A off-state leakage only |
+| R_CAM | resistor | 10 ohm | camera 0.5 A at 5 V |
+| R_USB | resistor | 166.667 ohm | USB peripheral 30 mA at 5 V |
+| U1 | subsystem | see below | AMS1117-3.3 LDO |
+| U2 | subsystem | see below | TXS0108E level translator |
+| Rpu_* | resistor | 4700 ohm | 4 I2C pull-ups (A and B side, SDA and SCL) |
+| Rs_* | resistor | 33 ohm | series protection SDA/SCL |
+| D2, D3 | resistor | 1e7 ohm | ESD diodes (off-state leakage) |
+| J3..J6 | subsystem | 0.05 ohm/pin | 4-pin connectors VDD, SDA, SCL, GND |
+| sensors | subsystem | Rload = 3.3 V / Iload | SHT85 1.5 mA (2200 ohm), MLX90614 2.0 mA (1650 ohm), TMP117 3.5 uA (942857 ohm), MAX30205 0.6 mA (5500 ohm); 1 Gohm pin leaks on SDA/SCL |
 
-| Device | Interface / addr | VDD range | Supply current | Accuracy / resolution | Source |
-|---|---|---|---|---|---|
-| SHT85 | I2C 0x44 | 2.15-5.5 V | 600 uA typ, 1500 uA max measurement; avg 1.7 uA at 1 Hz | +-1.5 %RH, +-0.1 C typ; 0.01 / 0.01 resolution | Sensirion SHT85 datasheet (downloaded) |
-| MLX90614 (3 V medical D) | SMBus/I2C 0x5A | 2.6-3.6 V | 1.3 mA typ, 2 mA max; sleep max 5 uA | +-0.2 C medical body range; 0.02 C resolution | Melexis MLX90614 datasheet (downloaded) |
-| TMP117 | I2C 0x48 | 1.7-5.5 V | 3.5 uA average at 1 Hz conversion | +-0.1 C max (-20..50 C); 0.0078 C LSB | TI TMP117 datasheet (downloaded) |
-| MAX30205 (optional) | I2C default 0x48 | 2.7-3.3 V | 0.6 mA budget allocation | not used numerically | design budget |
-| Exergen 740 | manual entry | battery | n/a | body temperature | Exergen datasheet (downloaded) |
-| InLab Surface Pro-ISM + SevenExcellence | USB / RS232 / Ethernet | mains | n/a | pH lesion + reference | Mettler datasheets (downloaded) |
-| Nonin WristOx2 3150 | BLE / USB | internal battery | n/a | HR + SpO2 | Nonin whitepaper (downloaded) |
-| Corneometer CM 825 (optional) | manual / PC export | mains | n/a | hydration a.u. | optional channel |
+U1 subsystem pins: IN, OUT (left), GND (right). Inside: DC source 3.3 V through 0.05 ohm
+to OUT (regulator output impedance), Rq 1000 ohm IN->GND (5 mA quiescent), Rpass 390 ohm
+IN->OUT (draws the ~4 mA load current from VBUS). Decoupling (not in DC model):
+C1 10 uF + C2 100 nF on IN, C3 22 uF on OUT.
 
-Note: TMP117 and MAX30205 share the 0x48 default address; fit only one, or use
-the TMP117 address strap to move it to 0x49.
+U2 subsystem pins: VCCA, SDA_A, SCL_A (left); SDA_B, SCL_B, VCCB, GND (right). Inside:
+5 ohm pass resistors SDA_A-SDA_B and SCL_A-SCL_B; 1 Mohm VCCA-GND and VCCB-GND.
+OE tied high on the real board; 100 nF on VCCA/VCCB.
 
-## 4. Circuit model (SkinShield_Hardware_Circuit.slx)
+J2 subsystem pins: P2_5V, P1_3V3, P3_SDA1, P5_SCL1 (left), P6_GND (right). Inside:
+3.3 V source through 0.05 ohm to P1_3V3; 3.333 ohm P2_5V->P6_GND (1.5 A load); 1 Gohm
+leaks on P3_SDA1/P5_SCL1.
 
-Blocks: Simscape Electrical DC Voltage Source (V5 = 5.0 V), Resistors (cable,
-board loads, jumpers, pull-ups, sensor loads), Electrical Reference, Solver
-Configuration, Voltage Sensor + PS-Simulink Converter + To Workspace probes,
-and subsystem board blocks built from `nesl_utility/Connection Port` + Resistor:
-`Jetson_OrinNano_40pin` (left: Pin1_3V3, Pin3_SDA1, Pin5_SCL1; right:
-Pin6_GND; internal 3.3 V source through Rint 0.05 ohm, 1 Gohm pin leak paths),
-`SHT85_Board` (P2_VDD, P4_SDA, P1_SCL left; P3_VSS right),
-`MLX90614_Board` (P3_VDD, P2_SDA, P1_SCL left; P4_VSS right),
-`TMP117_Board` (P5_VDD, P6_SDA, P1_SCL left; P2_GND right),
-`MAX30205_Board` (VDD, SDA, SCL left; GND right)
-(each: Rload = 3.3 V / Iload from VDD to VSS; 1 Gohm leak from SDA and SCL to VSS).
-Pin names follow the downloaded datasheets: SHT85 1 SCL / 2 VDD / 3 VSS / 4 SDA;
-MLX90614 TO-39 1 SCL-Vz / 2 SDA-PWM / 3 VDD / 4 VSS; TMP117 WSON-6 1 SCL / 2 GND /
-5 V+ / 6 SDA. Subsystem `ShowPortLabels = FromPortBlockName` makes the pin names
-visible on the schematic; net labels V3V3_RAIL, I2C1_SDA1, I2C1_SCL1, GND, VBUS_5V
-and annotation notes with the pin limits are placed on the sheet.
+## 4. Nominal results (measured by run_all)
 
-Parameters:
-- R_cable 0.05 ohm; R_jetson 3.333 ohm (1.5 A); R_cam 10 ohm (0.5 A);
-  R_usb 166.67 ohm (30 mA); I_5V = (5 - V_BUS) / 0.05.
-- Rint 0.05 ohm; R_w3v3 header jumper 0.05 ohm; R_wgnd 0.05 ohm; R_wire 0.10 ohm
-  per sensor branch; Rpu 4.7 k on SDA and SCL; Rleak 1 Gohm per pin (simulator
-  DC path, no physical effect).
-- Loads: Rload.sht = 2200 ohm (1.5 mA), Rload.mlx = 1650 ohm (2.0 mA),
-  Rload.tmp = 942857 ohm (3.5 uA), Rload.max = 5500 ohm (0.6 mA).
+- VBUS = 4.861 V at I_5V = 1.983 A (budget 4 A) - within USB 5 V +-5 %.
+- V3V3_SENS = 3.3000 V (3.3 V +-2 %).
+- Sensor VDD pins: SHT85 3.2999 V, MLX90614 3.2999 V, TMP117 3.3000 V, MAX30205 3.3000 V.
+  Limits: SHT85 2.15-5.5 V; MLX90614 3 V 2.6-3.6 V; TMP117 1.7-5.5 V; MAX30205 2.7-3.3 V.
+- I2C idle high: SDA_JET 3.2992 V, SCL_JET 3.2992 V, SDA_SENS 3.2992 V, SCL_SENS 3.2992 V
+  (>= 0.7 x VDD). The 0.8 mV offset from 3.3 V is the 10 Mohm ESD diode leakage through
+  the effective ~2.35 k pull-up.
+- Sensor rail load: 4.103 mA; worst case (both pull-ups low): 5.508 mA (budget 100 mA on
+  the 3V3 header, LDO rated 800 mA).
+- U1 dissipation (4.861 - 3.3) V * 4.103 mA = 6.41 mW (limit 800 mW).
+- V3V3_JET = 3.3000 V (Jetson pin 1 loaded only by U2 VCCA 1 Mohm).
+- Grounds: single GND net; connector GND contact 0.05 ohm in the path of each sensor
+  return (SHT_GND etc. are separate nets joined to GND only through that contact).
 
-Nominal analytic predictions (and simulated values):
-- I_5V = 5/(R_cable + parallel loads): 1.990 A -> V_BUS = 5 - 1.990*0.05 = 4.9005 V (sim 4.9005 V).
-- 3V3 load current = 1.5 + 2.0 + 0.0035 + 0.6 mA = 4.1035 mA (plus nA leaks).
-- Drop 3.3 V -> rail = I*(Rint + R_w3v3 + R_wgnd) = 4.1035 mA * 0.15 ohm = 0.6155 mV
-  -> 3.29938 V (sim 3.29939 V).
-- Board VDD drop = I_board * 0.10 ohm: SHT85 0.150 mV, MLX 0.200 mV, TMP 0.35 uV,
-  MAX 0.060 mV.
-- Idle I2C lines = 3V3 rail - pull-up current through pin leaks (~nA) -> 3.2993 V.
+## 5. I2C bus rise time (SkinShield_I2C_Bus.slx)
 
-Voltage limit checks (datasheet):
-- SHT85: 3.299 V in 2.15..5.5 V
-- MLX90614 (3 V): 3.299 V in 2.6..3.6 V
-- TMP117: 3.299 V in 1.7..5.5 V
-- MAX30205: 3.299 V in 2.7..3.3 V
-- I2C idle high: >= 0.7 * VDD (2.31 V); 3.299 V.
+3.3 V -> 4.7 k pull-up -> 200 pF bus capacitance -> GND, 5 us transient.
+t_r(30-70 %) = 0.8473 R C = 0.796 us; measured 0.788 us (limit 1.0 us, 100 kHz
+Standard-mode). Increased bus capacitance needs smaller pull-ups or lower clock.
 
-## 5. Worst-case power model (SkinShield_PowerPorts.slx)
+## 6. Data path (SkinShield_DataPath.slx)
 
-Same 3V3 rail logic but with worst-case static assumptions: pull-ups counted as
-2 x 3.3 V / 4.7 k = 1.404 mA (both lines held low), 10 mohm shunt before the
-branch wires. Total = 5.507 mA; port voltage min = 3.299745 V; worst drop
-0.255 mV; all ports within 3.3 V +-2 %. Used as the conservative power budget.
+Sample time 0.25 s, fixed-step discrete solver, 30 s run. `truth` From Workspace reads
+`truth_ts` (30 s, 100 Hz grid, 12 columns): roomT, roomRH, lesionT, periT, contraT,
+bodyT, pH_L, pH_R, HR, SpO2, hydL, hydR.
 
-## 6. I2C rise-time model (SkinShield_I2C_Bus.slx)
+Scenario: baseline for t <= 10 s; cosine transition 10-15 s; cellulitis 15-30 s.
+baseline  [26 55 33.2 32.8 32.7 36.8 5.4 5.1 76 98 48 52]
+cellulitis[26 60 36.6 33.4 32.8 38.2 6.9 5.3 108 96 62 50]
 
-3.3 V source -> 4.7 k pull-up -> bus node (capacitor 200 pF to GND) -> voltage
-probe. Simulation 5 us, MaxStep 10 ns.
-Rise time 30 % -> 70 % of VDD: t_r = 0.8473 * R * C = 0.8473 * 4700 * 200 pF
-= 0.796 us (limit 1.0 us for Standard-mode 100 kHz I2C). Measured 0.788 us
-(1.1 % from formula). Bus capacitance budget 200 pF (board pins + 20 cm wiring).
-If a faster bus (400 kHz, limit 300 ns) is needed later, use 1.5 k pull-ups or
-lower bus capacitance.
+Sensor blocks (MATLAB Function, state persistent):
+- SHT85: tau 1.0 s (T) / 1.5 s (RH), noise +-0.10 C / +-0.75 %RH, resolution 0.01.
+- MLX90614: 3 spots, tau 0.20 s, noise +-0.20 C, resolution 0.02 C.
+- PhMeter: lesion + reference, tau 0.70 s, noise +-0.02 pH, resolution 0.01.
+- PulseOx: integer HR noise +-2 bpm, SpO2 +-1 %.
+- Exergen: manual capture t=1.0 s and 18.0 s, noise +-0.1 C, 0.1 C steps, valid flag.
+- Hydration (optional): capture t=1.5 s and 18.0 s, noise +-2 a.u., valid flag.
+- Assembly: 16 skinshield.iot.v1 fields + 6 status values:
+  packet = [roomT, roomRH, bodyT, lesionT, perilesionalT, contralateralT, dPeri, dContra,
+            pH_lesion, pH_reference, dPH, HR, SpO2, hyd_lesion, hyd_reference, dHyd]
+  status = [allOk, channelsOk, bodyOk, hydrationOk, rangeOk, tNow]
+  ranges: roomT 5..50, RH 0..100, skin T 20..45, pH 0..14, HR 30..220, SpO2 50..100,
+  hydration 0..100, body 30..45.
+- Checks: 31 packets at integer seconds 0..30; max errors in stable windows
+  (t = 4..9 and 21..29); flags; exact delta propagation.
 
-## 7. Data-path model (SkinShield_DataPath.slx)
+## 7. Protocol budget (computed in run_all)
 
-Sample time 0.25 s, fixed-step discrete solver, 30 s. Blocks (MATLAB Function
-blocks with Stateflow EMChart, plus Simulink From Workspace/Demux/Digital Clock/
-To Workspace):
+I2C 100 kHz, 10 us/bit. Per cycle: SHT85 10 bytes (90 bits) + MLX90614 3 x 6 bytes
+(162 bits) = 252 bits = 2.52 ms -> 0.252 % of a 1 s cycle (with optional TMP117/MAX30205
++ 10 bytes = 3.42 ms). SHT85 conversion 15 ms. UART pH 9600 8N1, 15-byte line = 15.6 ms
+at 2 Hz -> worst wait 500 + 15.6 ms. BLE interval 30 ms. Worst packet latency
+= 15 + 2.52 + max(500 + 15.6, 30) = 533 ms < 1 s.
 
-- `truth` From Workspace reads `truth_ts` (30 s, 100 Hz grid, 12 columns):
-  roomT, roomRH, lesionT, periT, contraT, bodyT, pH_L, pH_R, HR, SpO2, hydL, hydR.
-- Scenario: baseline for t <= 10 s; cosine transition 10-15 s; cellulitis
-  15-30 s. Presets from the SkinShield digital twin packet schema:
-  baseline [26, 55, 33.2, 32.8, 32.7, 36.8, 5.4, 5.1, 76, 98, 48, 52];
-  cellulitis [26, 60, 36.6, 33.4, 32.8, 38.2, 6.9, 5.3, 108, 96, 62, 50].
-- `SHT85`: first-order (tau_T 1.0 s, tau_RH 1.5 s) + uniform noise +-0.10 C /
-  +-0.75 %RH + resolution 0.01.
-- `MLX90614`: 3 spot channels, tau 0.20 s, noise +-0.20 C, resolution 0.02 C.
-- `PhMeter`: lesion + reference, tau 0.70 s, noise +-0.02 pH, resolution 0.01.
-- `PulseOx`: integer HR noise +-2 bpm, SpO2 noise +-1 %.
-- `Exergen`: manual capture at t = 1.0 s and t = 18.0 s, noise +-0.1 C, 0.1 C
-  resolution, valid flag after first capture.
-- `Hydration` (optional): capture at t = 1.5 s and 18.0 s, noise +-2 a.u.,
-  integer, valid flag after first capture.
-- `Assembly`: builds the 16 skinshield.iot.v1 numeric fields and a 6-value
-  status: [allOk; channelsOk; bodyOk; hydrationOk; rangeOk; tNow]:
-  packet order = [roomT, roomRH, bodyT, lesionT, perilesionalT, contralateralT,
-  dPeri, dContra, pH_lesion, pH_reference, dPH, HR, SpO2, hyd_lesion,
-  hyd_reference, dHyd].
-- Plausibility ranges: roomT 5..50 C, RH 0..100 %, skin T 20..45 C, pH 0..14,
-  HR 30..220, SpO2 50..100, hydration 0..100; body 30..45 C.
-- Checks: 31 packets (t = 0..30 at 1 Hz), max errors in stable windows
-  (t 4..9 and 21..29) vs truth, flags, exact delta propagation.
+## 8. Assumptions
 
-## 8. Protocol budget (computed in run_all, not from a transient)
+- J1/F1/connector contact resistances, load budgets, 200 pF bus capacitance are design
+  budgets; sensor currents and voltage limits come from the downloaded datasheets
+  (MAX30205 current 0.6 mA is a design allocation).
+- Decoupling capacitors, OE pull-up, I2C ESD diode part numbers are documented in notes
+  but not simulated (DC operating point unaffected).
+- The sensor boards are represented by their supply-equivalent load and pin leakage.
+- MLX90614 must be the 3 V medical version (D); never fit the 5 V A version.
+- TMP117 and MAX30205 default to I2C 0x48: fit only one, or re-strap TMP117 to 0x49.
 
-- I2C 100 kHz Standard-mode: bit 10 us; frame estimate per cycle: SHT85 10 bytes
-  (addr+cmd 3, read addr + 6 data) = 90 bits; MLX90614 3 x 6 bytes = 162 bits;
-  total 252 bits = 2.52 ms -> utilisation 0.252 % of a 1 s cycle. With optional
-  TMP117/MAX30205 (2 x 5 bytes) total 3.42 ms.
-- SHT85 conversion 15 ms (high repeatability).
-- UART pH (9600 8N1, 15-byte line): 15.6 ms per frame, meter at 2 Hz -> worst
-  wait 500 ms + 15.6 ms.
-- BLE WristOx2: connection interval 30 ms.
-- Worst-case packet latency = 15 + 2.52 + max(500 + 15.6, 30) = 533 ms < 1 s.
+## 9. References
 
-## 9. Assumptions
-
-- Wire/connector resistances are budgets: USB-C cable 0.05 ohm, jumpers
-  0.05-0.10 ohm, onboard regulator output + trace 0.05 ohm.
-- 5 V loads: Jetson board 1.5 A (includes the 3V3 header supply), camera 0.5 A,
-  USB peripheral 30 mA; adapter 5 V 4 A.
-- 3V3 header supply budget 100 mA (design budget; actual load 4.1 mA).
-- Bus capacitance 200 pF; pull-ups 4.7 k (both lines); I2C clock 100 kHz.
-- Sensor behaviour parameters (noise, tau, resolution) approximate typical
-  datasheet values; they test the data path and packet logic, not clinical
-  accuracy.
-
-## 10. References
-
-- Sensirion SHT85 datasheet (download: see IOT_SONSOR WING lit papers/sensor_docs)
-- Melexis MLX90614 datasheet
-- Texas Instruments TMP117 datasheet
-- Maxim MAX30205 product page (HTML capture; vendor PDF blocked)
-- Exergen TemporalScanner 740 datasheet
-- Mettler Toledo InLab Surface Pro-ISM datasheet
-- Nonin WristOx2 3150 white paper
+- Sensirion SHT85 datasheet; Melexis MLX90614 datasheet; TI TMP117 datasheet;
+  Maxim MAX30205 product page; Exergen TemporalScanner 740 datasheet; Mettler Toledo
+  InLab Surface Pro-ISM datasheet; Nonin WristOx2 3150 white paper (all in
+  IOT_SONSOR WING lit papers/sensor_docs).
 - SkinShield digital twin packet schema and presets: IOT_SENSOR_SIMULATION/index.html
-- MathWorks docs: Simscape Electrical, Stateflow EMChart; support package notes in README
+- MathWorks: Simscape Electrical, Connection Port/Label, Stateflow EMChart docs.

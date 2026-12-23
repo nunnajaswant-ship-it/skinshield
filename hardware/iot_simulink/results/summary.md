@@ -1,16 +1,16 @@
 # SkinShield IoT Simulink run summary
 
-Generated: 2026-12-23 10:35:20 | MATLAB 26.1.0.3276743 (R2026a) Update 3 | host DESKTOP-CKOCKQL
+Generated: 2026-12-23 12:00:37 | MATLAB 26.1.0.3276743 (R2026a) Update 3 | host DESKTOP-CKOCKQL
 
 Checks passed: **37 / 37**
 
 ## Hardware circuit (DC operating point)
 
-- 5 V source 5.000 V -> Jetson VBUS 4.901 V (1.990 A cable current)
-- 3.3 V breadboard rail 3.2994 V; 3V3 load 4.103 mA
-- Sensor VDD pins: SHT85 3.2992 V, MLX90614 3.2992 V, TMP117 3.2994 V, MAX30205 3.2993 V
-- I2C1 idle high: SDA 3.2993 V, SCL 3.2993 V
-- Worst-case rail current 5.507 mA (with both pull-ups low)
+- 5 V adapter 5.000 V -> VBUS 4.861 V (1.983 A adapter current)
+- V3V3_SENS (U1 LDO) 3.3000 V; sensor load 4.103 mA; worst case 5.508 mA; U1 dissipation 6.41 mW
+- Sensor VDD pins: SHT85 3.2999 V, MLX90614 3.2999 V, TMP117 3.3000 V, MAX30205 3.3000 V
+- I2C idle high: JET side SDA/SCL 3.2992 / 3.2992 V; SENS side SDA/SCL 3.2992 / 3.2992 V
+- Jetson 3.3 V reference pin V3V3_JET 3.3000 V
 
 ## I2C bus rise time
 
@@ -26,18 +26,18 @@ Checks passed: **37 / 37**
 
 | id | pass | value | limit | description |
 |---|---|---|---|---|
-| HW-1 | 1 | 4.901 | 4.75..5.25 V | 5 V bus at Jetson input within USB 5 V +-5% |
-| HW-2 | 1 | 3.299 | 3.234..3.366 V | 3V3 breadboard rail within 3.3 V +-2% |
-| HW-3a | 1 | 3.299 | 2.15..5.5 V | SHT85 VDD pin within datasheet limit 2.15..5.5 V |
-| HW-3b | 1 | 3.299 | 2.6..3.6 V | MLX90614 (3 V medical) VDD pin within 2.6..3.6 V |
-| HW-3c | 1 | 3.299 | 1.7..5.5 V | TMP117 VDD pin within 1.7..5.5 V |
-| HW-3d | 1 | 3.299 | 2.7..3.3 V | MAX30205 VDD pin within 2.7..3.3 V |
-| HW-4 | 1 | 3.299 | >= 2.31 V | I2C1 idle high level (SDA, SCL) >= 0.7 x VDD |
-| HW-5 | 1 | 1.99 | <= 4 A | 5 V input current below 4 A adapter rating |
-| HW-6 | 1 | 4.103 | <= 100 mA | 3V3 header load current below 100 mA design budget |
-| PP-1 | 1 | 5.507 | <= 100 mA | Worst-case 3V3 rail current (incl. both pull-ups low) < 100 mA |
-| PP-2 | 1 | 3.3 | >= 3.234 V | All sensor port voltages within 3.3 V +-2% in worst case |
-| PP-3 | 1 | 0.2551 | <= 33 mV | Worst-case port voltage drop below 33 mV |
+| HW-1 | 1 | 4.861 | 4.75..5.25 V | 5 V bus VBUS_5V at Jetson input within USB 5 V +-5% |
+| HW-2 | 1 | 3.3 | 3.234..3.366 V | 3.3 V sensor rail V3V3_SENS (U1 LDO output) within 3.3 V +-2% |
+| HW-3a | 1 | 3.3 | 2.15..5.5 V | SHT85 VDD pin within datasheet limit 2.15..5.5 V |
+| HW-3b | 1 | 3.3 | 2.6..3.6 V | MLX90614 (3 V medical) VDD pin within 2.6..3.6 V |
+| HW-3c | 1 | 3.3 | 1.7..5.5 V | TMP117 VDD pin within 1.7..5.5 V |
+| HW-3d | 1 | 3.3 | 2.7..3.3 V | MAX30205 VDD pin within 2.7..3.3 V |
+| HW-4 | 1 | 3.299 | >= 2.31 V | I2C idle high level (both sides) >= 0.7 x VDD |
+| HW-5 | 1 | 1.983 | <= 4 A | 5 V input current below 4 A adapter rating |
+| HW-6 | 1 | 4.103 | <= 100 mA | 3V3 sensor rail load current below 100 mA design budget |
+| HW-7 | 1 | 6.406 | <= 800 mW | U1 LDO dissipation below 800 mW package limit |
+| HW-8 | 1 | 5.508 | <= 100 mA | Worst-case sensor rail current (both pull-ups low) below 100 mA |
+| HW-9 | 1 | 3.3 | 3.234..3.366 V | Jetson 3.3 V reference pin (V3V3_JET) within 3.3 V +-2% |
 | I2C-1 | 1 | 0.7878 | <= 1.0 us | I2C 30-70% rise time within 100 kHz Standard-mode limit (1 us) |
 | I2C-2 | 1 | 3.284 | 3.234..3.366 V | I2C line settles to 3.3 V +-2% |
 | I2C-3 | 1 | 1.093 | <= 5 % | Simulated rise time matches 0.8473*R*C formula within 5% |

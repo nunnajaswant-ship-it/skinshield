@@ -1,35 +1,29 @@
 {
-  "generated": "2026-12-23 10:35:20",
+  "generated": "2026-12-23 12:00:37",
   "matlab_version": "26.1.0.3276743 (R2026a) Update 3",
   "computer": "DESKTOP-CKOCKQL",
   "models": [
     "SkinShield_Hardware_Circuit",
-    "SkinShield_PowerPorts",
     "SkinShield_I2C_Bus",
     "SkinShield_DataPath"
   ],
   "hardware_circuit": {
-    "v5": 5,
-    "vbus": 4.9005194550553206,
-    "v33_rail": 3.299384615202491,
-    "v_sda_idle": 3.2993070805219964,
-    "v_scl_idle": 3.2993070805219968,
-    "v_sht_vdd": 3.2992346499911274,
-    "v_mlx_vdd": 3.2991846646167557,
-    "v_tmp_vdd": 3.2993842652677965,
-    "v_max_vdd": 3.2993246274819912,
-    "I_5V_A": 1.9896108988935879,
-    "I_3V3_load_mA": 4.1025345229205552
-  },
-  "power_ports": {
-    "v_src": 3.3,
-    "v_pin1": 3.2999449253689073,
-    "v_sht": 3.2997949346900577,
-    "v_mlx": 3.299744940827039,
-    "v_tmp": 3.2999445753747856,
-    "v_max": 3.299884927461135,
-    "I_total_mA": 5.5074631092555393,
-    "worst_drop_mV": 0.25505917296086977
+    "v5_adapter": 5,
+    "vbus": 4.8612234823046041,
+    "v33_jetson": 3.2999998176351624,
+    "v33_sens": 3.29999481058313,
+    "v_sda_jet": 3.2991836698695254,
+    "v_scl_jet": 3.2991836698690928,
+    "v_sda_sens": 3.2991714953733426,
+    "v_scl_sens": 3.2991714953729008,
+    "v_sht_vdd": 3.2999198141100097,
+    "v_mlx_vdd": 3.2998948168006241,
+    "v_tmp_vdd": 3.2999946355834244,
+    "v_max_vdd": 3.2999648111757542,
+    "I_5V_A": 1.9825216813627984,
+    "I_3V3_load_mA": 4.1033934008170485,
+    "I_3V3_worstcase_mA": 5.507646511703487,
+    "P_ldo_mW": 6.406335428708263
   },
   "i2c_bus": {
     "rise_time_us": 0.78775966688990184,
@@ -218,16 +212,16 @@
   "checks": [
     {
       "id": "HW-1",
-      "description": "5 V bus at Jetson input within USB 5 V +-5%",
-      "value": 4.9005194550553206,
+      "description": "5 V bus VBUS_5V at Jetson input within USB 5 V +-5%",
+      "value": 4.8612234823046041,
       "limit": "4.75..5.25 V",
       "pass": true,
       "unit": "V"
     },
     {
       "id": "HW-2",
-      "description": "3V3 breadboard rail within 3.3 V +-2%",
-      "value": 3.299384615202491,
+      "description": "3.3 V sensor rail V3V3_SENS (U1 LDO output) within 3.3 V +-2%",
+      "value": 3.29999481058313,
       "limit": "3.234..3.366 V",
       "pass": true,
       "unit": "V"
@@ -235,7 +229,7 @@
     {
       "id": "HW-3a",
       "description": "SHT85 VDD pin within datasheet limit 2.15..5.5 V",
-      "value": 3.2992346499911274,
+      "value": 3.2999198141100097,
       "limit": "2.15..5.5 V",
       "pass": true,
       "unit": "V"
@@ -243,7 +237,7 @@
     {
       "id": "HW-3b",
       "description": "MLX90614 (3 V medical) VDD pin within 2.6..3.6 V",
-      "value": 3.2991846646167557,
+      "value": 3.2998948168006241,
       "limit": "2.6..3.6 V",
       "pass": true,
       "unit": "V"
@@ -251,7 +245,7 @@
     {
       "id": "HW-3c",
       "description": "TMP117 VDD pin within 1.7..5.5 V",
-      "value": 3.2993842652677965,
+      "value": 3.2999946355834244,
       "limit": "1.7..5.5 V",
       "pass": true,
       "unit": "V"
@@ -259,15 +253,15 @@
     {
       "id": "HW-3d",
       "description": "MAX30205 VDD pin within 2.7..3.3 V",
-      "value": 3.2993246274819912,
+      "value": 3.2999648111757542,
       "limit": "2.7..3.3 V",
       "pass": true,
       "unit": "V"
     },
     {
       "id": "HW-4",
-      "description": "I2C1 idle high level (SDA, SCL) >= 0.7 x VDD",
-      "value": 3.2993070805219964,
+      "description": "I2C idle high level (both sides) >= 0.7 x VDD",
+      "value": 3.2991714953729008,
       "limit": ">= 2.31 V",
       "pass": true,
       "unit": "V"
@@ -275,42 +269,42 @@
     {
       "id": "HW-5",
       "description": "5 V input current below 4 A adapter rating",
-      "value": 1.9896108988935879,
+      "value": 1.9825216813627984,
       "limit": "<= 4 A",
       "pass": true,
       "unit": "A"
     },
     {
       "id": "HW-6",
-      "description": "3V3 header load current below 100 mA design budget",
-      "value": 4.1025345229205552,
+      "description": "3V3 sensor rail load current below 100 mA design budget",
+      "value": 4.1033934008170485,
       "limit": "<= 100 mA",
       "pass": true,
       "unit": "mA"
     },
     {
-      "id": "PP-1",
-      "description": "Worst-case 3V3 rail current (incl. both pull-ups low) < 100 mA",
-      "value": 5.5074631092555393,
+      "id": "HW-7",
+      "description": "U1 LDO dissipation below 800 mW package limit",
+      "value": 6.406335428708263,
+      "limit": "<= 800 mW",
+      "pass": true,
+      "unit": "mW"
+    },
+    {
+      "id": "HW-8",
+      "description": "Worst-case sensor rail current (both pull-ups low) below 100 mA",
+      "value": 5.507646511703487,
       "limit": "<= 100 mA",
       "pass": true,
       "unit": "mA"
     },
     {
-      "id": "PP-2",
-      "description": "All sensor port voltages within 3.3 V +-2% in worst case",
-      "value": 3.299744940827039,
-      "limit": ">= 3.234 V",
+      "id": "HW-9",
+      "description": "Jetson 3.3 V reference pin (V3V3_JET) within 3.3 V +-2%",
+      "value": 3.2999998176351624,
+      "limit": "3.234..3.366 V",
       "pass": true,
       "unit": "V"
-    },
-    {
-      "id": "PP-3",
-      "description": "Worst-case port voltage drop below 33 mV",
-      "value": 0.25505917296086977,
-      "limit": "<= 33 mV",
-      "pass": true,
-      "unit": "mV"
     },
     {
       "id": "I2C-1",

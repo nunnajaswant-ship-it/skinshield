@@ -10,61 +10,50 @@ if ~exist(resdir, 'dir'), mkdir(resdir); end
 checks = struct('id', {}, 'description', {}, 'value', {}, 'limit', {}, 'pass', {}, 'unit', {});
 
 % Always rebuild the models from their scripts (reproducible).
-build_power_ports_model;
 build_i2c_bus_model;
 build_hardware_circuit_model;
 build_datapath_model;
 
-%% ===================== 1) Hardware circuit =====================
+%% ===================== 1) Hardware circuit (SIB) =====================
 so = sim('SkinShield_Hardware_Circuit', 'ReturnWorkspaceOutputs', 'on');
-v5   = lastv(so, 'v_5v_src_log');
-vbus = lastv(so, 'v_vbus_log');
-v3   = lastv(so, 'v_3v3_log');
-vsda = lastv(so, 'v_sda_log');
-vscl = lastv(so, 'v_scl_log');
-vsht = lastv(so, 'v_sht_vdd_log');
-vmlx = lastv(so, 'v_mlx_vdd_log');
-vtmp = lastv(so, 'v_tmp_vdd_log');
-vmax = lastv(so, 'v_max_vdd_log');
-I5 = (v5 - vbus) / 0.05;
+v5    = lastv(so, 'v_5v_adapter_log');
+vbus  = lastv(so, 'v_vbus_log');
+vjet  = lastv(so, 'v_3v3_jetson_log');
+vsens = lastv(so, 'v_3v3_sens_log');
+vsdaj = lastv(so, 'v_sda_jet_log');
+vsclj = lastv(so, 'v_scl_jet_log');
+vsdas = lastv(so, 'v_sda_sens_log');
+vscls = lastv(so, 'v_scl_sens_log');
+vsht  = lastv(so, 'v_sht_vdd_log');
+vmlx  = lastv(so, 'v_mlx_vdd_log');
+vtmp  = lastv(so, 'v_tmp_vdd_log');
+vmax  = lastv(so, 'v_max_vdd_log');
 
+I5 = (v5 - vbus) / 0.07;      % J1 0.02 ohm + F1 0.05 ohm
 Rloads = [3.3/0.0015, 3.3/0.0020, 3.3/0.0000035, 3.3/0.0006];
-I3_load = vsht/Rloads(1) + vmlx/Rloads(2) + vtmp/Rloads(3) + vmax/Rloads(4);
+I3_load = vsht/Rloads(1) + vmlx/Rloads(2) + vtmp/Rloads(3) + vmax/Rloads(4);   % A
+I3_wc = I3_load + 2*(vsens/4700);      % worst case: both pull-ups held low
+P_ldo = (vbus - vsens) * I3_load;      % W dissipated in U1
 
-checks(end+1) = mkcheck('HW-1', '5 V bus at Jetson input within USB 5 V +-5%', vbus, '4.75..5.25 V', vbus >= 4.75 && vbus <= 5.25, 'V');
-checks(end+1) = mkcheck('HW-2', '3V3 breadboard rail within 3.3 V +-2%', v3, '3.234..3.366 V', v3 >= 3.234 && v3 <= 3.366, 'V');
+checks(end+1) = mkcheck('HW-1', '5 V bus VBUS_5V at Jetson input within USB 5 V +-5%', vbus, '4.75..5.25 V', vbus >= 4.75 && vbus <= 5.25, 'V');
+checks(end+1) = mkcheck('HW-2', '3.3 V sensor rail V3V3_SENS (U1 LDO output) within 3.3 V +-2%', vsens, '3.234..3.366 V', vsens >= 3.234 && vsens <= 3.366, 'V');
 checks(end+1) = mkcheck('HW-3a', 'SHT85 VDD pin within datasheet limit 2.15..5.5 V', vsht, '2.15..5.5 V', vsht >= 2.15 && vsht <= 5.5, 'V');
 checks(end+1) = mkcheck('HW-3b', 'MLX90614 (3 V medical) VDD pin within 2.6..3.6 V', vmlx, '2.6..3.6 V', vmlx >= 2.6 && vmlx <= 3.6, 'V');
 checks(end+1) = mkcheck('HW-3c', 'TMP117 VDD pin within 1.7..5.5 V', vtmp, '1.7..5.5 V', vtmp >= 1.7 && vtmp <= 5.5, 'V');
 checks(end+1) = mkcheck('HW-3d', 'MAX30205 VDD pin within 2.7..3.3 V', vmax, '2.7..3.3 V', vmax >= 2.7 && vmax <= 3.3, 'V');
-checks(end+1) = mkcheck('HW-4', 'I2C1 idle high level (SDA, SCL) >= 0.7 x VDD', min(vsda, vscl), '>= 2.31 V', min(vsda, vscl) >= 2.31, 'V');
+checks(end+1) = mkcheck('HW-4', 'I2C idle high level (both sides) >= 0.7 x VDD', min([vsdaj vsclj vsdas vscls]), '>= 2.31 V', min([vsdaj vsclj vsdas vscls]) >= 2.31, 'V');
 checks(end+1) = mkcheck('HW-5', '5 V input current below 4 A adapter rating', I5, '<= 4 A', I5 <= 4, 'A');
-checks(end+1) = mkcheck('HW-6', '3V3 header load current below 100 mA design budget', I3_load*1000, '<= 100 mA', I3_load*1000 <= 100, 'mA');
+checks(end+1) = mkcheck('HW-6', '3V3 sensor rail load current below 100 mA design budget', I3_load*1000, '<= 100 mA', I3_load*1000 <= 100, 'mA');
+checks(end+1) = mkcheck('HW-7', 'U1 LDO dissipation below 800 mW package limit', P_ldo*1000, '<= 800 mW', P_ldo*1000 <= 800, 'mW');
+checks(end+1) = mkcheck('HW-8', 'Worst-case sensor rail current (both pull-ups low) below 100 mA', I3_wc*1000, '<= 100 mA', I3_wc*1000 <= 100, 'mA');
+checks(end+1) = mkcheck('HW-9', 'Jetson 3.3 V reference pin (V3V3_JET) within 3.3 V +-2%', vjet, '3.234..3.366 V', vjet >= 3.234 && vjet <= 3.366, 'V');
 
-hw = struct('v5', v5, 'vbus', vbus, 'v33_rail', v3, 'v_sda_idle', vsda, 'v_scl_idle', vscl, ...
+hw = struct('v5_adapter', v5, 'vbus', vbus, 'v33_jetson', vjet, 'v33_sens', vsens, ...
+    'v_sda_jet', vsdaj, 'v_scl_jet', vsclj, 'v_sda_sens', vsdas, 'v_scl_sens', vscls, ...
     'v_sht_vdd', vsht, 'v_mlx_vdd', vmlx, 'v_tmp_vdd', vtmp, 'v_max_vdd', vmax, ...
-    'I_5V_A', I5, 'I_3V3_load_mA', I3_load*1000);
+    'I_5V_A', I5, 'I_3V3_load_mA', I3_load*1000, 'I_3V3_worstcase_mA', I3_wc*1000, 'P_ldo_mW', P_ldo*1000);
 
-%% ===================== 2) Power ports (worst case) =====================
-so2 = sim('SkinShield_PowerPorts', 'ReturnWorkspaceOutputs', 'on');
-pp_src  = lastv(so2, 'v_src_log');
-pp_pin1 = lastv(so2, 'v_pin1_log');
-pp_sht  = lastv(so2, 'v_sht_log');
-pp_mlx  = lastv(so2, 'v_mlx_log');
-pp_tmp  = lastv(so2, 'v_tmp_log');
-pp_max  = lastv(so2, 'v_max_log');
-Ipp = (pp_src - pp_pin1) / 0.01;
-vmin_pp = min([pp_sht, pp_mlx, pp_tmp, pp_max]);
-drop_pp = 3.3 - vmin_pp;
-
-checks(end+1) = mkcheck('PP-1', 'Worst-case 3V3 rail current (incl. both pull-ups low) < 100 mA', Ipp*1000, '<= 100 mA', Ipp*1000 <= 100, 'mA');
-checks(end+1) = mkcheck('PP-2', 'All sensor port voltages within 3.3 V +-2% in worst case', vmin_pp, '>= 3.234 V', vmin_pp >= 3.234, 'V');
-checks(end+1) = mkcheck('PP-3', 'Worst-case port voltage drop below 33 mV', drop_pp*1000, '<= 33 mV', drop_pp*1000 <= 33, 'mV');
-
-pp = struct('v_src', pp_src, 'v_pin1', pp_pin1, 'v_sht', pp_sht, 'v_mlx', pp_mlx, 'v_tmp', pp_tmp, ...
-    'v_max', pp_max, 'I_total_mA', Ipp*1000, 'worst_drop_mV', drop_pp*1000);
-
-%% ===================== 3) I2C bus rise time =====================
+%% ===================== 2) I2C bus rise time =====================
 so3 = sim('SkinShield_I2C_Bus', 'ReturnWorkspaceOutputs', 'on');
 ts = so3.get('v_i2c_log');
 ti = ts.Time;
@@ -81,7 +70,7 @@ checks(end+1) = mkcheck('I2C-3', 'Simulated rise time matches 0.8473*R*C formula
 
 i2c = struct('rise_time_us', tr*1e6, 'rise_time_formula_us', tr_formula*1e6, 'v_final', vhi);
 
-%% ===================== 4) Data path =====================
+%% ===================== 3) Data path =====================
 base  = [26 55 33.2 32.8 32.7 36.8 5.4 5.1 76 98 48 52];
 cellv = [26 60 36.6 33.4 32.8 38.2 6.9 5.3 108 96 62 50];
 tgrid = (0:0.01:30)';
@@ -126,13 +115,11 @@ for j = 1:numel(fnames)
         maxerr(j), ['<= ' num2str(tol(j))], maxerr(j) <= tol(j), units{j});
 end
 
-% status flags
 idxLate = Tsel >= 2;
 okLate = all(ST(idxLate, 1) == 1);
 checks(end+1) = mkcheck('DP-S1', 'All packets valid (allOk=1) from t>=2 s (all channels captured)', double(okLate), '1', okLate, '');
 checks(end+1) = mkcheck('DP-S2', 'Validator reports invalid before manual channels are captured (t=0)', ST(1, 1), '0', ST(1, 1) == 0, '');
 
-% delta fields exactly propagated
 d1 = max(abs(P(:,7) - (P(:,4) - P(:,5))));
 d2 = max(abs(P(:,8) - (P(:,4) - P(:,6))));
 d3 = max(abs(P(:,11) - (P(:,9) - P(:,10))));
@@ -171,11 +158,13 @@ checks(end+1) = mkcheck('PB-2', 'Worst-case packet latency below 1 s cycle', pro
 try
     fig1 = figure('Visible', 'off');
     subplot(1,2,1);
-    bar([v5 vbus]); set(gca, 'XTickLabel', {'5V source','Jetson VBUS'}); ylim([4.5 5.2]); grid on;
-    title('5 V input');
+    bar([v5 vbus]); set(gca, 'XTickLabel', {'5V adapter','VBUS at Jetson'}); ylim([4.5 5.2]); grid on;
+    title('5 V input (V)');
     subplot(1,2,2);
-    bar([v3 vsht vmlx vtmp vmax]); set(gca, 'XTickLabel', {'3V3 rail','SHT85','MLX90614','TMP117','MAX30205'}); ylim([3.2 3.35]); grid on;
-    title('3.3 V rail and sensor VDD pins');
+    bar([vsens vsht vmlx vtmp vmax]);
+    set(gca, 'XTickLabel', {'V3V3_SENS','SHT85','MLX90614','TMP117','MAX30205'}, 'XTickLabelRotation', 20);
+    ylim([3.2 3.35]); grid on;
+    title('3.3 V sensor rail and sensor VDD pins (V)');
     print(fig1, fullfile(resdir, 'fig_hw_voltages.png'), '-dpng', '-r120'); close(fig1);
 
     fig2 = figure('Visible', 'off');
@@ -219,9 +208,8 @@ res = struct();
 res.generated = char(datetime('now', 'Format', 'yyyy-MM-dd HH:mm:ss'));
 res.matlab_version = version;
 res.computer = getenv('COMPUTERNAME');
-res.models = {'SkinShield_Hardware_Circuit','SkinShield_PowerPorts','SkinShield_I2C_Bus','SkinShield_DataPath'};
+res.models = {'SkinShield_Hardware_Circuit','SkinShield_I2C_Bus','SkinShield_DataPath'};
 res.hardware_circuit = hw;
-res.power_ports = pp;
 res.i2c_bus = i2c;
 res.datapath = dp;
 res.protocol_budget = prot;
@@ -235,17 +223,16 @@ finally
     fclose(fid);
 end
 
-% summary.md
 fid = fopen(fullfile(resdir, 'summary.md'), 'w');
 fprintf(fid, '# SkinShield IoT Simulink run summary\n\n');
 fprintf(fid, 'Generated: %s | MATLAB %s | host %s\n\n', res.generated, res.matlab_version, res.computer);
 fprintf(fid, 'Checks passed: **%d / %d**\n\n', npass, n);
 fprintf(fid, '## Hardware circuit (DC operating point)\n\n');
-fprintf(fid, '- 5 V source %.3f V -> Jetson VBUS %.3f V (%.3f A cable current)\n', v5, vbus, I5);
-fprintf(fid, '- 3.3 V breadboard rail %.4f V; 3V3 load %.3f mA\n', v3, I3_load*1000);
+fprintf(fid, '- 5 V adapter %.3f V -> VBUS %.3f V (%.3f A adapter current)\n', v5, vbus, I5);
+fprintf(fid, '- V3V3_SENS (U1 LDO) %.4f V; sensor load %.3f mA; worst case %.3f mA; U1 dissipation %.2f mW\n', vsens, I3_load*1000, I3_wc*1000, P_ldo*1000);
 fprintf(fid, '- Sensor VDD pins: SHT85 %.4f V, MLX90614 %.4f V, TMP117 %.4f V, MAX30205 %.4f V\n', vsht, vmlx, vtmp, vmax);
-fprintf(fid, '- I2C1 idle high: SDA %.4f V, SCL %.4f V\n', vsda, vscl);
-fprintf(fid, '- Worst-case rail current %.3f mA (with both pull-ups low)\n\n', Ipp*1000);
+fprintf(fid, '- I2C idle high: JET side SDA/SCL %.4f / %.4f V; SENS side SDA/SCL %.4f / %.4f V\n', vsdaj, vsclj, vsdas, vscls);
+fprintf(fid, '- Jetson 3.3 V reference pin V3V3_JET %.4f V\n\n', vjet);
 fprintf(fid, '## I2C bus rise time\n\n- t30-70 = %.3f us (formula %.3f us, limit 1.0 us)\n\n', tr*1e6, tr_formula*1e6);
 fprintf(fid, '## Data path (baseline -> cellulitis at t=10..15 s)\n\n');
 fprintf(fid, '- Packets at t=5 s: %s\n', mat2str(round(P(i05,:), 3)));
@@ -299,8 +286,6 @@ if y2 == y1, tc = t2; return; end
 tc = t1 + (level - y1) * (t2 - t1) / (y2 - y1);
 end
 
-
 function p = truth_to_packet(tv)
 p = [tv(1) tv(2) tv(6) tv(3) tv(4) tv(5) (tv(3)-tv(4)) (tv(3)-tv(5)) tv(7) tv(8) (tv(7)-tv(8)) tv(9) tv(10) tv(11) tv(12) (tv(11)-tv(12))];
 end
-

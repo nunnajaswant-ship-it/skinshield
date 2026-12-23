@@ -1,146 +1,136 @@
-# SkinShield IoT Sensor Wing - MATLAB/Simulink hardware circuit + end-to-end model
+# SkinShield IoT Sensor Wing - FINAL MATLAB/Simulink hardware circuit + data-path model
 
 Date: 2026-12-23
 Built and simulated on the college PC (DESKTOP-CKOCKQL) with MATLAB R2026a Update 3
 (26.1.0.3276743), Simulink, Simscape and Simscape Electrical.
-Rerun everything: `cd scripts` then `matlab -batch run_all` (Windows, MATLAB on PATH).
+Rerun: `cd scripts` then `matlab -batch run_all` (expected last line: `RUN_ALL_OK 37/37 checks passed`).
 
 ## What this is
 
-The hardware "body" of the SkinShield IoT sensor wing as a real, runnable
-Simulink/Simscape Electrical circuit plus an end-to-end data-path simulation:
+The **final reference circuit** for the SkinShield sensor interface board (SIB) and the
+end-to-end data-path simulation, as runnable Simulink/Simscape models. The hardware
+schematic is drawn as a net-label schematic (`SkinShield_Hardware_Circuit.slx`): every
+block has a note under it saying what it is (power source, connector, fuse, TVS diode,
+load, regulator, header, IC, resistor, ESD diode, sensor, probe), and its pins carry
+the real signal names from the datasheets. Exported view: `results/model_hardware_circuit.png`.
 
-- every board of the finalised kit (SHT85, MLX90614 medical 3 V, TMP117, MAX30205)
-  is a Simscape board block with its real pins (VDD, VSS, SDA, SCL) connected
-  port-to-port to the Jetson Orin Nano 40-pin header (pin 1 = 3V3, pin 3 = SDA1,
-  pin 5 = SCL1, pin 6 = GND) through a breadboard rail, I2C pull-ups and jumper
-  wire resistances, inside the datasheet voltage limits of every device;
-- the 5 V input side models the USB-C adapter, cable, Jetson board load, USB camera
-  and a USB peripheral on VBUS, and checks the 5 V bus stays within 5 V +-5%;
-- an RC circuit measures the I2C 30-70 % rise time against the 100 kHz limit;
-- a Simulink data-path model runs the sensors -> 1 Hz skinshield.iot.v1 packet
-  fields with measured-vs-truth checks and quality flags.
+## Why the design is safe (not sensors plugged into Jetson pins)
 
-No placeholders: every number below comes from `run_all` (37/37 checks pass).
+- Sensors are **not** powered from the Jetson 3.3 V header pin. A dedicated 3.3 V LDO
+  `U1 AMS1117-3.3` (fed from VBUS_5V, fuse + TVS protected) makes `V3V3_SENS` and only
+  that rail feeds the sensor VDD pins. Each sensor VDD limit is checked by simulation:
+  SHT85 2.15-5.5 V, MLX90614 3 V medical 2.6-3.6 V, TMP117 1.7-5.5 V, MAX30205 2.7-3.3 V.
+- The Jetson I2C1 pins (pin 3 SDA1, pin 5 SCL1) do not see the sensor bus directly:
+  they go through `U2 TXS0108E` level translator / bus buffer (A side = Jetson I2C1 with
+  VCCA from Jetson pin 1 3.3 V logic reference only; B side = sensor bus on V3V3_SENS).
+  Pull-ups: 4.7 k on both sides (A side to V3V3_JET, B side to V3V3_SENS), then 33 ohm
+  series resistors and ESD diodes before the sensor connectors J3-J6.
+- All grounds are the single `GND` net (star at the SIB); the 0.05 ohm GND contact of
+  each connector is modelled and the sensor-side ground nets (SHT_GND, MLX_GND, TMP_GND,
+  MAX_GND) are connected only through those contacts - no ground loops.
+- 5 V input is protected: J1 USB-C connector -> F1 PTC fuse (1.5 A hold) -> D1 TVS
+  SMBJ5.0A clamp -> VBUS_5V -> 5 V loads (Jetson Orin Nano via J2 40-pin, camera, USB
+  peripheral) and U1.
+- Optional MAX30205 shares I2C address 0x48 with TMP117: fit only one (noted on the sheet).
 
-## Final kit and ports
+## Final circuit blocks (SkinShield_Hardware_Circuit.slx)
 
-| Device | Interface | Wired to | Power | Notes |
-|---|---|---|---|---|
-| SHT85 | I2C 0x44 | Jetson 40-pin: pin 1 3V3, pin 3 SDA1, pin 5 SCL1, pin 6 GND | 3.3 V rail | room T + RH; VDD 2.15-5.5 V; chip pins: 1 SCL, 2 VDD, 3 VSS, 4 SDA |
-| MLX90614 (3 V medical D) | I2C/SMBus 0x5A | same I2C1 bus and 3.3 V | 3.3 V rail | lesion / perilesional / contralateral IR temp; VDD 2.6-3.6 V; TO-39 pins: 1 SCL/Vz, 2 SDA/PWM, 3 VDD, 4 VSS |
-| TMP117 (optional) | I2C 0x48 | same bus | 3.3 V rail | VDD 1.7-5.5 V; WSON-6 pins: 1 SCL, 2 GND, 5 V+, 6 SDA; do not fit together with MAX30205 at 0x48 |
-| MAX30205 (optional) | I2C 0x48 default | same bus | 3.3 V rail | VDD 2.7-3.3 V; optional contact temperature; breakout header names VDD, GND, SDA, SCL |
-| Exergen TemporalScanner 740 | manual entry | no wire | internal battery | body temperature typed / captured in the UI |
-| InLab Surface Pro-ISM + SevenExcellence | USB-B / RS232 / Ethernet | Jetson USB (data only) | mains | pH lesion + reference; electrode on ISM meter |
-| Nonin WristOx2 3150 | BLE (or USB) | wireless to Jetson | internal battery | HR + SpO2 |
-| Corneometer CM 825 (optional) | manual / PC export | no wire | mains | hydration a.u., optional channel |
-| Camera | USB (or MIPI CSI) | Jetson USB | 5 V VBUS | 0.5 A load budget |
-| Display | HDMI / DP | Jetson HDMI | own supply | UI output |
+| Block | Type | Role |
+|---|---|---|
+| V1_5V_4A_adapter | power source | 5 V 4 A USB-C adapter |
+| J1_USBC_input_connector | connector | USB-C 5 V input, 0.02 ohm contact |
+| F1_PTC_fuse | fuse | PTC resettable 1.5 A hold (0.05 ohm) |
+| D1_TVS_SMBJ5V0A | TVS diode | SMBJ5.0A clamp on VBUS (leakage model) |
+| R_CAM_usb_camera, R_USB_peripheral | loads | 0.5 A camera, 30 mA USB peripheral at 5 V |
+| U1_AMS1117_3V3_LDO | regulator | 5 V in -> 3.3 V out, 800 mA -> V3V3_SENS |
+| J2_Jetson_OrinNano_40pin | header | Jetson 40-pin: P2_5V, P1_3V3, P3_SDA1, P5_SCL1, P6_GND |
+| U2_TXS0108E_level_translator | IC | I2C1 level translator / bus buffer |
+| Rpu_SDA_A, Rpu_SCL_A | resistors | 4.7 k pull-ups on Jetson side -> V3V3_JET |
+| Rpu_SDA_B, Rpu_SCL_B | resistors | 4.7 k pull-ups on sensor side -> V3V3_SENS |
+| Rs_SDA_33ohm, Rs_SCL_33ohm | resistors | 33 ohm series protection to sensor bus |
+| D2_ESD_SDA, D3_ESD_SCL | ESD diodes | PESD clamps on the sensor bus |
+| J3..J6 connectors | connectors | 4-pin VDD/SDA/SCL/GND, 0.05 ohm contacts |
+| SHT85_sensor_board | sensor | SHT85 T/RH, I2C 0x44, VDD 2.15-5.5 V |
+| MLX90614_3V_medical_sensor_board | sensor | IR thermometer, 0x5A, VDD 2.6-3.6 V |
+| TMP117_sensor_board | sensor | contact temp, 0x48, VDD 1.7-5.5 V (optional) |
+| MAX30205_sensor_board_optional | sensor | contact temp, 0x48, VDD 2.7-3.3 V (optional, not with TMP117) |
+| GND_REF, Solver_Config | reference | Simscape ground reference (0 V) + solver configuration |
+| PROBE_* + PS2S_* + LOG_* | probes | 12 voltage probes -> To Workspace logs (section F) |
 
-See `data/port_map.csv` for the full point-to-point connection list and
-`docs/MODEL_SPEC.md` for the design equations and assumptions.
+Nets are named and joined by Simscape connection labels: `V5_ADAPTER`, `V5_RAW`,
+`VBUS_5V`, `V3V3_JET`, `V3V3_SENS`, `SDA_JET`, `SCL_JET`, `SDA_B`, `SCL_B`, `SDA_SENS`,
+`SCL_SENS`, `SHT_VDD/SDA/SCL/GND`, `MLX_*`, `TMP_*`, `MAX_*`, `GND`.
+Full net/pin list: `data/port_map.csv`.
 
 ## Models
 
 | Model | Type | What it proves |
 |---|---|---|
-| `SkinShield_Hardware_Circuit.slx` | Simscape Electrical DC circuit | 5 V input -> VBUS (4.901 V at 1.99 A), 3.3 V header rail (3.2994 V), sensor VDD pins at 3.2992-3.2994 V, I2C1 idle high 3.2993 V, 4.103 mA 3V3 load, every board inside its VDD limit. Schematic-grade: board ports carry the real pin names/numbers (SHT85 `P1_SCL P2_VDD P3_VSS P4_SDA`, MLX90614 `P1_SCL P2_SDA P3_VDD P4_VSS`, TMP117 `P1_SCL P2_GND P5_VDD P6_SDA`, Jetson `Pin1_3V3 Pin3_SDA1 Pin5_SCL1 Pin6_GND`), net labels `V3V3_RAIL I2C1_SDA1 I2C1_SCL1 GND VBUS_5V`, pin-limit notes on the sheet (diagram: `results/model_hardware_circuit.png`) |
-| `SkinShield_PowerPorts.slx` | Simscape Electrical DC circuit | worst case: 3.3 V rail with both pull-ups low draws 5.507 mA, max port drop 0.255 mV (< 33 mV) |
-| `SkinShield_I2C_Bus.slx` | Simscape RC transient | 4.7 k pull-up + 200 pF bus: 30-70 % rise 0.788 us (< 1 us Standard-mode 100 kHz limit; 0.8473*R*C = 0.796 us) |
-| `SkinShield_DataPath.slx` | Simulink discrete (Ts = 0.25 s, 30 s) | baseline -> cellulitis step scenario: sensors, 16 packet fields, 31 packets at 1 Hz, max errors within limits, flags valid after manual channels are captured |
+| `SkinShield_Hardware_Circuit.slx` | Simscape DC circuit | VBUS 4.861 V at 1.983 A (< 4 A); V3V3_SENS 3.3000 V; sensor VDD pins 3.2999-3.3000 V (each inside datasheet limit); I2C idle high 3.299 V both sides; sensor load 4.103 mA; worst case 5.508 mA; U1 dissipation 6.41 mW |
+| `SkinShield_I2C_Bus.slx` | Simscape RC transient | 4.7 k + 200 pF pull-up rise: 0.788 us (< 1 us, 100 kHz Standard-mode) |
+| `SkinShield_DataPath.slx` | Simulink discrete (Ts 0.25 s, 30 s) | baseline -> cellulitis scenario: 31 1 Hz packets of 16 skinshield.iot.v1 fields, measured vs truth within tolerance, quality flags |
 
-Each model has a build script in `scripts/` and `scripts/run_all.m` rebuilds all
-four from scratch, simulates them, asserts 37 checks, and writes
-`results/results.json`, `results/summary.md` and 4 PNG figures.
+`scripts/run_all.m` rebuilds all three models from scratch, simulates them, asserts
+37 checks, writes `results/results.json`, `results/summary.md` and PNG figures.
 
-## Results (from the last run_all)
+## Results (last run_all)
 
-- Checks: **37 / 37 pass** (see `results/summary.md`).
-- Hardware circuit: 5 V source 5.000 V -> VBUS 4.901 V, 1.990 A; 3V3 rail 3.2994 V;
-  sensor VDD pins SHT85 3.2992 V, MLX90614 3.2992 V, TMP117 3.2994 V, MAX30205 3.2993 V;
-  I2C1 idle high SDA/SCL 3.2993 V; 3V3 load 4.103 mA.
-- Worst-case power: 5.507 mA; max port drop 0.255 mV.
-- I2C rise time: 0.788 us (limit 1 us), formula match 1.09 %.
-- Data path at t=5 s:  [26.04 55.12 36.9 33.26 32.68 32.7 0.58 0.56 5.42 5.09 0.33 76 97 49 52 -3]
-- Data path at t=29 s: [25.91 59.79 38.1 36.58 33.3 32.94 3.28 3.64 6.91 5.29 1.62 107 95 62 50 12]
-  (order: roomT, roomRH, bodyT, lesionT, periT, contraT, dPeri, dContra,
-   pH_L, pH_R, dPH, HR, SpO2, hydL, hydR, dHyd)
-- Worst-case packet latency budget: 533 ms per 1 s cycle.
-
-## Libraries: what is installed and what we built
-
-Installed on the college PC: MATLAB R2026a with 116 toolboxes including Simulink,
-Simscape, Simscape Electrical, Simscape Battery, SoC Blockset, Raspberry Pi Blockset,
-STM32 Microcontroller Blockset.
-
-Official hardware support packages were installed on the college PC with MPM on
-2026-12-23 (to `C:\ProgramData\MATLAB\SupportPackages\R2026a`):
-
-- **Simulink Support Package for Arduino Hardware** (ESP32 WROOM/WROVER boards,
-  I2C Controller Read/Write, GPIO, Serial, SPI blocks);
-- **MATLAB Coder Support Package for NVIDIA Jetson and NVIDIA DRIVE Platforms**
-  (Camera, SDL Video Display, GPIO Read/Write, Serial, CAN, BME280/BMI160 blocks).
-
-What MathWorks actually offers (checked 2026-12-23):
-
-- No vendor blocks exist for SHT85, MLX90614, TMP117, MAX30205, WristOx2 or
-  SevenExcellence (MathWorks documentation search).
-- "MATLAB Coder Support Package for NVIDIA Jetson and NVIDIA DRIVE Platforms" has
-  Camera, SDL Video Display, GPIO Read/Write, CAN, Serial, MQTT, BME280/BMI160 etc.
-  but no I2C Simulink blocks in R2024a-R2026b (I2C is a MATLAB `i2cdev` API on a
-  live `jetson` object). Its blocks are for deployment to real hardware.
-- "Simulink Support Package for Arduino Hardware" supports ESP32 WROOM/WROVER and
-  has I2C Controller Read/Write blocks, but they are deployment blocks: in host
-  simulation source blocks emit zeros and sink blocks only terminate.
-- Those packages are deployment libraries: the Arduino I2C blocks read/write real
-  ESP32 hardware, and in host simulation they only output zeros, so they cannot
-  serve as a circuit model. The circuit here is therefore built the standard
-  Simscape way (see next paragraph).
-
-So the circuit here is built the standard Simscape way: Simscape Electrical
-components (DC voltage sources, resistors, voltage sensors, solver configuration,
-electrical reference, PS-Simulink converters) plus reusable board subsystems
-(`SHT85_Board`, `MLX90614_Board`, `TMP117_Board`, `MAX30205_Board`,
-`Jetson_OrinNano_40pin`) whose pins are real electrical connection ports. That gives
-a circuit that actually simulates and can be extended once hardware is on the bench.
+- Checks: **37 / 37 pass**.
+- Hardware: VBUS 4.861 V @ 1.983 A; V3V3_SENS 3.3000 V; sensor VDD 3.2999 / 3.2999 /
+  3.3000 / 3.3000 V (SHT85, MLX90614, TMP117, MAX30205); I2C idle high 3.299 V (JET and
+  SENS side); load 4.103 mA, worst case 5.508 mA; U1 6.41 mW; V3V3_JET 3.3000 V.
+- I2C rise: 0.788 us (formula 0.796 us, limit 1.0 us).
+- Data path: packets at t=5 s and t=29 s as in `results/summary.md`; worst-case packet
+  latency budget 533 ms per 1 s cycle.
 
 ## Files
 
 ```
 README.md
-docs/MODEL_SPEC.md        design spec: equations, parameters, assumptions, checks
-data/sensor_specs.csv     device, interface, VDD limits, currents, accuracy, source
-data/port_map.csv         point-to-point port connections (board pins -> header pins)
-scripts/build_*.m         build each .slx from scratch
-scripts/run_all.m         rebuild + simulate + verify + write results/
-SkinShield_*.slx          the four models
-results/summary.md        human-readable result tables
-results/results.json      full machine-readable results (values, checks, budget)
-results/fig_*.png         voltage bars, I2C rise, data-path curves
-results/model_hardware_circuit.png   exported view of the schematic model
+docs/MODEL_SPEC.md          design spec: equations, parameters, assumptions, checks
+data/sensor_specs.csv       device, interface, VDD limits, currents, accuracy, source
+data/port_map.csv           net -> connected pins (final wiring list)
+scripts/build_*.m           build each .slx from scratch
+scripts/run_all.m           rebuild + simulate + verify + write results/
+SkinShield_*.slx            the three models
+results/summary.md          human-readable result tables
+results/results.json        full machine-readable results (values, checks, budget)
+results/fig_*.png           voltage bars, I2C rise, data-path curves
+results/model_hardware_circuit.png   exported view of the schematic (readable, labelled)
 ```
 
-## How to rerun
+## Libraries: what is installed and what we built
 
-```
-cd C:\Users\admin\Desktop\SkinShield_IoT_Sim\scripts
-E:\matlab\bin\matlab.exe -batch run_all
-```
+Installed on the college PC: MATLAB R2026a with 116 toolboxes including Simulink,
+Simscape, Simscape Electrical, Simscape Battery, SoC Blockset, Raspberry Pi Blockset,
+STM32 Microcontroller Blockset. The official support packages were installed via MPM on
+2026-12-23 (to `C:\ProgramData\MATLAB\SupportPackages\R2026a`):
 
-Expected last line: `RUN_ALL_OK 37/37 checks passed`.
+- **Simulink Support Package for Arduino Hardware** (ESP32 WROOM/WROVER, I2C Controller
+  Read/Write, GPIO, Serial, SPI blocks);
+- **MATLAB Coder Support Package for NVIDIA Jetson and NVIDIA DRIVE Platforms**
+  (Camera, SDL Video Display, GPIO Read/Write, Serial, CAN, BME280/BMI160 blocks).
+
+What MathWorks actually offers (checked 2026-12-23): there are no vendor blocks for
+SHT85, MLX90614, TMP117, MAX30205, WristOx2 or SevenExcellence; the NVIDIA package has
+no I2C Simulink blocks; the Arduino I2C blocks are deployment-only (host simulation
+outputs zeros). Those packages cannot serve as a circuit model, so the circuit is built
+the standard Simscape way: Simscape Electrical sources, resistors, voltage sensors,
+solver configuration, electrical reference, plus board subsystems built from
+`nesl_utility/Connection Port` and resistors. That is what makes it simulate.
 
 ## Assumptions and limitations
 
-- Design-level model, not a certified electrical safety analysis: wire/connector
-  resistances, cable drop, loads and current budgets are stated budgets (see
-  MODEL_SPEC). Sensor accuracy figures come from the downloaded datasheets where
-  available; MAX30205 current is a design allocation.
-- The 5 V input budget (Jetson 1.5 A, camera 0.5 A, USB peripheral 30 mA) is a
-  sizing budget; the Jetson 3V3 header current is already part of the board draw.
-- The sensor behaviour blocks are discrete-time behavioural models (noise, first
-  order response, resolution, manual-entry events) used to verify the data path
-  and packet logic, not physics-level thermal/pH models.
-- The 3V3 rail current budget uses 100 mA as a conservative design budget (actual
-  measured simulation load is 4.1 mA).
-- I2C bus capacitance 200 pF is a budget (4 boards + wiring).
+- Design-level model, not a certified electrical safety analysis. Wire/connector
+  resistances, loads and current budgets are stated budgets (see MODEL_SPEC).
+- Decoupling capacitors (C1 10 uF + C2 100 nF at U1 IN, C3 22 uF at OUT, 100 nF at
+  U1/U2 and at each connector) are listed in the notes/MODEL_SPEC but not in the DC
+  model: a 100 nF behind 0.05-0.1 ohm gives a 5-10 ns time constant that makes the
+  variable-step Simscape solver take >1M steps for a DC operating point. They do not
+  change the DC result.
+- TVS/ESD diodes are modelled as their off-state leakage (1e7 ohm); fuses as cold
+  resistance.
+- The sensor blocks are supply-equivalent models (Rload per the datasheet current +
+  1 Gohm pin leaks); no transistor-level replica of the sensor ICs exists in MATLAB.
+- Behavioural sensor models in DataPath (noise, first-order response, resolution,
+  manual-entry events) test the data path and packet logic, not clinical accuracy.
