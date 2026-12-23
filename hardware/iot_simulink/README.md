@@ -72,8 +72,15 @@ four from scratch, simulates them, asserts 37 checks, and writes
 
 Installed on the college PC: MATLAB R2026a with 116 toolboxes including Simulink,
 Simscape, Simscape Electrical, Simscape Battery, SoC Blockset, Raspberry Pi Blockset,
-STM32 Microcontroller Blockset. No optional hardware support packages are installed
-(no Arduino/ESP32 package, no NVIDIA Jetson package).
+STM32 Microcontroller Blockset.
+
+Official hardware support packages were installed on the college PC with MPM on
+2026-12-23 (to `C:\ProgramData\MATLAB\SupportPackages\R2026a`):
+
+- **Simulink Support Package for Arduino Hardware** (ESP32 WROOM/WROVER boards,
+  I2C Controller Read/Write, GPIO, Serial, SPI blocks);
+- **MATLAB Coder Support Package for NVIDIA Jetson and NVIDIA DRIVE Platforms**
+  (Camera, SDL Video Display, GPIO Read/Write, Serial, CAN, BME280/BMI160 blocks).
 
 What MathWorks actually offers (checked 2026-12-23):
 
@@ -86,9 +93,10 @@ What MathWorks actually offers (checked 2026-12-23):
 - "Simulink Support Package for Arduino Hardware" supports ESP32 WROOM/WROVER and
   has I2C Controller Read/Write blocks, but they are deployment blocks: in host
   simulation source blocks emit zeros and sink blocks only terminate.
-- Optional install path (not needed for this circuit, for a later on-hardware
-  deployment): MPM, e.g.
-  `mpm.exe install --release=R2026a --destination=E:\matlab --products=Simulink_Support_Package_for_Arduino_Hardware MATLAB_Coder_Support_Package_for_NVIDIA_Jetson_and_NVIDIA_DRIVE_Platforms`
+- Those packages are deployment libraries: the Arduino I2C blocks read/write real
+  ESP32 hardware, and in host simulation they only output zeros, so they cannot
+  serve as a circuit model. The circuit here is therefore built the standard
+  Simscape way (see next paragraph).
 
 So the circuit here is built the standard Simscape way: Simscape Electrical
 components (DC voltage sources, resistors, voltage sensors, solver configuration,
