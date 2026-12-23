@@ -76,11 +76,18 @@ Blocks: Simscape Electrical DC Voltage Source (V5 = 5.0 V), Resistors (cable,
 board loads, jumpers, pull-ups, sensor loads), Electrical Reference, Solver
 Configuration, Voltage Sensor + PS-Simulink Converter + To Workspace probes,
 and subsystem board blocks built from `nesl_utility/Connection Port` + Resistor:
-`Jetson_OrinNano_40pin` (P1_3V3, P3_SDA1, P5_SCL1 left; P6_GND right; internal
-3.3 V source through Rint 0.05 ohm, 1 Gohm pin leak paths),
-`SHT85_Board`, `MLX90614_Board`, `TMP117_Board`, `MAX30205_Board`
-(each: VDD, SDA, SCL left; VSS right; Rload = 3.3 V / Iload; 1 Gohm leak from
-SDA and SCL to VSS).
+`Jetson_OrinNano_40pin` (left: Pin1_3V3, Pin3_SDA1, Pin5_SCL1; right:
+Pin6_GND; internal 3.3 V source through Rint 0.05 ohm, 1 Gohm pin leak paths),
+`SHT85_Board` (P2_VDD, P4_SDA, P1_SCL left; P3_VSS right),
+`MLX90614_Board` (P3_VDD, P2_SDA, P1_SCL left; P4_VSS right),
+`TMP117_Board` (P5_VDD, P6_SDA, P1_SCL left; P2_GND right),
+`MAX30205_Board` (VDD, SDA, SCL left; GND right)
+(each: Rload = 3.3 V / Iload from VDD to VSS; 1 Gohm leak from SDA and SCL to VSS).
+Pin names follow the downloaded datasheets: SHT85 1 SCL / 2 VDD / 3 VSS / 4 SDA;
+MLX90614 TO-39 1 SCL-Vz / 2 SDA-PWM / 3 VDD / 4 VSS; TMP117 WSON-6 1 SCL / 2 GND /
+5 V+ / 6 SDA. Subsystem `ShowPortLabels = FromPortBlockName` makes the pin names
+visible on the schematic; net labels V3V3_RAIL, I2C1_SDA1, I2C1_SCL1, GND, VBUS_5V
+and annotation notes with the pin limits are placed on the sheet.
 
 Parameters:
 - R_cable 0.05 ohm; R_jetson 3.333 ohm (1.5 A); R_cam 10 ohm (0.5 A);

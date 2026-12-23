@@ -27,10 +27,10 @@ No placeholders: every number below comes from `run_all` (37/37 checks pass).
 
 | Device | Interface | Wired to | Power | Notes |
 |---|---|---|---|---|
-| SHT85 | I2C 0x44 | Jetson 40-pin: pin 1 3V3, pin 3 SDA1, pin 5 SCL1, pin 6 GND | 3.3 V rail | room T + RH; VDD 2.15-5.5 V |
-| MLX90614 (3 V medical D) | I2C/SMBus 0x5A | same I2C1 bus and 3.3 V | 3.3 V rail | lesion / perilesional / contralateral IR temp; VDD 2.6-3.6 V |
-| TMP117 (optional) | I2C 0x48 | same bus | 3.3 V rail | VDD 1.7-5.5 V; do not fit together with MAX30205 at its default address |
-| MAX30205 (optional) | I2C 0x48 default | same bus | 3.3 V rail | VDD 2.7-3.3 V; optional contact temperature |
+| SHT85 | I2C 0x44 | Jetson 40-pin: pin 1 3V3, pin 3 SDA1, pin 5 SCL1, pin 6 GND | 3.3 V rail | room T + RH; VDD 2.15-5.5 V; chip pins: 1 SCL, 2 VDD, 3 VSS, 4 SDA |
+| MLX90614 (3 V medical D) | I2C/SMBus 0x5A | same I2C1 bus and 3.3 V | 3.3 V rail | lesion / perilesional / contralateral IR temp; VDD 2.6-3.6 V; TO-39 pins: 1 SCL/Vz, 2 SDA/PWM, 3 VDD, 4 VSS |
+| TMP117 (optional) | I2C 0x48 | same bus | 3.3 V rail | VDD 1.7-5.5 V; WSON-6 pins: 1 SCL, 2 GND, 5 V+, 6 SDA; do not fit together with MAX30205 at 0x48 |
+| MAX30205 (optional) | I2C 0x48 default | same bus | 3.3 V rail | VDD 2.7-3.3 V; optional contact temperature; breakout header names VDD, GND, SDA, SCL |
 | Exergen TemporalScanner 740 | manual entry | no wire | internal battery | body temperature typed / captured in the UI |
 | InLab Surface Pro-ISM + SevenExcellence | USB-B / RS232 / Ethernet | Jetson USB (data only) | mains | pH lesion + reference; electrode on ISM meter |
 | Nonin WristOx2 3150 | BLE (or USB) | wireless to Jetson | internal battery | HR + SpO2 |
@@ -45,7 +45,7 @@ See `data/port_map.csv` for the full point-to-point connection list and
 
 | Model | Type | What it proves |
 |---|---|---|
-| `SkinShield_Hardware_Circuit.slx` | Simscape Electrical DC circuit | 5 V input -> VBUS (4.901 V at 1.99 A), 3.3 V header rail (3.2994 V), sensor VDD pins at 3.2992-3.2994 V, I2C1 idle high 3.2993 V, 4.103 mA 3V3 load, every board inside its VDD limit |
+| `SkinShield_Hardware_Circuit.slx` | Simscape Electrical DC circuit | 5 V input -> VBUS (4.901 V at 1.99 A), 3.3 V header rail (3.2994 V), sensor VDD pins at 3.2992-3.2994 V, I2C1 idle high 3.2993 V, 4.103 mA 3V3 load, every board inside its VDD limit. Schematic-grade: board ports carry the real pin names/numbers (SHT85 `P1_SCL P2_VDD P3_VSS P4_SDA`, MLX90614 `P1_SCL P2_SDA P3_VDD P4_VSS`, TMP117 `P1_SCL P2_GND P5_VDD P6_SDA`, Jetson `Pin1_3V3 Pin3_SDA1 Pin5_SCL1 Pin6_GND`), net labels `V3V3_RAIL I2C1_SDA1 I2C1_SCL1 GND VBUS_5V`, pin-limit notes on the sheet (diagram: `results/model_hardware_circuit.png`) |
 | `SkinShield_PowerPorts.slx` | Simscape Electrical DC circuit | worst case: 3.3 V rail with both pull-ups low draws 5.507 mA, max port drop 0.255 mV (< 33 mV) |
 | `SkinShield_I2C_Bus.slx` | Simscape RC transient | 4.7 k pull-up + 200 pF bus: 30-70 % rise 0.788 us (< 1 us Standard-mode 100 kHz limit; 0.8473*R*C = 0.796 us) |
 | `SkinShield_DataPath.slx` | Simulink discrete (Ts = 0.25 s, 30 s) | baseline -> cellulitis step scenario: sensors, 16 packet fields, 31 packets at 1 Hz, max errors within limits, flags valid after manual channels are captured |
@@ -110,6 +110,7 @@ SkinShield_*.slx          the four models
 results/summary.md        human-readable result tables
 results/results.json      full machine-readable results (values, checks, budget)
 results/fig_*.png         voltage bars, I2C rise, data-path curves
+results/model_hardware_circuit.png   exported view of the schematic model
 ```
 
 ## How to rerun
