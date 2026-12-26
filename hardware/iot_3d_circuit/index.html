@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>SkinShield · Sensor Interface Board — 3D Reference Circuit</title>
+<title>SkinShield · Sensor Interface Board — 3D Reference Circuit v4</title>
 <style>
   :root {
     --bg: #070d16;
@@ -99,7 +99,7 @@
 <div id="hdr" class="ui glass">
   <div class="brand">SkinShield · IoT Sensor Wing</div>
   <h1>Sensor Interface Board — 3D Reference Circuit</h1>
-  <p>Final wiring, every SkinShield reading: 19 V PSU → Jetson J16 · pin 2 5 V → SIB → SHT85 · MLX90614 · TMP117 · MAX30205 · camera IMX219 (J20) · 7" display (J8 + own 5 V) · USB-A: Corneometer CM 825 via MPA 2 · SevenExcellence pH via USB-RS232 · Nonin 3150 BLE via BLE dongle · Exergen 740 manual. Click any part or wire.</p>
+  <p>Final wiring, ONE 19 V input → SIB → Jetson J16 + display + sensor rails: SHT85 room T/RH · MLX90614 3 V skin T (lesion/peri/contra) · camera IMX219 (J20 CAM0) · 7" display (J8 DP→HDMI) · Corneometer CM 825 via MPA 2 (USB port 1) · SevenExcellence pH + InLab Surface Pro-ISM (12 V from SIB, USB-RS232 port 2) · Nonin WristOx2 3150 BLE (BLE dongle, USB port 3) · body temperature = manual entry. Click any part or wire.</p>
 </div>
 
 <div id="tools" class="ui">
@@ -111,26 +111,25 @@
   <button class="btn" data-view="media">Camera/Display</button>
   <button class="btn" data-view="periph">USB</button>
   <button class="btn active" id="btnLabels">Labels</button>
-  <button class="btn" id="btnVerify">49 checks</button>
+  <button class="btn" id="btnVerify">Design values</button>
 </div>
 
 <div id="verifyCard" class="ui glass">
-  <h3>Simulink verification — v3 run pending (49 checks ready)</h3>
-  <div class="sub">Design values from the v3 circuit equations (nodal check). The MATLAB run_all on the college PC (DESKTOP-CKOCKQL) is pending: the remote tunnel is offline as of 2026-12-26. v3 adds the Corneometer CM 825 (MPA 2), SevenExcellence pH meter (USB-RS232), WristOx2 3150 BLE (BLE dongle) and Exergen 740 (manual) to the circuit.</div>
+  <h3>v4 verification — design values (nodal check)</h3>
+  <div class="sub">Design values from the v4 circuit equations (single 19 V input power tree). The MATLAB run_all is pending: the remote college-PC tunnel is offline as of 2026-12-26. v4 adds the SIB 19 V distribution (U3 5 V buck, U4 12 V buck), removes the separate display adapter and keeps only the sensors for the listed readings.</div>
   <table>
-    <tr><td>19 V PSU → J16 DC jack</td><td>18.960 V · 0.798 A</td></tr>
-    <tr><td>Jetson pin 2 5 V → SIB (0.5 A max)</td><td>4.9995 V · 9.36 mA</td></tr>
-    <tr><td>VBUS_5V after F1 (0.2 A PTC)</td><td>4.9991 V</td></tr>
-    <tr><td>V3V3_SENS (U1 LDO)</td><td>3.3000 V</td></tr>
+    <tr><td>19 V single input (J1)</td><td>18.910 V · 1.804 A · 34.3 W</td></tr>
+    <tr><td>Jetson J16 (via SIB J7)</td><td>18.744 V · 0.789 A</td></tr>
+    <tr><td>V5_SYS (U3 5 V buck)</td><td>4.955 V · 1.486 A (2.5 A max)</td></tr>
+    <tr><td>Display DISP_5V (SIB J8)</td><td>4.897 V · 1.469 A</td></tr>
+    <tr><td>V12_SYS (U4 12 V buck)</td><td>11.975 V · 0.828 A (2.3 A max)</td></tr>
+    <tr><td>pH meter 12 V (SIB J9)</td><td>11.917 V · 0.828 A (9.86 W)</td></tr>
+    <tr><td>V3V3_SENS (U1 LDO)</td><td>3.3000 V · 3.504 mA</td></tr>
     <tr><td>SHT85 VDD pin</td><td>3.2999 V (2.15–5.5 V)</td></tr>
     <tr><td>MLX90614 3 V VDD pin</td><td>3.2999 V (2.6–3.6 V)</td></tr>
-    <tr><td>TMP117 VDD pin</td><td>3.3000 V (1.7–5.5 V)</td></tr>
-    <tr><td>MAX30205 VDD pin</td><td>3.3000 V (2.7–3.3 V)</td></tr>
     <tr><td>I²C idle high (both sides)</td><td>3.299 V ≥ 0.7 VDD</td></tr>
-    <tr><td>3V3 sensor load / worst case</td><td>4.107 mA / 5.511 mA</td></tr>
-    <tr><td>U1 LDO dissipation</td><td>6.98 mW ≤ 800 mW</td></tr>
+    <tr><td>Worst-case sensor rail / U1</td><td>4.908 mA / 5.8 mW</td></tr>
     <tr><td>Camera CAM_3V3 (J20 CAM0)</td><td>3.2925 V · 149.7 mA (0.26 A)</td></tr>
-    <tr><td>Display DISP_5V (own PS2)</td><td>4.926 V · 1.478 A</td></tr>
     <tr><td>USB-A stack A (MPA 2 + RS232)</td><td>4.9875 V · 279.4 mA (0.5 A max)</td></tr>
     <tr><td>USB-A stack B (BLE dongle)</td><td>4.9985 V · 30.0 mA (0.5 A max)</td></tr>
     <tr><td>I²C rise time 4.7 k · 200 pF</td><td>0.788 µs ≤ 1.0 µs</td></tr>
@@ -141,8 +140,9 @@
 <div id="legend" class="ui glass">
   <div class="lg-title">Net colours</div>
   <div class="row">
-    <span class="it"><span class="sw" style="background:#ff5fa2"></span>19 V (J16)</span>
-    <span class="it"><span class="sw" style="background:#e5484d"></span>5 V (VBUS / USB / display)</span>
+    <span class="it"><span class="sw" style="background:#ff5fa2"></span>19 V (single input)</span>
+    <span class="it"><span class="sw" style="background:#e879f9"></span>12 V (pH meter)</span>
+    <span class="it"><span class="sw" style="background:#e5484d"></span>5 V (SYS / display / USB)</span>
     <span class="it"><span class="sw" style="background:#f5a524"></span>3V3_SENS / CAM</span>
     <span class="it"><span class="sw" style="background:#f8c84e"></span>3V3_JET</span>
     <span class="it"><span class="sw" style="background:#4ea8ff"></span>SDA</span>
@@ -152,12 +152,13 @@
     <span class="it"><span class="sw" style="background:#a78bfa"></span>DP→HDMI</span>
     <span class="it"><span class="sw" style="background:#7dd3fc"></span>RS232 link</span>
     <span class="it"><span class="sw" style="background:#fb923c"></span>CM 825 cord</span>
+    <span class="it"><span class="sw" style="background:#fda4af"></span>ISM pH link</span>
     <span class="it"><span class="sw" style="background:#14b8a6"></span>BLE wireless</span>
   </div>
 </div>
 
 <div id="hint" class="ui glass"><b>Drag</b> orbit · <b>Scroll</b> zoom · <b>Right-drag</b> pan · <b>Click</b> a part or wire to inspect</div>
-<div id="status" class="ui glass"><span class="dot" style="background:#ffb020"></span>v3 wiring · all 7 readings + camera + display · run_all 49 checks pending remote access</div>
+<div id="status" class="ui glass"><span class="dot" style="background:#ffb020"></span>v4 wiring · one 19 V input → Jetson + display + sensors + pH meter · design values (nodal check) · Simulink run pending</div>
 
 <script type="importmap">
 { "imports": { "three": "./vendor/three.module.js" } }
