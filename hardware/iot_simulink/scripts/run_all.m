@@ -14,12 +14,15 @@ build_i2c_bus_model;
 build_hardware_circuit_model;
 build_datapath_model;
 
-%% ===================== 1) Hardware circuit (SIB) =====================
+%% ===================== 1) Hardware circuit (SIB v2: camera + display) ====
 so = sim('SkinShield_Hardware_Circuit', 'ReturnWorkspaceOutputs', 'on');
-v5    = lastv(so, 'v_5v_adapter_log');
+v19   = lastv(so, 'v_jet19_log');
+v5h   = lastv(so, 'v_5v_hdr_log');
 vbus  = lastv(so, 'v_vbus_log');
-vjet  = lastv(so, 'v_3v3_jetson_log');
 vsens = lastv(so, 'v_3v3_sens_log');
+vjet  = lastv(so, 'v_3v3_jetson_log');
+vcam  = lastv(so, 'v_cam_3v3_log');
+vdisp = lastv(so, 'v_disp_5v_log');
 vsdaj = lastv(so, 'v_sda_jet_log');
 vsclj = lastv(so, 'v_scl_jet_log');
 vsdas = lastv(so, 'v_sda_sens_log');
@@ -29,29 +32,42 @@ vmlx  = lastv(so, 'v_mlx_vdd_log');
 vtmp  = lastv(so, 'v_tmp_vdd_log');
 vmax  = lastv(so, 'v_max_vdd_log');
 
-I5 = (v5 - vbus) / 0.07;      % J1 0.02 ohm + F1 0.05 ohm
+I19    = (19.0 - v19) / 0.05;      % PSU -> Jetson DC jack (cable+source 0.05 ohm)
+I5hdr  = (v5h - vbus) / 0.05;      % Jetson 40-pin pin2 5 V -> SIB (F1 0.05 ohm)
+Ijet3  = (3.3 - vjet) / 0.05;      % Jetson 40-pin pin1 3.3 V (Rint 0.05 ohm)
+Icam   = (3.3 - vcam) / 0.05;      % Camera connector 3.3 V (Rint 0.05 ohm)
+Idisp  = (5.0 - vdisp) / 0.05;     % Display 5 V supply (PS2 Rint 0.05 ohm)
 Rloads = [3.3/0.0015, 3.3/0.0020, 3.3/0.0000035, 3.3/0.0006];
 I3_load = vsht/Rloads(1) + vmlx/Rloads(2) + vtmp/Rloads(3) + vmax/Rloads(4);   % A
 I3_wc = I3_load + 2*(vsens/4700);      % worst case: both pull-ups held low
 P_ldo = (vbus - vsens) * I3_load;      % W dissipated in U1
 
-checks(end+1) = mkcheck('HW-1', '5 V bus VBUS_5V at Jetson input within USB 5 V +-5%', vbus, '4.75..5.25 V', vbus >= 4.75 && vbus <= 5.25, 'V');
-checks(end+1) = mkcheck('HW-2', '3.3 V sensor rail V3V3_SENS (U1 LDO output) within 3.3 V +-2%', vsens, '3.234..3.366 V', vsens >= 3.234 && vsens <= 3.366, 'V');
-checks(end+1) = mkcheck('HW-3a', 'SHT85 VDD pin within datasheet limit 2.15..5.5 V', vsht, '2.15..5.5 V', vsht >= 2.15 && vsht <= 5.5, 'V');
-checks(end+1) = mkcheck('HW-3b', 'MLX90614 (3 V medical) VDD pin within 2.6..3.6 V', vmlx, '2.6..3.6 V', vmlx >= 2.6 && vmlx <= 3.6, 'V');
-checks(end+1) = mkcheck('HW-3c', 'TMP117 VDD pin within 1.7..5.5 V', vtmp, '1.7..5.5 V', vtmp >= 1.7 && vtmp <= 5.5, 'V');
-checks(end+1) = mkcheck('HW-3d', 'MAX30205 VDD pin within 2.7..3.3 V', vmax, '2.7..3.3 V', vmax >= 2.7 && vmax <= 3.3, 'V');
-checks(end+1) = mkcheck('HW-4', 'I2C idle high level (both sides) >= 0.7 x VDD', min([vsdaj vsclj vsdas vscls]), '>= 2.31 V', min([vsdaj vsclj vsdas vscls]) >= 2.31, 'V');
-checks(end+1) = mkcheck('HW-5', '5 V input current below 4 A adapter rating', I5, '<= 4 A', I5 <= 4, 'A');
-checks(end+1) = mkcheck('HW-6', '3V3 sensor rail load current below 100 mA design budget', I3_load*1000, '<= 100 mA', I3_load*1000 <= 100, 'mA');
-checks(end+1) = mkcheck('HW-7', 'U1 LDO dissipation below 800 mW package limit', P_ldo*1000, '<= 800 mW', P_ldo*1000 <= 800, 'mW');
-checks(end+1) = mkcheck('HW-8', 'Worst-case sensor rail current (both pull-ups low) below 100 mA', I3_wc*1000, '<= 100 mA', I3_wc*1000 <= 100, 'mA');
-checks(end+1) = mkcheck('HW-9', 'Jetson 3.3 V reference pin (V3V3_JET) within 3.3 V +-2%', vjet, '3.234..3.366 V', vjet >= 3.234 && vjet <= 3.366, 'V');
+checks(end+1) = mkcheck('HW-1', '19 V DC jack input JET_19V within 9-20 V spec', v19, '9..20 V', v19 >= 9 && v19 <= 20, 'V');
+checks(end+1) = mkcheck('HW-2', '19 V PSU input current below 4.2 A DC jack rating', I19, '<= 4.2 A', I19 <= 4.2, 'A');
+checks(end+1) = mkcheck('HW-3', 'SIB 5 V rail VBUS_5V within 5 V +-5%', vbus, '4.75..5.25 V', vbus >= 4.75 && vbus <= 5.25, 'V');
+checks(end+1) = mkcheck('HW-4', 'Jetson 40-pin pin2 5 V current below 0.5 A header limit', I5hdr*1000, '<= 500 mA', I5hdr*1000 <= 500, 'mA');
+checks(end+1) = mkcheck('HW-5', 'Jetson 40-pin pin1 3.3 V current below 0.1 A header limit', Ijet3*1000, '<= 100 mA', Ijet3*1000 <= 100, 'mA');
+checks(end+1) = mkcheck('HW-6', 'Camera connector 3.3 V current below 0.26 A limit', Icam*1000, '<= 260 mA', Icam*1000 <= 260, 'mA');
+checks(end+1) = mkcheck('HW-7', '3.3 V sensor rail V3V3_SENS within 3.3 V +-2%', vsens, '3.234..3.366 V', vsens >= 3.234 && vsens <= 3.366, 'V');
+checks(end+1) = mkcheck('HW-8', 'Camera 3.3 V pin CAM_3V3 within 3.3 V +-5%', vcam, '3.135..3.465 V', vcam >= 3.135 && vcam <= 3.465, 'V');
+checks(end+1) = mkcheck('HW-9', 'Display 5 V supply DISP_5V within 5 V +-5%', vdisp, '4.75..5.25 V', vdisp >= 4.75 && vdisp <= 5.25, 'V');
+checks(end+1) = mkcheck('HW-10', 'Display 5 V current below 2 A adapter rating', Idisp, '<= 2 A', Idisp <= 2, 'A');
+checks(end+1) = mkcheck('HW-11a', 'SHT85 VDD pin within datasheet limit 2.15..5.5 V', vsht, '2.15..5.5 V', vsht >= 2.15 && vsht <= 5.5, 'V');
+checks(end+1) = mkcheck('HW-11b', 'MLX90614 (3 V medical) VDD pin within 2.6..3.6 V', vmlx, '2.6..3.6 V', vmlx >= 2.6 && vmlx <= 3.6, 'V');
+checks(end+1) = mkcheck('HW-11c', 'TMP117 VDD pin within 1.7..5.5 V', vtmp, '1.7..5.5 V', vtmp >= 1.7 && vtmp <= 5.5, 'V');
+checks(end+1) = mkcheck('HW-11d', 'MAX30205 VDD pin within 2.7..3.3 V', vmax, '2.7..3.3 V', vmax >= 2.7 && vmax <= 3.3, 'V');
+checks(end+1) = mkcheck('HW-12', 'I2C idle high level (both sides) >= 0.7 x VDD', min([vsdaj vsclj vsdas vscls]), '>= 2.31 V', min([vsdaj vsclj vsdas vscls]) >= 2.31, 'V');
+checks(end+1) = mkcheck('HW-13', '3V3 sensor rail load current below 100 mA design budget', I3_load*1000, '<= 100 mA', I3_load*1000 <= 100, 'mA');
+checks(end+1) = mkcheck('HW-14', 'U1 LDO dissipation below 800 mW package limit', P_ldo*1000, '<= 800 mW', P_ldo*1000 <= 800, 'mW');
+checks(end+1) = mkcheck('HW-15', 'Worst-case sensor rail current (both pull-ups low) below 100 mA', I3_wc*1000, '<= 100 mA', I3_wc*1000 <= 100, 'mA');
+checks(end+1) = mkcheck('HW-16', 'Jetson 3.3 V reference pin V3V3_JET within 3.3 V +-2%', vjet, '3.234..3.366 V', vjet >= 3.234 && vjet <= 3.366, 'V');
 
-hw = struct('v5_adapter', v5, 'vbus', vbus, 'v33_jetson', vjet, 'v33_sens', vsens, ...
-    'v_sda_jet', vsdaj, 'v_scl_jet', vsclj, 'v_sda_sens', vsdas, 'v_scl_sens', vscls, ...
-    'v_sht_vdd', vsht, 'v_mlx_vdd', vmlx, 'v_tmp_vdd', vtmp, 'v_max_vdd', vmax, ...
-    'I_5V_A', I5, 'I_3V3_load_mA', I3_load*1000, 'I_3V3_worstcase_mA', I3_wc*1000, 'P_ldo_mW', P_ldo*1000);
+hw = struct('v_jet19', v19, 'v_5v_hdr', v5h, 'vbus', vbus, 'v33_sens', vsens, 'v33_jetson', vjet, ...
+    'v_cam_3v3', vcam, 'v_disp_5v', vdisp, 'v_sda_jet', vsdaj, 'v_scl_jet', vsclj, ...
+    'v_sda_sens', vsdas, 'v_scl_sens', vscls, 'v_sht_vdd', vsht, 'v_mlx_vdd', vmlx, ...
+    'v_tmp_vdd', vtmp, 'v_max_vdd', vmax, 'I_19V_A', I19, 'I_5V_hdr_mA', I5hdr*1000, ...
+    'I_3V3_pin_mA', Ijet3*1000, 'I_cam_mA', Icam*1000, 'I_disp_A', Idisp, ...
+    'I_3V3_load_mA', I3_load*1000, 'I_3V3_worstcase_mA', I3_wc*1000, 'P_ldo_mW', P_ldo*1000);
 
 %% ===================== 2) I2C bus rise time =====================
 so3 = sim('SkinShield_I2C_Bus', 'ReturnWorkspaceOutputs', 'on');
@@ -158,13 +174,14 @@ checks(end+1) = mkcheck('PB-2', 'Worst-case packet latency below 1 s cycle', pro
 try
     fig1 = figure('Visible', 'off');
     subplot(1,2,1);
-    bar([v5 vbus]); set(gca, 'XTickLabel', {'5V adapter','VBUS at Jetson'}); ylim([4.5 5.2]); grid on;
-    title('5 V input (V)');
+    bar(100 * [v19/19, vbus/5, vsens/3.3, vjet/3.3, vcam/3.3, vdisp/5]);
+    set(gca, 'XTickLabel', {'19V JET','5V VBUS','3V3 SENS','3V3 JET','3V3 CAM','5V DISP'}, 'XTickLabelRotation', 15);
+    ylim([95 101]); grid on; title('Rails as % of nominal');
     subplot(1,2,2);
-    bar([vsens vsht vmlx vtmp vmax]);
-    set(gca, 'XTickLabel', {'V3V3_SENS','SHT85','MLX90614','TMP117','MAX30205'}, 'XTickLabelRotation', 20);
+    bar([vsht vmlx vtmp vmax]);
+    set(gca, 'XTickLabel', {'SHT85','MLX90614','TMP117','MAX30205'});
     ylim([3.2 3.35]); grid on;
-    title('3.3 V sensor rail and sensor VDD pins (V)');
+    title('Sensor VDD pins (V)');
     print(fig1, fullfile(resdir, 'fig_hw_voltages.png'), '-dpng', '-r120'); close(fig1);
 
     fig2 = figure('Visible', 'off');
@@ -227,12 +244,15 @@ fid = fopen(fullfile(resdir, 'summary.md'), 'w');
 fprintf(fid, '# SkinShield IoT Simulink run summary\n\n');
 fprintf(fid, 'Generated: %s | MATLAB %s | host %s\n\n', res.generated, res.matlab_version, res.computer);
 fprintf(fid, 'Checks passed: **%d / %d**\n\n', npass, n);
-fprintf(fid, '## Hardware circuit (DC operating point)\n\n');
-fprintf(fid, '- 5 V adapter %.3f V -> VBUS %.3f V (%.3f A adapter current)\n', v5, vbus, I5);
+fprintf(fid, '## Hardware circuit v2 (camera + display)\n\n');
+fprintf(fid, '- 19 V PSU -> Jetson J16 DC jack: %.4f V, %.4f A (jack 9-20 V, 4.2 A max)\n', v19, I19);
+fprintf(fid, '- Jetson 40-pin pin2 5 V -> SIB: %.4f V, %.3f mA (0.5 A header limit); after F1 VBUS_5V %.4f V\n', v5h, I5hdr*1000, vbus);
+fprintf(fid, '- Jetson pin1 3.3 V (V3V3_JET) %.4f V, %.4f mA (0.1 A limit; logic ref only)\n', vjet, Ijet3*1000);
 fprintf(fid, '- V3V3_SENS (U1 LDO) %.4f V; sensor load %.3f mA; worst case %.3f mA; U1 dissipation %.2f mW\n', vsens, I3_load*1000, I3_wc*1000, P_ldo*1000);
 fprintf(fid, '- Sensor VDD pins: SHT85 %.4f V, MLX90614 %.4f V, TMP117 %.4f V, MAX30205 %.4f V\n', vsht, vmlx, vtmp, vmax);
-fprintf(fid, '- I2C idle high: JET side SDA/SCL %.4f / %.4f V; SENS side SDA/SCL %.4f / %.4f V\n', vsdaj, vsclj, vsdas, vscls);
-fprintf(fid, '- Jetson 3.3 V reference pin V3V3_JET %.4f V\n\n', vjet);
+fprintf(fid, '- Camera (IMX219 on CSI CAM0): %.4f V, %.2f mA (0.26 A camera connector limit)\n', vcam, Icam*1000);
+fprintf(fid, '- Display (7in HDMI via DP J8): %.4f V, %.3f A from its own 5 V supply (2 A adapter)\n', vdisp, Idisp);
+fprintf(fid, '- I2C idle high: JET side SDA/SCL %.4f / %.4f V; SENS side SDA/SCL %.4f / %.4f V\n\n', vsdaj, vsclj, vsdas, vscls);
 fprintf(fid, '## I2C bus rise time\n\n- t30-70 = %.3f us (formula %.3f us, limit 1.0 us)\n\n', tr*1e6, tr_formula*1e6);
 fprintf(fid, '## Data path (baseline -> cellulitis at t=10..15 s)\n\n');
 fprintf(fid, '- Packets at t=5 s: %s\n', mat2str(round(P(i05,:), 3)));

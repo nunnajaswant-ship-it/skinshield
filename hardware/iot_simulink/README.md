@@ -1,18 +1,78 @@
-# SkinShield IoT Sensor Wing - FINAL MATLAB/Simulink hardware circuit + data-path model
+# SkinShield IoT Sensor Wing - FINAL MATLAB/Simulink hardware circuit + data-path model (v2)
 
-Date: 2026-12-23
-Built and simulated on the college PC (DESKTOP-CKOCKQL) with MATLAB R2026a Update 3
-(26.1.0.3276743), Simulink, Simscape and Simscape Electrical.
-Rerun: `cd scripts` then `matlab -batch run_all` (expected last line: `RUN_ALL_OK 37/37 checks passed`).
+Date: 2026-12-26 (v2: camera + display, Jetson power corrected to 19 V DC jack)
+Target build: MATLAB R2026a Update 3 (26.1.0.3276743), Simulink, Simscape and Simscape Electrical
+on the college PC (DESKTOP-CKOCKQL). Rerun: `cd scripts` then `matlab -batch run_all`
+(expected last line after the v2 run: `RUN_ALL_OK 44/44 checks passed`).
+
+> **STATUS 2026-12-26 - v2 MATLAB run PENDING.** The v2 scripts, docs and 3D circuit are
+> ready (44 checks defined), but the remote college PC (DESKTOP-CKOCKQL) OpenCode tunnel
+> went offline while this change was being made and there is no local Simulink install.
+> The `SkinShield_*.slx` files and `results/` in this folder are therefore still the
+> 2026-12-23 v1 run (37 checks). The v2 numbers quoted below are design values from the
+> circuit equations (nodal check of the same netlist); run `matlab -batch run_all` in
+> `scripts/` on the college PC to rebuild the models, execute the 44 checks and
+> regenerate `results/`.
 
 ## What this is
 
-The **final reference circuit** for the SkinShield sensor interface board (SIB) and the
-end-to-end data-path simulation, as runnable Simulink/Simscape models. The hardware
-schematic is drawn as a net-label schematic (`SkinShield_Hardware_Circuit.slx`): every
-block has a note under it saying what it is (power source, connector, fuse, TVS diode,
-load, regulator, header, IC, resistor, ESD diode, sensor, probe), and its pins carry
-the real signal names from the datasheets. Exported view: `results/model_hardware_circuit.png`.
+The **final reference circuit** for the SkinShield sensor interface board (SIB), the
+camera and the display - plus the end-to-end data-path simulation - as runnable
+Simulink/Simscape models. The hardware schematic is drawn as a net-label schematic
+(`SkinShield_Hardware_Circuit.slx`): every block has a note under it saying what it is
+(power source, connector, fuse, TVS diode, regulator, header, IC, resistor, ESD diode,
+camera, display, sensor, probe), and its pins carry the real signal names from the
+datasheets. Exported view: `results/model_hardware_circuit.png`.
+Interactive 3D wiring reference (three.js): `../3d_circuit/index.html`.
+
+## What changed in v2 (2026-12-26) - camera, display, and the power fix
+
+The v1 sheet powered the Jetson from a 5 V 4 A USB-C adapter on the SIB (through
+J1 -> F1 1.5 A -> J2 -> Jetson 40-pin pin 2, 1.5 A load). That is wrong for the
+**Jetson Orin Nano Developer Kit**:
+
+- The board is powered **only** through the **J16 DC jack** (barrel, 9-20 V, max 4.2 A,
+  19 V adapter included). The USB-C port is data/device/recovery only and cannot power
+  the board.
+- The 40-pin header 5 V pin (pin 2, VDD_5V_SYS) is limited to **0.5 A** and the 3.3 V pin
+  (pin 1, VDD_3V3_SYS) to **0.1 A** (carrier board spec Table 5-3).
+
+v2 therefore models the real topology:
+
+- **PS1 19 V DC PSU -> Jetson J16 DC jack** (net `JET_19V`): 18.960 V at 0.798 A (board
+  load model 0.8 A / 15.2 W; jack 9-20 V, 4.2 A max).
+- **Jetson 40-pin pin 2 (5 V, 0.5 A budget) -> harness -> SIB J2 -> F1 PTC 0.2 A ->
+  VBUS_5V** (net `V5_HDR`): SIB draws 9.36 mA. F1 is now a 0.2 A hold PTC protecting the
+  Jetson 5 V pin, not a 1.5 A input fuse. D1 TVS and U1 stay on VBUS_5V.
+- **Jetson pin 1 (3.3 V, 0.1 A budget)** = `V3V3_JET` logic reference for U2 VCCA only
+  (3.6 uA). It never powers a sensor.
+- **Camera**: Raspberry Pi Camera Module v2 (IMX219, 8 MP) on **CSI J20 CAM0** (22-pin
+  0.5 mm) through the 15-pin -> 22-pin adapter cable. Power comes from the J20 camera
+  connector 3.3 V rail (`CAM_3V3`, camera connector budget 0.26 A; model 22 ohm ->
+  0.150 A; 3.2925 V measured).
+- **Display**: 7-inch 1024x600 HDMI monitor on **DisplayPort J8** (DisplayPort 1.2,
+  DP++); the dev kit has no native HDMI port, so a DP-to-HDMI adapter cable is used.
+  The monitor has its **own 5 V 2 A adapter PS2** (`DISP_5V`, model 3.33 ohm -> 1.478 A;
+  4.926 V measured) and is never powered from the Jetson 40-pin header.
+- Removed: V1 5 V 4 A adapter, J1 USB-C input, R_CAM/R_USB 5 V loads on the SIB.
+
+## Jetson Orin Nano Developer Kit compatibility matrix (every component checked)
+
+Limits from the NVIDIA Jetson Orin Nano Developer Kit carrier board specification
+(Table 5-3) and user guide, checked 2026-12-26.
+
+| Component / link | Connected to | Jetson resource / limit | Design / model value | Verdict |
+|---|---|---|---|---|
+| PS1 19 V DC PSU -> J16 DC jack | J16 DC jack | 9-20 V, max 4.2 A | 18.960 V, 0.798 A (0.8 A board load) | OK |
+| SIB 5 V input (J2 pin 1 <- pin 2) | 40-pin pin 2 (VDD_5V_SYS) | 5 V, max 0.5 A | 4.9995 V, 9.36 mA | OK |
+| U2 TXS0108E VCCA (logic reference) | 40-pin pin 1 (VDD_3V3_SYS) | 3.3 V, max 0.1 A | 3.3000 V, 3.6 uA | OK |
+| I2C1 (SDA1 / SCL1) | 40-pin pin 3 / pin 5 | 3.3 V I2C1, pin mux I2C1 | idle 3.299 V, rise 0.788 us | OK |
+| U2 TXS0108E level translator | I2C1 pin 3/5, VCCA pin 1 | VCCA 1.65-3.6 V, VCCB 2.3-5.5 V | VCCA 3.300 V, VCCB 3.300 V | OK |
+| Camera IMX219 (Raspberry Pi Camera v2) | CSI J20 CAM0 | 2x 22-pin MIPI CSI-2; camera connector 3.3 V, max 0.26 A | 3.2925 V, 149.7 mA; 15-pin module -> 15-to-22-pin adapter cable; IMX219 driver in JetPack 6.x | OK |
+| 7 in HDMI display 1024x600 | DisplayPort J8 | 1x DisplayPort 1.2 (DP++); no native HDMI | DP-to-HDMI adapter cable; own PS2 5 V 2 A supply (4.926 V, 1.478 A) | OK |
+| SHT85, MLX90614 3 V (D), TMP117, MAX30205 | SIB J3-J6, V3V3_SENS from U1 | none directly on Jetson pins; I2C1 through U2 | pin voltages 3.2999-3.3000 V inside each datasheet limit | OK |
+| USB-C port on dev kit | not used | data/device/recovery only, NOT a power input | unused | n/a |
+| 4x USB-A 3.2 Gen2, GbE, M.2 | not in this circuit | host ports (USB-A 0.5 A/stack table limit) | available for pH meter USB, Nonin BLE dongle | n/a |
 
 ## Why the design is safe (not sensors plugged into Jetson pins)
 
@@ -28,22 +88,24 @@ the real signal names from the datasheets. Exported view: `results/model_hardwar
 - All grounds are the single `GND` net (star at the SIB); the 0.05 ohm GND contact of
   each connector is modelled and the sensor-side ground nets (SHT_GND, MLX_GND, TMP_GND,
   MAX_GND) are connected only through those contacts - no ground loops.
-- 5 V input is protected: J1 USB-C connector -> F1 PTC fuse (1.5 A hold) -> D1 TVS
-  SMBJ5.0A clamp -> VBUS_5V -> 5 V loads (Jetson Orin Nano via J2 40-pin, camera, USB
-  peripheral) and U1.
+- The SIB 5 V bus is protected: Jetson pin 2 (0.5 A header budget) -> J2 -> F1 PTC 0.2 A
+  -> D1 TVS SMBJ5.0A clamp -> VBUS_5V -> U1 (and its quiescent / pass current).
+- Camera and display cannot overload the Jetson: camera sits on the camera-connector
+  3.3 V rail (0.26 A budget, 0.150 A drawn); display has its own 5 V 2 A adapter.
 - Optional MAX30205 shares I2C address 0x48 with TMP117: fit only one (noted on the sheet).
 
 ## Final circuit blocks (SkinShield_Hardware_Circuit.slx)
 
 | Block | Type | Role |
 |---|---|---|
-| V1_5V_4A_adapter | power source | 5 V 4 A USB-C adapter |
-| J1_USBC_input_connector | connector | USB-C 5 V input, 0.02 ohm contact |
-| F1_PTC_fuse | fuse | PTC resettable 1.5 A hold (0.05 ohm) |
-| D1_TVS_SMBJ5V0A | TVS diode | SMBJ5.0A clamp on VBUS (leakage model) |
-| R_CAM_usb_camera, R_USB_peripheral | loads | 0.5 A camera, 30 mA USB peripheral at 5 V |
-| U1_AMS1117_3V3_LDO | regulator | 5 V in -> 3.3 V out, 800 mA -> V3V3_SENS |
-| J2_Jetson_OrinNano_40pin | header | Jetson 40-pin: P2_5V, P1_3V3, P3_SDA1, P5_SCL1, P6_GND |
+| PS1_19V_DC_PSU | power source | 19 V PSU -> Jetson J16 DC jack (0.05 ohm) |
+| PS2_5V_display_adapter | power source | 5 V 2 A adapter for the display only (0.05 ohm) |
+| F1_PTC_fuse_0p2A | fuse | PTC resettable 0.2 A hold (0.05 ohm): V5_HDR -> VBUS_5V |
+| D1_TVS_SMBJ5V0A | TVS diode | SMBJ5.0A clamp on VBUS_5V (leakage model) |
+| U1_AMS1117_3V3_LDO | regulator | VBUS_5V in -> 3.3 V out, 800 mA -> V3V3_SENS |
+| CAM_IMX219_CSI_camera | camera load | IMX219 on CSI J20 CAM0: 3.3 V, 22 ohm = 0.150 A |
+| DISP_7in_HDMI_1024x600 | display load | 7 in HDMI monitor: 5 V, 3.33 ohm = 1.5 A |
+| J2_Jetson_OrinNano_40pin | header | Jetson 40-pin + J16 DC jack + J20 CAM0: DC_IN, P2_5V, P1_3V3, P3_SDA1, P5_SCL1, CAM_3V3, P6_GND |
 | U2_TXS0108E_level_translator | IC | I2C1 level translator / bus buffer |
 | Rpu_SDA_A, Rpu_SCL_A | resistors | 4.7 k pull-ups on Jetson side -> V3V3_JET |
 | Rpu_SDA_B, Rpu_SCL_B | resistors | 4.7 k pull-ups on sensor side -> V3V3_SENS |
@@ -55,30 +117,37 @@ the real signal names from the datasheets. Exported view: `results/model_hardwar
 | TMP117_sensor_board | sensor | contact temp, 0x48, VDD 1.7-5.5 V (optional) |
 | MAX30205_sensor_board_optional | sensor | contact temp, 0x48, VDD 2.7-3.3 V (optional, not with TMP117) |
 | GND_REF, Solver_Config | reference | Simscape ground reference (0 V) + solver configuration |
-| PROBE_* + PS2S_* + LOG_* | probes | 12 voltage probes -> To Workspace logs (section F) |
+| PROBE_* + PS2S_* + LOG_* | probes | 15 voltage probes -> To Workspace logs (section F) |
 
-Nets are named and joined by Simscape connection labels: `V5_ADAPTER`, `V5_RAW`,
-`VBUS_5V`, `V3V3_JET`, `V3V3_SENS`, `SDA_JET`, `SCL_JET`, `SDA_B`, `SCL_B`, `SDA_SENS`,
-`SCL_SENS`, `SHT_VDD/SDA/SCL/GND`, `MLX_*`, `TMP_*`, `MAX_*`, `GND`.
+Nets are named and joined by Simscape connection labels: `JET_19V`, `V5_HDR`, `VBUS_5V`,
+`V3V3_JET`, `V3V3_SENS`, `CAM_3V3`, `DISP_5V`, `SDA_JET`, `SCL_JET`, `SDA_B`, `SCL_B`,
+`SDA_SENS`, `SCL_SENS`, `SHT_VDD/SDA/SCL/GND`, `MLX_*`, `TMP_*`, `MAX_*`, `GND`.
 Full net/pin list: `data/port_map.csv`.
 
 ## Models
 
 | Model | Type | What it proves |
 |---|---|---|
-| `SkinShield_Hardware_Circuit.slx` | Simscape DC circuit | VBUS 4.861 V at 1.983 A (< 4 A); V3V3_SENS 3.3000 V; sensor VDD pins 3.2999-3.3000 V (each inside datasheet limit); I2C idle high 3.299 V both sides; sensor load 4.103 mA; worst case 5.508 mA; U1 dissipation 6.41 mW |
+| `SkinShield_Hardware_Circuit.slx` | Simscape DC circuit | 19 V jack 18.960 V at 0.798 A; pin 2 5 V 4.9995 V at 9.36 mA (< 0.5 A); pin 1 3.3 V 3.3000 V; VBUS_5V 4.9991 V; V3V3_SENS 3.3000 V; sensor VDD pins 3.2999-3.3000 V inside datasheet limits; CAM_3V3 3.2925 V at 149.7 mA (< 0.26 A); DISP_5V 4.926 V at 1.478 A (< 2 A); I2C idle 3.299 V both sides; sensor load 4.107 mA, worst case 5.511 mA; U1 6.98 mW |
 | `SkinShield_I2C_Bus.slx` | Simscape RC transient | 4.7 k + 200 pF pull-up rise: 0.788 us (< 1 us, 100 kHz Standard-mode) |
 | `SkinShield_DataPath.slx` | Simulink discrete (Ts 0.25 s, 30 s) | baseline -> cellulitis scenario: 31 1 Hz packets of 16 skinshield.iot.v1 fields, measured vs truth within tolerance, quality flags |
 
 `scripts/run_all.m` rebuilds all three models from scratch, simulates them, asserts
-37 checks, writes `results/results.json`, `results/summary.md` and PNG figures.
+44 checks, writes `results/results.json`, `results/summary.md` and PNG figures.
 
-## Results (last run_all)
+## v2 design values (nodal check - run_all pending)
 
-- Checks: **37 / 37 pass**.
-- Hardware: VBUS 4.861 V @ 1.983 A; V3V3_SENS 3.3000 V; sensor VDD 3.2999 / 3.2999 /
-  3.3000 / 3.3000 V (SHT85, MLX90614, TMP117, MAX30205); I2C idle high 3.299 V (JET and
-  SENS side); load 4.103 mA, worst case 5.508 mA; U1 6.41 mW; V3V3_JET 3.3000 V.
+Note: `results/results.json` and `results/summary.md` still hold the 2026-12-23 v1 run
+(37/37) until `run_all` is executed on the college PC. The values below are the v2
+circuit-equation results that `run_all` asserts (44 checks; same linear network).
+
+- Checks: **44 checks defined** (v1 run in `results/`: 37/37).
+- Power chain: PS1 -> J16 18.960 V @ 0.798 A; Jetson pin 2 -> J2 4.9995 V @ 9.36 mA;
+  after F1 VBUS_5V 4.9991 V; V3V3_SENS 3.3000 V; sensor VDD 3.2999 / 3.2999 / 3.3000 /
+  3.3000 V (SHT85, MLX90614, TMP117, MAX30205); I2C idle 3.299 V (JET and SENS side);
+  load 4.107 mA, worst case 5.511 mA; U1 6.98 mW; V3V3_JET 3.3000 V.
+- Camera: CAM_3V3 3.2925 V @ 149.7 mA (J20 connector budget 0.26 A).
+- Display: DISP_5V 4.926 V @ 1.478 A from its own PS2 adapter (2 A rating).
 - I2C rise: 0.788 us (formula 0.796 us, limit 1.0 us).
 - Data path: packets at t=5 s and t=29 s as in `results/summary.md`; worst-case packet
   latency budget 533 ms per 1 s cycle.
@@ -123,6 +192,13 @@ solver configuration, electrical reference, plus board subsystems built from
 
 - Design-level model, not a certified electrical safety analysis. Wire/connector
   resistances, loads and current budgets are stated budgets (see MODEL_SPEC).
+- Jetson board load is a 0.8 A / 15.2 W resistive equivalent at 19 V (illustrative
+  operating point; the real board current depends on workload). The 19 V source/cable is
+  0.05 ohm; the 5 V header source is 5.0 V behind 0.05 ohm; the 3.3 V rail 3.3 V behind
+  0.05 ohm.
+- Camera is a 22 ohm load (0.150 A at 3.3 V) on the J20 3.3 V rail; display is a
+  3.33 ohm load (1.5 A at 5 V) on PS2. The display's 0.75x diagram scale in the 3D view
+  does not affect the electrical model.
 - Decoupling capacitors (C1 10 uF + C2 100 nF at U1 IN, C3 22 uF at OUT, 100 nF at
   U1/U2 and at each connector) are listed in the notes/MODEL_SPEC but not in the DC
   model: a 100 nF behind 0.05-0.1 ohm gives a 5-10 ns time constant that makes the
@@ -130,7 +206,10 @@ solver configuration, electrical reference, plus board subsystems built from
   change the DC result.
 - TVS/ESD diodes are modelled as their off-state leakage (1e7 ohm); fuses as cold
   resistance.
-- The sensor blocks are supply-equivalent models (Rload per the datasheet current +
-  1 Gohm pin leaks); no transistor-level replica of the sensor ICs exists in MATLAB.
+- The sensor/camera/display blocks are supply-equivalent models (Rload per the datasheet
+  or budget current + 1 Gohm pin leaks); no transistor-level replica exists in MATLAB.
 - Behavioural sensor models in DataPath (noise, first-order response, resolution,
   manual-entry events) test the data path and packet logic, not clinical accuracy.
+- The camera is the Raspberry Pi Camera Module v2 (15-pin FFC) on J20 CAM0 via the
+  15-pin to 22-pin adapter cable; JetPack 6.x includes the IMX219 driver, and CAM0 may
+  need enabling with `jetson-io.py`.

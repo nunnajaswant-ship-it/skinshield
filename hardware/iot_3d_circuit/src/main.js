@@ -2,9 +2,12 @@ import * as THREE from 'three';
 import { OrbitControls } from '../vendor/OrbitControls.js';
 
 // =====================================================================
-// SkinShield Sensor Interface Board - 3D reference circuit (three.js)
-// Data source: Simulink model results/summary.md + data/port_map.csv
-// Units: 1 unit = 1 cm. Y is up. Board tops at y ~ 0.16-0.2.
+// SkinShield Sensor Interface Board - 3D reference circuit (three.js) v2
+// FINAL topology: 19 V PSU -> Jetson J16 DC jack; Jetson 40-pin pin 2 5 V
+// -> SIB J2 -> F1 0.2 A -> VBUS_5V -> U1 LDO -> V3V3_SENS -> sensors;
+// camera IMX219 on CSI J20 CAM0; 7" HDMI display on DisplayPort J8
+// (own 5 V adapter). Data source: Simulink model results/summary.md +
+// data/port_map.csv. Units: 1 unit = 1 cm. Y is up.
 // =====================================================================
 
 const app = document.getElementById('app');
@@ -22,10 +25,10 @@ scene.background = new THREE.Color(0x070d16);
 scene.fog = new THREE.Fog(0x070d16, 70, 140);
 
 const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 400);
-camera.position.set(-5.0, 29, 34);
+camera.position.set(2.0, 34.5, 46.5);
 
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.target.set(-5.0, 0, 1.0);
+controls.target.set(3.2, 0, 0.8);
 controls.enableDamping = true;
 controls.dampingFactor = 0.08;
 controls.maxPolarAngle = Math.PI * 0.49;
@@ -89,7 +92,9 @@ const M = {
   green: new THREE.MeshStandardMaterial({ color: 0x1f6b3a, roughness: 0.6 }),
   brass: new THREE.MeshStandardMaterial({ color: 0xc8a24a, roughness: 0.4, metalness: 0.9 }),
   hole: new THREE.MeshStandardMaterial({ color: 0x05080c, roughness: 0.9 }),
-  led: new THREE.MeshStandardMaterial({ color: 0x3bd17f, emissive: 0x1c7a44, emissiveIntensity: 1.5, roughness: 0.4 })
+  led: new THREE.MeshStandardMaterial({ color: 0x3bd17f, emissive: 0x1c7a44, emissiveIntensity: 1.5, roughness: 0.4 }),
+  screen: new THREE.MeshStandardMaterial({ color: 0x0d2a40, roughness: 0.25, metalness: 0.1, emissive: 0x0b2a3d, emissiveIntensity: 0.75 }),
+  lens: new THREE.MeshStandardMaterial({ color: 0x13293f, roughness: 0.15, metalness: 0.55 })
 };
 
 // ------------------------------- registry --------------------------------
@@ -136,8 +141,8 @@ addPart('SIB', {
   name: 'Sensor Interface Board (SIB)',
   type: 'BOARD',
   short: 'Sensor Interface Board (SIB)',
-  desc: 'The interface PCB between the 5 V supply, the Jetson 40-pin header and the four I2C sensor boards. Holds the 3.3 V LDO (U1), the TXS0108E I2C buffer (U2), pull-ups, series resistors, ESD diodes, the fuse/TVS and connectors J1-J6. All sensor supply pins come from V3V3_SENS on this board - never directly from a Jetson pin.',
-  specs: [['Size', '160 x 110 mm (prototype)'], ['Layers', '2 (prototype)'], ['Ground', 'single GND star net'], ['Key ICs', 'U1 AMS1117-3.3, U2 TXS0108E']]
+  desc: 'The interface PCB between the Jetson Orin Nano 40-pin header and the four I2C sensor boards. It takes 5 V from Jetson pin 2 via J2 (V5_HDR, 0.5 A header budget), protects it with F1 0.2 A PTC and D1 TVS, and makes the dedicated sensor rail V3V3_SENS with U1 AMS1117-3.3. U2 TXS0108E isolates the Jetson I2C1 pins from the sensor bus. Sensor VDD pins come from V3V3_SENS only - never directly from a Jetson pin. The 3.3 V pin from the Jetson (J2 pin 2) is only the U2 logic reference.',
+  specs: [['Size', '160 x 110 mm (prototype)'], ['Layers', '2 (prototype)'], ['5 V input', 'J2 pin 1 ← Jetson pin 2 (V5_HDR)'], ['Fuse', 'F1 PTC 0.2 A hold'], ['Key ICs', 'U1 AMS1117-3.3, U2 TXS0108E'], ['Ground', 'single GND star net']]
 }, sibBoardMesh, {}, new THREE.Vector3(0, 0.55, -5.9));
 // board belongs to the sib group for clicks only on its mesh -> clear group tagging side effects
 // mounting holes
@@ -148,20 +153,6 @@ addPart('SIB', {
 box(sib, 15.4, 0.012, 0.05, M.white, 0, 0.168, -5.15);
 box(sib, 15.4, 0.012, 0.05, M.white, 0, 0.168, 5.15);
 
-// ------------------------------- J1 USB-C input -------------------------
-{
-  const g = grp(sib, -7.35, 0.16, -0.6);
-  box(g, 1.25, 0.55, 0.95, M.metalDark, 0, 0.275, 0);
-  box(g, 1.0, 0.3, 0.55, M.hole, -0.1, 0.3, 0);          // opening
-  box(g, 0.12, 0.5, 1.0, M.metal, -0.52, 0.28, 0);         // flange
-  addPart('J1', {
-    name: 'J1 · USB-C 5 V input', type: 'CONNECTOR',
-    short: 'J1 · USB-C 5 V input',
-    desc: 'USB-C receptacle on the SIB. Brings the 5 V 4 A adapter supply onto the board; 0.02 ohm contact resistance is included in the model.',
-    specs: [['Contact', '0.02 Ω'], ['In net', 'V5_ADAPTER (5.000 V)'], ['Out net', 'V5_RAW → F1'], ['Current', '1.983 A total']]
-  }, g, { A: new THREE.Vector3(-0.7, 0.22, 0), B: new THREE.Vector3(0.7, 0.22, 0) }, new THREE.Vector3(0, 0.95, 0));
-}
-
 // ------------------------------- F1 PTC fuse ---------------------------
 {
   const g = grp(sib, -5.0, 0.16, -2.45);
@@ -169,10 +160,10 @@ box(sib, 15.4, 0.012, 0.05, M.white, 0, 0.168, 5.15);
   box(g, 0.62, 0.02, 0.5, M.cream, 0, 0.51, 0);
   box(g, 0.16, 0.52, 0.64, M.chip, 0, 0.25, 0);
   addPart('F1', {
-    name: 'F1 · PTC resettable fuse', type: 'FUSE',
-    short: 'F1 · PTC fuse 1.5 A',
-    desc: 'PTC resettable fuse, 1.5 A hold, in series with the 5 V input. Protects the SIB and downstream wiring from a short circuit. Modelled as 0.05 ohm cold resistance.',
-    specs: [['Hold current', '1.5 A'], ['Cold resistance', '0.05 Ω (model)'], ['Between', 'V5_RAW → VBUS_5V']]
+    name: 'F1 · PTC resettable fuse 0.2 A', type: 'FUSE',
+    short: 'F1 · PTC fuse 0.2 A',
+    desc: 'PTC resettable fuse, 0.2 A hold, in series between the Jetson 40-pin 5 V feed (V5_HDR from pin 2 via J2, 0.5 A header budget) and the SIB 5 V bus VBUS_5V. It protects the Jetson 5 V pin if the SIB or harness shorts. Modelled as 0.05 ohm cold resistance.',
+    specs: [['Hold current', '0.2 A'], ['Cold resistance', '0.05 Ω (model)'], ['Between', 'V5_HDR → VBUS_5V'], ['Source', 'Jetson pin 2 via J2 (0.5 A max)']]
   }, g, { 1: new THREE.Vector3(-0.55, 0.34, 0), 2: new THREE.Vector3(0.55, 0.34, 0) }, new THREE.Vector3(0, 0.95, 0));
 }
 
@@ -223,8 +214,8 @@ box(sib, 15.4, 0.012, 0.05, M.white, 0, 0.168, 5.15);
   addPart('U1', {
     name: 'U1 · AMS1117-3.3 LDO regulator', type: 'REGULATOR',
     short: 'U1 · AMS1117-3.3 LDO',
-    desc: 'Dedicated 3.3 V low-dropout regulator (AMS1117-3.3, 800 mA). Input VBUS_5V, output the separate sensor rail V3V3_SENS. This is the ONLY supply for the sensor VDD pins - sensors never run from a Jetson 3V3 pin.',
-    specs: [['Output', '3.3 V, 800 mA'], ['Dropout', '~1.1 V @ 1 A'], ['Quiescent', '5 mA (model 1000 Ω)'], ['Dissipation', '6.41 mW measured'], ['Decoupling', 'C1 10 µF + C2 100 nF in, C3 22 µF out']]
+    desc: 'Dedicated 3.3 V low-dropout regulator (AMS1117-3.3, 800 mA). Input VBUS_5V from F1, output the separate sensor rail V3V3_SENS. This is the ONLY supply for the sensor VDD pins - sensors never run from a Jetson 3V3 pin.',
+    specs: [['Output', '3.3 V, 800 mA'], ['Dropout', '~1.1 V @ 1 A'], ['Quiescent', '5 mA (model 1000 Ω)'], ['Dissipation', '6.98 mW (design)'], ['Decoupling', 'C1 10 µF + C2 100 nF in, C3 22 µF out']]
   }, g, { IN: new THREE.Vector3(-0.65, 0.3, 0), OUT: new THREE.Vector3(0.65, 0.3, 0), GND: new THREE.Vector3(0, 0.3, 0.5) }, new THREE.Vector3(0, 0.95, 0));
 }
 {
@@ -282,20 +273,6 @@ box(sib, 15.4, 0.012, 0.05, M.white, 0, 0.168, 5.15);
   }, g, { p: new THREE.Vector3(-0.2, 0.18, 0), n: new THREE.Vector3(0.2, 0.18, 0) }, new THREE.Vector3(0, 0.72, 0));
 }
 
-// ------------------------------- assembled 5 V loads (camera / USB) -----
-function loadBlock(id, x, z, title, descText, specs) {
-  const g = grp(sib, x, 0.16, z);
-  box(g, 0.95, 0.55, 0.8, M.green, 0, 0.275, 0);          // terminal block
-  box(g, 0.5, 0.14, 0.42, M.chip, 0, 0.62, 0);            // load resistor on top
-  box(g, 0.14, 0.14, 0.14, M.metal, -0.36, 0.62, 0.28);
-  box(g, 0.14, 0.14, 0.14, M.metal, 0.36, 0.62, 0.28);
-  cyl(g, 0.1, 0.1, 0.06, M.metal, -0.28, 0.58, -0.25, 12);
-  cyl(g, 0.1, 0.1, 0.06, M.metal, 0.28, 0.58, -0.25, 12);
-  addPart(id, { name: id + ' · ' + title, type: 'LOAD', short: id + ' · ' + title, desc: descText, specs }, g, { 1: new THREE.Vector3(-0.6, 0.42, 0), 2: new THREE.Vector3(0.6, 0.42, 0) }, new THREE.Vector3(0, 1.1, 0));
-}
-loadBlock('R_CAM', -5.3, 1.2, 'USB camera load (0.5 A)', '5 V load modelling the assembled USB camera on VBUS: 0.5 A at 5 V = 10 Ω equivalent. Connects VBUS_5V to GND.', [['Load', '0.5 A @ 5 V'], ['Equivalent', '10 Ω'], ['Net', 'VBUS_5V → GND']]);
-loadBlock('R_USB', -5.3, 2.6, 'USB peripheral load (30 mA)', '5 V load modelling the assembled USB peripheral (serial link) on VBUS: 30 mA at 5 V = 166.7 Ω equivalent.', [['Load', '30 mA @ 5 V'], ['Equivalent', '166.7 Ω'], ['Net', 'VBUS_5V → GND']]);
-
 // ------------------------------- chip resistors ------------------------
 function chipResistor(id, x, z, labelText, desc, specs, lvl = 0) {
   const g = grp(sib, x, 0.16, z);
@@ -342,8 +319,8 @@ esdDiode('D3', 5.8, 3.2, 'SCL_SENS', 1);
   addPart('J2', {
     name: 'J2 · harness header to Jetson 40-pin', type: 'CONNECTOR',
     short: 'J2 · harness header (5 pins)',
-    desc: '5-pin header on the SIB carrying 5V, 3V3, SDA1, SCL1 and GND between the SIB and the Jetson Orin Nano 40-pin header. Pin map: 5V → Jetson pin 2, 3V3 → pin 1, SDA1 → pin 3, SCL1 → pin 5, GND → pin 6.',
-    specs: [['Pin 1', '5V → Jetson pin 2'], ['Pin 2', '3V3 → Jetson pin 1'], ['Pin 3', 'SDA1 → Jetson pin 3'], ['Pin 4', 'SCL1 → Jetson pin 5'], ['Pin 5', 'GND → Jetson pin 6']]
+    desc: '5-pin header on the SIB wired to the Jetson Orin Nano 40-pin header. 5 V flows FROM Jetson pin 2 into the SIB (net V5_HDR -> F1 -> VBUS_5V, header limit 0.5 A); 3.3 V from pin 1 is the U2 A-side logic reference only (V3V3_JET, 0.1 A limit); SDA1 <-> pin 3, SCL1 <-> pin 5, GND <-> pin 6.',
+    specs: [['Pin 1', '5V ← Jetson pin 2 (0.5 A max)'], ['Pin 2', '3V3 ← Jetson pin 1 (ref only)'], ['Pin 3', 'SDA1 ↔ Jetson pin 3'], ['Pin 4', 'SCL1 ↔ Jetson pin 5'], ['Pin 5', 'GND ↔ Jetson pin 6']]
   }, g, pins, new THREE.Vector3(0, 1.0, 0));
 }
 
@@ -375,7 +352,7 @@ for (const [jid, zc] of Object.entries(JX)) {
     name: 'GND star point (0 V reference)', type: 'REFERENCE',
     short: 'GND · 0 V star point',
     desc: 'Single star ground node of the SIB (circuit 0 V). Every GND pin (D1, C1-C5, U1, U2, J2, J3-J6, D2, D3, loads) returns here - no separate grounds, no ground loops. Sensor grounds return through the connector GND contacts (0.05 ohm).',
-    specs: [['Potential', '0 V'], ['Topology', 'single star, separate sensor GND returns'], ['Measured shift', '< 0.3 µV']]
+    specs: [['Potential', '0 V'], ['Topology', 'single star, separate sensor GND returns'], ['Design shift', '< 0.3 µV']]
   }, g, { g: new THREE.Vector3(0, 0.4, 0) }, new THREE.Vector3(0, 0.9, 0));
 }
 
@@ -401,47 +378,68 @@ scene.add(jetson);
 
   // 40-pin header block
   box(jetson, 1.15, 0.52, 5.45, M.black, -4.55, 0.44, 0);
-  // 40 gold pins, pins 1..6 near +z side
+  // 40 gold pins
   for (let col = 0; col < 20; col++) {
     const pz = 2.47 - col * 0.26;
-    const odd = 2 * col + 1, even = 2 * col + 2;
-    // row A (outer): odd pins, row B (inner): even pins
     box(jetson, 0.12, 0.42, 0.12, M.gold, -4.7, 0.78, pz);
     box(jetson, 0.12, 0.42, 0.12, M.gold, -4.4, 0.78, pz);
-    void odd; void even;
   }
   // pin 1 marker
   cyl(jetson, 0.08, 0.08, 0.03, M.white, -3.95, 0.19, 2.47, 12);
 
-  // USB-A ports (right edge, 4)
+  // USB-A host ports (right edge, 4)
   for (let i = 0; i < 4; i++) {
     const uz = -2.35 + i * 1.25;
     box(jetson, 0.82, 0.62, 1.18, M.metal, 4.86, 0.5, uz);
     box(jetson, 0.12, 0.28, 0.85, M.hole, 5.24, 0.52, uz);
   }
-  // back edge ports: HDMI, USB-C power, RJ45, microSD
-  box(jetson, 0.9, 0.36, 0.5, M.metal, -2.6, 0.33, -3.9);     // HDMI
-  box(jetson, 0.9, 0.36, 0.5, M.metal, -1.2, 0.33, -3.9);     // USB-C (power)
-  box(jetson, 1.25, 0.7, 0.75, M.metal, 1.0, 0.5, -3.95);     // RJ45
-  box(jetson, 0.75, 0.12, 0.35, M.metal, 2.6, 0.22, -3.95);   // microSD
-  // small periph ICs / inductors decorative
+
+  // ---- back edge (z = -4): J16 DC jack, J8 DisplayPort, USB-C (data only), RJ45, microSD
+  // J16 DC jack (19 V) - barrel
+  box(jetson, 1.0, 0.62, 0.72, M.black, -3.3, 0.4, -3.88);
+  {
+    const ring = cyl(jetson, 0.36, 0.36, 0.12, M.metal, -3.3, 0.42, -4.26, 20); ring.rotation.x = Math.PI / 2;
+    const bore = cyl(jetson, 0.25, 0.25, 0.16, M.hole, -3.3, 0.42, -4.28, 18); bore.rotation.x = Math.PI / 2;
+  }
+  // J8 DisplayPort (DP 1.2, DP++)
+  box(jetson, 1.15, 0.44, 0.55, M.metal, -1.55, 0.34, -3.92);
+  box(jetson, 0.92, 0.24, 0.1, M.hole, -1.55, 0.34, -4.21);
+  // USB-C (data / device / recovery ONLY - not a power input on the Orin Nano dev kit)
+  box(jetson, 0.62, 0.3, 0.5, M.metalDark, -0.45, 0.28, -3.92);
+  box(jetson, 0.44, 0.12, 0.1, M.hole, -0.45, 0.28, -4.19);
+  // RJ45 gigabit Ethernet
+  box(jetson, 1.3, 0.72, 0.78, M.metal, 1.05, 0.5, -3.96);
+  box(jetson, 0.95, 0.4, 0.1, M.hole, 1.05, 0.46, -4.36);
+  // microSD
+  box(jetson, 0.9, 0.14, 0.36, M.metalDark, 2.85, 0.2, -3.96);
+
+  // ---- CSI connectors J20 (CAM0) / J21 (CAM1): 22-pin, 0.5 mm
+  for (const [cx, used] of [[-3.85, true], [-2.72, false]]) {
+    box(jetson, 0.95, 0.34, 0.66, M.black, cx, 0.34, 3.08);
+    box(jetson, 0.78, 0.06, 0.16, M.gold, cx, 0.52, 3.28);   // contact row (front)
+    if (used) box(jetson, 0.95, 0.04, 0.08, M.led, cx, 0.52, 2.74); // CAM0 active marker
+  }
+  // misc IC + status LED
   box(jetson, 1.2, 0.16, 0.8, M.chip, 3.3, 0.24, 2.8);
-  box(jetson, 0.9, 0.25, 0.9, M.chip, -3.4, 0.295, 3.1);
-  // status LED
-  cyl(jetson, 0.1, 0.1, 0.06, M.led, -3.1, 0.2, 2.9, 12);
+  cyl(jetson, 0.1, 0.1, 0.06, M.led, 4.25, 0.2, 2.4, 12);
 
   const pins = {
     P1_3V3: new THREE.Vector3(-4.7, 1.0, 2.47),
     P2_5V: new THREE.Vector3(-4.4, 1.0, 2.47),
     P3_SDA1: new THREE.Vector3(-4.7, 1.0, 2.21),
     P5_SCL1: new THREE.Vector3(-4.7, 1.0, 1.69),
-    P6_GND: new THREE.Vector3(-4.4, 1.0, 1.69)
+    P6_GND: new THREE.Vector3(-4.4, 1.0, 1.69),
+    DC_IN: new THREE.Vector3(-3.3, 0.42, -4.36),
+    DP: new THREE.Vector3(-1.55, 0.34, -4.26),
+    CAM_3V3: new THREE.Vector3(-4.08, 0.55, 3.08),
+    CAM_GND: new THREE.Vector3(-3.62, 0.55, 3.08),
+    CSI_CAM0: new THREE.Vector3(-3.85, 0.55, 3.42)
   };
   addPart('JETSON', {
     name: 'Jetson Orin Nano Developer Kit', type: 'BOARD',
     short: 'Jetson Orin Nano Dev Kit',
-    desc: 'The main compute board (40-pin header). Connections used: pin 1 = 3.3 V logic reference (to SIB 3V3), pin 2 = 5 V supply (to SIB J2 5V), pin 3 = I2C1 SDA1, pin 5 = I2C1 SCL1, pin 6 = GND. The 1.5 A board load is on the 5 V rail. Only five header pins are used by the SIB harness.',
-    specs: [['Header', '40-pin (2x20), 2.54 mm'], ['Pin 1', '3.3 V ref (V3V3_JET)'], ['Pin 2', '5 V (VBUS_5V)'], ['Pin 3', 'I2C1 SDA1'], ['Pin 5', 'I2C1 SCL1'], ['Pin 6', 'GND'], ['Board load', '1.5 A @ 5 V']]
+    desc: 'Main compute board. Power enters ONLY through J16 DC jack (barrel, 9-20 V, 4.2 A max) from the included 19 V PSU - the USB-C port is data/device/recovery only and cannot power the board. 40-pin header: pin 2 = 5 V output to the SIB (V5_HDR, 0.5 A budget; SIB draws ~9.4 mA), pin 1 = 3.3 V logic reference only (0.1 A budget), pin 3 = I2C1 SDA1, pin 5 = I2C1 SCL1, pin 6 = GND. Camera: CSI J20 CAM0 (22-pin) supplies 3.3 V (0.26 A budget) to the IMX219 module. Display: J8 DisplayPort 1.2 (DP++) drives the 7 in HDMI monitor through a DP-to-HDMI adapter.',
+    specs: [['Power input', 'J16 DC jack 9-20 V · 19 V PSU · 4.2 A max'], ['Board load (model)', '0.8 A @ 19 V = 15.2 W'], ['40-pin pin 2', '5 V out 0.5 A max → SIB'], ['40-pin pin 1', '3.3 V out 0.1 A max → ref only'], ['I2C1', 'pin 3 SDA1 · pin 5 SCL1'], ['Camera', 'J20 CAM0 22-pin · 3.3 V 0.26 A · IMX219'], ['Display', 'J8 DisplayPort 1.2 (DP++) · no HDMI port'], ['USB', '4x USB-A 3.2 Gen2 · USB-C data only']]
   }, jetson, pins, new THREE.Vector3(0, 2.2, 0.4));
 }
 
@@ -457,19 +455,19 @@ const SENSORS = [
 const sensorDesc = {
   SHT85: {
     desc: 'Sensirion SHT85 temperature + relative humidity sensor on a breakout board. I2C address 0x44 (fixed). VDD 2.15-5.5 V, max measurement current 1.5 mA (600 µA typ), accuracy ±1.5 %RH / ±0.1 °C typ, 0.01 resolution. Chip pins: 1 SCL, 2 VDD, 3 VSS, 4 SDA. Supplied from V3V3_SENS (3.2999 V measured at the pin).',
-    specs: [['I2C address', '0x44'], ['VDD limit', '2.15 → 5.5 V'], ['Pin voltage', '3.2999 V (measured)'], ['Current', '1.5 mA max'], ['Chip pins', '1 SCL · 2 VDD · 3 VSS · 4 SDA'], ['Board pins', 'VDD / SDA / SCL / GND']]
+    specs: [['I2C address', '0x44'], ['VDD limit', '2.15 → 5.5 V'], ['Pin voltage', '3.2999 V (design)'], ['Current', '1.5 mA max'], ['Chip pins', '1 SCL · 2 VDD · 3 VSS · 4 SDA'], ['Board pins', 'VDD / SDA / SCL / GND']]
   },
   MLX90614: {
     desc: 'Melexis MLX90614 3 V medical-accuracy (D) infrared thermometer on a breakout board, TO-39 metal can. I2C/SMBus address 0x5A. VDD 2.6-3.6 V only (the 3 V version; never fit the 5 V "A" version), max supply current 2.0 mA. Measures lesion / perilesional / contralateral spot temperatures. TO-39 pins: 1 SCL/Vz, 2 SDA/PWM, 3 VDD, 4 VSS.',
-    specs: [['I2C address', '0x5A'], ['VDD limit', '2.6 → 3.6 V (3 V version!)'], ['Pin voltage', '3.2999 V (measured)'], ['Current', '2.0 mA max'], ['Chip pins', '1 SCL · 2 SDA · 3 VDD · 4 VSS'], ['Accuracy', '±0.2 °C medical (body range)']]
+    specs: [['I2C address', '0x5A'], ['VDD limit', '2.6 → 3.6 V (3 V version!)'], ['Pin voltage', '3.2999 V (design)'], ['Current', '2.0 mA max'], ['Chip pins', '1 SCL · 2 SDA · 3 VDD · 4 VSS'], ['Accuracy', '±0.2 °C medical (body range)']]
   },
   TMP117: {
     desc: 'TI TMP117 high-accuracy contact temperature sensor on a breakout board (optional). I2C address 0x48 (ADD0=GND). VDD 1.7-5.5 V, 3.5 µA average at 1 Hz conversion. WSON-6 pins: 1 SCL, 2 GND, 5 V+, 6 SDA. Optional - if both TMP117 and MAX30205 are fitted they conflict on 0x48 (re-strap TMP117 or fit one).',
-    specs: [['I2C address', '0x48 (optional)'], ['VDD limit', '1.7 → 5.5 V'], ['Pin voltage', '3.3000 V (measured)'], ['Current', '3.5 µA avg @ 1 Hz'], ['Chip pins', '1 SCL · 2 GND · 5 V+ · 6 SDA'], ['Accuracy', '±0.1 °C max (-20..50 °C)']]
+    specs: [['I2C address', '0x48 (optional)'], ['VDD limit', '1.7 → 5.5 V'], ['Pin voltage', '3.3000 V (design)'], ['Current', '3.5 µA avg @ 1 Hz'], ['Chip pins', '1 SCL · 2 GND · 5 V+ · 6 SDA'], ['Accuracy', '±0.1 °C max (-20..50 °C)']]
   },
   MAX30205: {
     desc: 'Maxim MAX30205 contact temperature sensor on a breakout board (optional). I2C address 0x48. VDD 2.7-3.3 V, 0.6 mA budget allocation. Optional: do NOT fit it together with TMP117 at default address 0x48 - fit only one.',
-    specs: [['I2C address', '0x48 (optional)'], ['VDD limit', '2.7 → 3.3 V'], ['Pin voltage', '3.3000 V (measured)'], ['Current', '0.6 mA budget'], ['Note', 'do not fit with TMP117 (0x48)']]
+    specs: [['I2C address', '0x48 (optional)'], ['VDD limit', '2.7 → 3.3 V'], ['Pin voltage', '3.3000 V (design)'], ['Current', '0.6 mA budget'], ['Note', 'do not fit with TMP117 (0x48)']]
   }
 };
 
@@ -513,29 +511,106 @@ for (const s of SENSORS) {
 }
 
 // =====================================================================
-// 5 V ADAPTER (V1)
+// 19 V DC POWER SUPPLY (PS1) - feeds Jetson J16 DC jack
 // =====================================================================
-const adapter = new THREE.Group();
-adapter.position.set(-23.0, 0, 0.2);
-scene.add(adapter);
+const psu = new THREE.Group();
+psu.position.set(-22.8, 0, -2.4);
+scene.add(psu);
 {
-  box(adapter, 4.2, 2.4, 2.6, M.white, 0, 1.2, 0);
-  box(adapter, 3.9, 0.25, 2.3, M.cream, 0.05, 2.45, 0);
-  box(adapter, 0.6, 0.9, 1.1, M.metalDark, 2.35, 0.9, 0);       // USB-C socket face
-  box(adapter, 0.12, 0.36, 0.6, M.hole, 2.66, 0.9, 0);
-  addPart('V1', {
-    name: 'V1 · 5 V 4 A USB-C adapter', type: 'POWER SOURCE',
-    short: 'V1 · 5 V 4 A USB-C adapter',
-    desc: 'External 5 V 4 A USB-C wall adapter, the only power source in the system. Its USB-C cable plugs into J1 on the SIB. Output 5.000 V measured at the adapter; VBUS after the cable/connector/fuse is 4.861 V at 1.983 A.',
-    specs: [['Output', '5.0 V, 4 A'], ['Measured I', '1.983 A'], ['Connects to', 'J1 USB-C on SIB'], ['Cable model', '0.02 + 0.05 Ω']]
-  }, adapter, { out: new THREE.Vector3(2.7, 0.9, 0) }, new THREE.Vector3(0, 3.0, 0));
+  box(psu, 4.8, 2.2, 3.0, M.black, 0, 1.1, 0);
+  box(psu, 3.8, 0.05, 2.2, M.cream, 0, 2.23, 0);                 // rating label
+  box(psu, 1.7, 0.03, 0.3, M.orange, -0.85, 2.26, 0.62);        // 19 V marker band
+  const sr = cyl(psu, 0.18, 0.24, 0.5, M.metalDark, 2.48, 0.78, 0, 16); sr.rotation.z = Math.PI / 2; // strain relief
+  addPart('PS1', {
+    name: 'PS1 · 19 V DC power supply (Jetson J16)', type: 'POWER SOURCE',
+    short: 'PS1 · 19 V DC PSU',
+    desc: 'External 19 V DC power supply included with the Jetson Orin Nano Developer Kit - the ONLY power source for the board. Its barrel plug goes into J16 DC jack (9-20 V, 4.2 A max). The dev kit USB-C port is data/device/recovery only and CANNOT power the board. Modelled as 19 V with 0.05 Ω source/cable resistance into the Jetson 0.8 A board load (15.2 W).',
+    specs: [['Output', '19 V DC (jack range 9-20 V)'], ['Design value', '18.960 V @ 0.798 A'], ['Connector', 'Barrel plug → J16 DC jack'], ['Board load', '0.8 A = 15.2 W (23.75 Ω model)'], ['Not a power input', 'USB-C (data only)']]
+  }, psu, { out: new THREE.Vector3(2.76, 0.78, 0) }, new THREE.Vector3(0, 2.9, 0));
+}
+
+// =====================================================================
+// CAMERA - Raspberry Pi Camera Module v2 (IMX219) on CSI J20 CAM0
+// =====================================================================
+const cameraMod = new THREE.Group();
+cameraMod.position.set(-5.2, 0, -12.2);
+scene.add(cameraMod);
+{
+  box(cameraMod, 2.7, 0.16, 2.7, M.senPcb, 0, 0.08, 0);
+  [[-1.17, -1.17], [1.17, -1.17], [-1.17, 1.17], [1.17, 1.17]].forEach(([hx, hz]) => cyl(cameraMod, 0.09, 0.09, 0.18, M.hole, hx, 0.16, hz, 12));
+  box(cameraMod, 1.05, 0.3, 1.05, M.black, 0, 0.31, 0);                 // lens holder
+  cyl(cameraMod, 0.44, 0.46, 0.36, M.black, 0, 0.64, 0, 22);            // lens barrel
+  cyl(cameraMod, 0.33, 0.33, 0.05, M.lens, 0, 0.84, 0, 22);             // front glass
+  box(cameraMod, 1.1, 0.12, 0.34, M.black, 0.5, 0.22, 1.12);            // FFC connector
+  box(cameraMod, 0.9, 0.04, 0.08, M.gold, 0.5, 0.3, 1.27);              // FFC contacts
+  addPart('CAM', {
+    name: 'CAM · Raspberry Pi Camera Module v2 (IMX219)', type: 'CAMERA',
+    short: 'CAM · IMX219 camera (J20 CAM0)',
+    desc: 'Raspberry Pi Camera Module v2 (Sony IMX219, 8 MP) for lesion imaging. The module has a 15-pin FFC connector and plugs into the Jetson 22-pin CSI-2 connector J20 (CAM0) through the 15-pin to 22-pin CSI adapter cable (shown as the ribbon). It draws 3.3 V from the J20 camera connector rail CAM_3V3 (camera connector budget 0.26 A; IMX219 ~0.15 A). JetPack 6.x includes the IMX219 driver; enable CAM0 with jetson-io.py if needed. J21 (CAM1) stays free.',
+    specs: [['Sensor', 'Sony IMX219, 8 MP'], ['Link', '15-pin FFC → 22-pin J20 CAM0'], ['Supply', '3.3 V from J20 · 0.26 A budget'], ['Model load', '22 Ω → 0.150 A'], ['Design CAM_3V3', '3.2925 V @ 149.7 mA'], ['Driver', 'in JetPack 6.x (IMX219)']]
+  }, cameraMod, {
+    VDD: new THREE.Vector3(-1.25, 0.42, 0.95),
+    GND: new THREE.Vector3(-1.25, 0.42, 0.5),
+    CSI: new THREE.Vector3(0.8, 0.3, 1.3)
+  }, new THREE.Vector3(0, 1.25, 0.15));
+}
+
+// =====================================================================
+// DISPLAY - 7 in 1024x600 HDMI monitor on DisplayPort J8 (DP -> HDMI)
+// =====================================================================
+const display = new THREE.Group();
+display.position.set(23.0, 0, 1.5);
+display.rotation.y = -0.30;
+display.scale.setScalar(0.75);
+scene.add(display);
+{
+  box(display, 8.6, 0.24, 4.4, M.black, 0, 0.12, 0.5);                  // base
+  box(display, 1.5, 3.3, 0.7, M.metalDark, 0, 1.8, 0.05);               // neck
+  {
+    const hinge = cyl(display, 0.28, 0.28, 3.6, M.metalDark, 0, 3.45, -0.15, 16); hinge.rotation.z = Math.PI / 2;
+  }
+  const scr = grp(display, 0, 3.45, -0.15);
+  scr.rotation.x = -0.10;                                               // slight lean back
+  box(scr, 15.6, 8.9, 0.5, M.black, 0, 4.45, 0);                        // bezel / panel
+  box(scr, 14.8, 8.1, 0.05, M.screen, 0, 4.5, 0.275);                   // LCD face
+  box(scr, 0.3, 0.07, 0.04, M.led, 6.9, 0.25, 0.28);                    // power LED
+  box(display, 0.5, 1.4, 0.16, M.black, 0, 2.0, -0.5);                  // rear port housing
+  addPart('DISP', {
+    name: 'DISP · 7 in HDMI monitor 1024x600', type: 'DISPLAY',
+    short: 'DISP · 7" HDMI display (1024x600)',
+    desc: '7-inch 1024x600 IPS monitor used to show the SkinShield UI. Video comes from Jetson DisplayPort J8 (DisplayPort 1.2, DP++) through a DP-to-HDMI adapter cable - the Orin Nano dev kit has no native HDMI port. The panel is powered by its own 5 V 2 A adapter (PS2, net DISP_5V), never from the Jetson 40-pin 5 V pin (0.5 A header budget).',
+    specs: [['Panel', '7 in · 1024 x 600'], ['Video in', 'HDMI ← DP 1.2 (DP++) adapter'], ['Power', '5 V 1.5 A from PS2 adapter'], ['Design DISP_5V', '4.926 V @ 1.478 A'], ['Jetson port', 'J8 DisplayPort 1.2 (no HDMI)'], ['Diagram scale', '0.75× (real panel 15.5 x 8.6 cm)']]
+  }, display, {
+    V5: new THREE.Vector3(7.9, 3.8, -0.6),
+    GND: new THREE.Vector3(7.9, 3.1, -0.6),
+    DP: new THREE.Vector3(-3.0, 4.2, -0.6)
+  }, new THREE.Vector3(0, 12.6, 0));
+}
+
+// =====================================================================
+// DISPLAY 5 V ADAPTER (PS2) - own supply for the 7 in monitor
+// =====================================================================
+const dispPsu = new THREE.Group();
+dispPsu.position.set(31.0, 0, 2.6);
+scene.add(dispPsu);
+{
+  box(dispPsu, 2.9, 1.3, 1.8, M.white, 0, 0.65, 0);
+  box(dispPsu, 2.3, 0.06, 1.2, M.cream, 0, 1.33, 0);
+  box(dispPsu, 0.9, 0.025, 0.2, M.orange, -0.5, 1.36, 0.32);
+  box(dispPsu, 0.35, 0.5, 0.7, M.metalDark, -1.55, 0.65, 0);
+  addPart('PS2', {
+    name: 'PS2 · 5 V 2 A display adapter', type: 'POWER SOURCE',
+    short: 'PS2 · 5 V display adapter',
+    desc: 'Dedicated 5 V 2 A USB power adapter for the 7-inch HDMI monitor ONLY. Its 5 V lead feeds the display rail DISP_5V (1.478 A design load; the display is modelled as 1.5 A at 5 V = 3.33 Ω); the return lead joins the display GND and the common star GND. The display must never be powered from the Jetson 40-pin header - pin 2 is limited to 0.5 A and already feeds the SIB.',
+    specs: [['Output', '5 V, 2 A'], ['Load', '7" display · 1.478 A'], ['Design rail', '4.926 V @ 1.478 A'], ['Connects to', 'DISP_5V → display']]
+  }, dispPsu, { P: new THREE.Vector3(-1.78, 0.72, 0.12), N: new THREE.Vector3(-1.78, 0.48, 0.32) }, new THREE.Vector3(0, 1.7, 0));
 }
 
 // =====================================================================
 // FINALIZE PART WORLD COORDINATES
 // =====================================================================
 scene.updateMatrixWorld(true);
-const MAJOR = new Set(['SIB', 'J1', 'U1', 'U2', 'J2', 'J3', 'J4', 'J5', 'J6', 'SHT85', 'MLX90614', 'TMP117', 'MAX30205', 'JETSON', 'V1', 'GND_REF']);
+const MAJOR = new Set(['SIB', 'F1', 'U1', 'U2', 'J2', 'J3', 'J4', 'J5', 'J6', 'SHT85', 'MLX90614', 'TMP117', 'MAX30205', 'JETSON', 'PS1', 'CAM', 'DISP', 'PS2', 'GND_REF']);
 for (const p of PARTS.values()) {
   p.pins = {};
   for (const [k, v] of Object.entries(p.localPins)) p.pins[k] = p.group.localToWorld(v.clone());
@@ -551,10 +626,13 @@ const wireGroup = new THREE.Group();
 scene.add(wireGroup);
 
 function netColor(net) {
-  if (net === 'V5_ADAPTER' || net === 'V5_RAW' || net === 'VBUS_5V') return 0xe5484d;
-  if (net === 'V3V3_SENS') return 0xf5a524;
+  if (net === 'JET_19V') return 0xff5fa2;
+  if (net === 'V5_HDR' || net === 'VBUS_5V' || net === 'DISP_5V') return 0xe5484d;
+  if (net === 'V3V3_SENS' || net === 'CAM_3V3') return 0xf5a524;
   if (net === 'V3V3_JET') return 0xf8c84e;
   if (net === 'GND') return 0x8b98a8;
+  if (net === 'CSI') return 0x22d3ee;
+  if (net === 'DP') return 0xa78bfa;
   if (net.includes('SDA')) return 0x4ea8ff;
   if (net.includes('SCL')) return 0x3ddc84;
   if (net.endsWith('_VDD')) return 0xf5a524;
@@ -566,16 +644,18 @@ function w(id, net, from, to, opts = {}) {
   WIRES.push(Object.assign({ id, net, from, to }, opts));
 }
 
-// --- 5 V input chain
-w('W_ADAPTER_CABLE', 'V5_ADAPTER', ['V1', 'out'], ['J1', 'A'], { kind: 'cable', r: 0.13, title: 'USB-C cable 5 V 4 A' });
-w('W_J1_F1', 'V5_RAW', ['J1', 'B'], ['F1', '1'], { kind: 'trace' });
+// --- 19 V input: PS1 -> Jetson J16 DC jack (routed behind the SIB)
+w('W_PS1_JET_DC', 'JET_19V', ['PS1', 'out'], ['JETSON', 'DC_IN'], {
+  kind: 'cable', r: 0.11, lift: 1.8, title: '19 V DC barrel cable (PS1 → J16)', kindName: '19 V DC barrel cable',
+  via: [[-19.4, 0.95, -4.1], [-12.5, 0.85, -8.6], [-3.0, 0.75, -9.5]]
+});
+
+// --- 5 V: Jetson 40-pin pin 2 -> harness -> J2 -> F1 -> VBUS_5V
+w('W_J2_F1', 'V5_HDR', ['J2', '5V'], ['F1', '1'], { kind: 'trace', r: 0.06 });
 w('W_F1_D1', 'VBUS_5V', ['F1', '2'], ['D1', 'p'], { kind: 'trace' });
 w('W_F1_C1', 'VBUS_5V', ['F1', '2'], ['C1', 'p'], { kind: 'trace' });
 w('W_F1_C2', 'VBUS_5V', ['F1', '2'], ['C2', 'p'], { kind: 'trace' });
 w('W_F1_U1', 'VBUS_5V', ['F1', '2'], ['U1', 'IN'], { kind: 'trace', r: 0.04 });
-w('W_F1_RCAM', 'VBUS_5V', ['F1', '2'], ['R_CAM', '1'], { kind: 'trace' });
-w('W_F1_RUSB', 'VBUS_5V', ['F1', '2'], ['R_USB', '1'], { kind: 'trace' });
-w('W_F1_J2_5V', 'VBUS_5V', ['F1', '2'], ['J2', '5V'], { kind: 'trace', r: 0.04 });
 
 // --- 3V3_SENS rail
 w('W_U1_C3', 'V3V3_SENS', ['U1', 'OUT'], ['C3', 'p'], { kind: 'trace' });
@@ -622,19 +702,30 @@ w('W_RS_SCL_J6', 'SCL_SENS', ['Rs_SCL', '2'], ['J6', 'SCL'], { kind: 'trace' });
 // --- GND net (star to GND_REF)
 const gndMembers = [
   ['D1', 'n'], ['C1', 'n'], ['C2', 'n'], ['U1', 'GND'], ['C3', 'n'], ['C4', 'n'], ['C5', 'n'],
-  ['J2', 'GND'], ['U2', 'GND'], ['D2', 'n'], ['D3', 'n'], ['J3', 'GND'], ['J4', 'GND'], ['J5', 'GND'], ['J6', 'GND'],
-  ['R_CAM', '2'], ['R_USB', '2']
+  ['J2', 'GND'], ['U2', 'GND'], ['D2', 'n'], ['D3', 'n'], ['J3', 'GND'], ['J4', 'GND'], ['J5', 'GND'], ['J6', 'GND']
 ];
 gndMembers.forEach(([pt, pn], i) => {
   w('W_GND_' + pt + '_' + pn, 'GND', [pt, pn], ['GND_REF', 'g'], { kind: 'gnd', r: 0.028 });
 });
 
 // --- harness SIB J2 <-> Jetson 40-pin header
-const harness = [['5V', 'P2_5V'], ['3V3', 'P1_3V3'], ['SDA1', 'P3_SDA1'], ['SCL1', 'P5_SCL1'], ['GND', 'P6_GND']];
-harness.forEach(([jp, jet], i) => {
-  w('W_HARNESS_' + jp, jp === '5V' ? 'VBUS_5V' : (jp === '3V3' ? 'V3V3_JET' : (jp === 'SDA1' ? 'SDA_JET' : (jp === 'SCL1' ? 'SCL_JET' : 'GND'))),
-    ['J2', jp], ['JETSON', jet], { kind: 'harness', r: 0.06, idx: i });
+const harness = [['5V', 'P2_5V', 'V5_HDR'], ['3V3', 'P1_3V3', 'V3V3_JET'], ['SDA1', 'P3_SDA1', 'SDA_JET'], ['SCL1', 'P5_SCL1', 'SCL_JET'], ['GND', 'P6_GND', 'GND']];
+harness.forEach(([jp, jet, net], i) => {
+  w('W_HARNESS_' + jp, net, ['J2', jp], ['JETSON', jet], { kind: 'harness', r: 0.06, idx: i });
 });
+
+// --- camera on CSI J20 CAM0 (3.3 V rail + ribbon to J20)
+w('W_JET_CAM_3V3', 'CAM_3V3', ['JETSON', 'CAM_3V3'], ['CAM', 'VDD'], { kind: 'trace', r: 0.045 });
+w('W_JET_CAM_GND', 'GND', ['JETSON', 'CAM_GND'], ['CAM', 'GND'], { kind: 'gnd', r: 0.028 });
+w('W_CAM_CSI', 'CSI', ['JETSON', 'CSI_CAM0'], ['CAM', 'CSI'], { kind: 'cable', r: 0.10, lift: 1.15, title: 'CSI ribbon · 15-pin camera → 22-pin J20 CAM0', kindName: 'CSI-2 ribbon (15-pin → 22-pin)' });
+
+// --- display: DisplayPort J8 -> HDMI (DP++ adapter cable) + own 5 V supply PS2
+w('W_DP_HDMI', 'DP', ['JETSON', 'DP'], ['DISP', 'DP'], {
+  kind: 'cable', r: 0.10, lift: 1.8, title: 'DisplayPort 1.2 (J8, DP++) → HDMI adapter cable', kindName: 'DP → HDMI adapter cable',
+  via: [[7.6, 0.9, -11.2], [13.8, 1.1, -11.0], [19.0, 1.7, -6.8], [20.4, 2.4, -2.6]]
+});
+w('W_PS2_DISP_5V', 'DISP_5V', ['PS2', 'P'], ['DISP', 'V5'], { kind: 'cable', r: 0.085, lift: 0.5, title: '5 V DC lead · PS2 → display', kindName: '5 V DC power lead' });
+w('W_PS2_DISP_GND', 'GND', ['PS2', 'N'], ['DISP', 'GND'], { kind: 'cable', r: 0.085, lift: 0.35, title: '5 V DC return · PS2 → display', kindName: 'DC return lead' });
 
 // --- sensor cables J3..J6 -> sensor boards
 const cableMap = [['J3', 'SHT85', 'SHT'], ['J4', 'MLX90614', 'MLX'], ['J5', 'TMP117', 'TMP'], ['J6', 'MAX30205', 'MAX']];
@@ -673,11 +764,15 @@ for (const wd of WIRES) {
     mid.y = Math.max(a.y, b.y) + 0.06;
     pts.push(a.clone(), mid, b.clone());
   } else if (kind === 'cable') {
-    const h = 1.6;
+    const h = wd.lift || 1.6;
     pts.push(a.clone());
-    pts.push(new THREE.Vector3(a.x + 1.2, a.y + h * 0.7, a.z));
-    pts.push(new THREE.Vector3((a.x + b.x) / 2, a.y + h, (a.z + b.z) / 2));
-    pts.push(new THREE.Vector3(b.x - 1.2, b.y + h * 0.7, b.z));
+    if (wd.via && wd.via.length) {
+      for (const v of wd.via) pts.push(new THREE.Vector3(v[0], v[1], v[2]));
+    } else {
+      pts.push(new THREE.Vector3(a.x + 1.2, a.y + h * 0.7, a.z));
+      pts.push(new THREE.Vector3((a.x + b.x) / 2, a.y + h, (a.z + b.z) / 2));
+      pts.push(new THREE.Vector3(b.x - 1.2, b.y + h * 0.7, b.z));
+    }
     pts.push(b.clone());
   } else if (kind === 'harness') {
     const lift = 0.9 + wd.idx * 0.16;
@@ -902,15 +997,28 @@ function showWirePanel(id) {
 function wireMeta(wd) {
   const m = [];
   m.push(['Net', wd.net]);
-  const nm = { V5_ADAPTER: '5 V adapter output (before connector)', V5_RAW: 'after J1 connector', VBUS_5V: 'protected 5 V bus after F1', GND: 'common star ground (0 V)', V3V3_JET: 'Jetson 3.3 V pin 1 → logic reference only', V3V3_SENS: 'dedicated 3.3 V sensor rail from U1 LDO', SDA_JET: 'Jetson I2C1 SDA (A side)', SCL_JET: 'Jetson I2C1 SCL (A side)', SDA_B: 'translator B side SDA', SCL_B: 'translator B side SCL', SDA_SENS: 'sensor bus SDA', SCL_SENS: 'sensor bus SCL' };
+  const nm = {
+    JET_19V: '19 V DC from PS1 to Jetson J16 DC jack', V5_HDR: '5 V from Jetson 40-pin pin 2 (0.5 A header budget) before F1',
+    VBUS_5V: 'protected SIB 5 V bus after F1 0.2 A PTC', DISP_5V: '5 V display power from its own PS2 adapter',
+    V3V3_JET: 'Jetson 3.3 V pin 1 → U2 logic reference only', V3V3_SENS: 'dedicated 3.3 V sensor rail from U1 LDO',
+    CAM_3V3: '3.3 V camera rail from Jetson J20 CAM0 (0.26 A budget)', CSI: 'MIPI CSI-2 camera ribbon (J20 CAM0, 15-pin → 22-pin)',
+    DP: 'DisplayPort 1.2 (J8, DP++) → HDMI adapter cable', GND: 'common star ground (0 V)',
+    SDA_JET: 'Jetson I2C1 SDA (A side)', SCL_JET: 'Jetson I2C1 SCL (A side)', SDA_B: 'translator B side SDA', SCL_B: 'translator B side SCL',
+    SDA_SENS: 'sensor bus SDA', SCL_SENS: 'sensor bus SCL'
+  };
   m.push(['Meaning', nm[wd.net] || ('sensor connection ' + wd.net)]);
-  const volt = { V5_ADAPTER: '5.000 V', VBUS_5V: '4.861 V @ 1.983 A', V3V3_SENS: '3.3000 V', V3V3_JET: '3.3000 V', GND: '0 V', SDA_JET: '3.299 V idle', SCL_JET: '3.299 V idle', SDA_SENS: '3.299 V idle', SCL_SENS: '3.299 V idle' };
-  if (volt[wd.net]) m.push(['Measured', volt[wd.net]]);
+  const volt = {
+    JET_19V: '18.960 V · 0.798 A (9-20 V, 4.2 A max)', V5_HDR: '4.9995 V · 9.36 mA (0.5 A budget)', VBUS_5V: '4.9991 V · 9.36 mA',
+    V3V3_SENS: '3.3000 V', DISP_5V: '4.926 V · 1.478 A', V3V3_JET: '3.3000 V', CAM_3V3: '3.2925 V · 149.7 mA (0.26 A budget)',
+    GND: '0 V', SDA_JET: '3.299 V idle', SCL_JET: '3.299 V idle', SDA_SENS: '3.299 V idle', SCL_SENS: '3.299 V idle',
+    CSI: 'J20 CAM0 · 22-pin', DP: 'J8 DisplayPort 1.2 (DP++)'
+  };
+  if (volt[wd.net]) m.push(['Design value', volt[wd.net]]);
   if (wd.kind === 'harness') m.push(['Cable', 'harness wire ' + (wd.idx + 1) + ' of 5 (J2 → Jetson 40-pin)']);
   if (wd.kind === 'sensorcable') m.push(['Cable', 'sensor cable wire ' + (wd.idx + 1) + ' of 4 (J3→J6 → sensor board)']);
   if (wd.kind === 'trace') m.push(['Type', 'SIB PCB trace']);
   if (wd.kind === 'gnd') m.push(['Type', 'GND return to star point (0 V)']);
-  if (wd.kind === 'cable') m.push(['Type', 'USB-C power cable']);
+  if (wd.kind === 'cable') m.push(['Type', wd.kindName || 'cable']);
   return m;
 }
 
@@ -974,11 +1082,12 @@ renderer.domElement.addEventListener('pointerup', (ev) => {
 
 // view buttons
 const VIEWS = {
-  overview: { pos: [-5.0, 29, 34], tgt: [-5.0, 0, 1.0] },
-  power: { pos: [-17, 10, 14], tgt: [-8.5, 0, 0.2] },
+  overview: { pos: [2.0, 34.5, 46.5], tgt: [3.2, 0, 0.8] },
+  power: { pos: [-17.6, 20.5, 15], tgt: [-10.7, 0, -1.2] },
   i2c: { pos: [-1, 13, 15], tgt: [-0.8, 0, 1.0] },
   sensors: { pos: [16, 12, 19], tgt: [11, 0, 2.2] },
-  jetson: { pos: [8, 11, 12], tgt: [6.5, 0, -4.2] }
+  jetson: { pos: [5.0, 17, 7.5], tgt: [7.0, 0, -5.2] },
+  media: { pos: [11.5, 30, 37], tgt: [10.0, 0, -3.5] }
 };
 document.querySelectorAll('[data-view]').forEach((b) => {
   b.addEventListener('click', () => {
