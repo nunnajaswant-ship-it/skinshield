@@ -10,7 +10,11 @@ function build_hardware_circuit_model
 %   - Camera: 2x 22-pin MIPI CSI-2 connector J20 CAM0 (3.3 V, max 0.26 A for camera connectors):
 %     Raspberry Pi Camera Module v2 (IMX219) via 15-pin -> 22-pin adapter cable
 %   - Display: 1x DisplayPort 1.2 (J8, DP++); 7-inch HDMI monitor through DP-to-HDMI adapter,
-%     powered by its own 5 V 1.5 A supply (not from the Jetson)
+%     powered by its own 5 V 2 A supply (not from the Jetson)
+%   - USB host devices (v3): USB-A stack A (0.5 A max) = port 1 MPA 2 + Corneometer CM 825
+%     hydration probe (0.25 A budget) + port 2 USB-RS232 adapter for the SevenExcellence pH
+%     meter (0.03 A); stack B (0.5 A max) = port 3 BLE dongle for the Nonin WristOx2 3150
+%     (0.03 A), port 4 spare. Exergen 740 body thermometer = manual entry (no connection).
 %   - Sensors: dedicated 3.3 V rail V3V3_SENS from U1 AMS1117-3.3 (fed from 40-pin 5 V 0.5 A rail);
 %     U2 TXS0108E level translator couples Jetson I2C1 to the sensor bus
 here = fileparts(mfilename('fullpath'));
@@ -30,8 +34,9 @@ note(mdl, 'nt_title', 60, 12, [ ...
     'SKINSHIELD SENSOR INTERFACE BOARD (SIB) - FINAL CIRCUIT v2 (with camera + display)' nl ...
     '19 V DC PSU -> J16 DC jack -> Jetson Orin Nano Dev Kit; 40-pin pin2 5 V (0.5 A max) -> J2 -> F1 PTC 0.2 A -> VBUS_5V -> U1 LDO -> V3V3_SENS' nl ...
     'Jetson pin1 3.3 V (0.1 A max) = logic ref for U2 VCCA only; pin3 SDA1, pin5 SCL1, pin6 GND; U2 TXS0108E -> sensor bus SDA_SENS/SCL_SENS' nl ...
-    'Camera IMX219 on CSI J20 CAM0 (3.3 V, 0.26 A max); Display 7in HDMI on DisplayPort J8 via DP-to-HDMI adapter (own 5 V 1.5 A supply)' nl ...
-    'Sensors from V3V3_SENS only: J3 SHT85 (0x44), J4 MLX90614 3V (0x5A), J5 TMP117 (0x48), J6 MAX30205 optional (0x48)'], 18);
+    'Camera IMX219 on CSI J20 CAM0 (3.3 V, 0.26 A max); Display 7in HDMI on DisplayPort J8 via DP-to-HDMI adapter (own 5 V 2 A supply)' nl ...
+    'USB-A stack A: port1 MPA 2 + Corneometer CM 825 (0.25 A), port2 USB-RS232 adapter for SevenExcellence pH meter (0.03 A); stack B: port3 BLE dongle for Nonin WristOx2 3150 (0.03 A)' nl ...
+    'Exergen 740 body thermometer = manual entry (no electrical connection); sensors from V3V3_SENS only: J3 SHT85 (0x44), J4 MLX90614 3V (0x5A), J5 TMP117 (0x48), J6 MAX30205 optional (0x48)'], 16);
 
 % ===================== A. 19 V input and SIB 5 V input ====================
 note(mdl, 'hd_A', 60, 180, 'A. 19 V DC PSU -> J16 DC JACK (board power)  |  40-PIN PIN 2 5 V (0.5 A max) -> F1 PTC 0.2 A -> VBUS_5V', 17);
@@ -78,9 +83,13 @@ lc = LBL(mdl, h.LConn(3), 'V3V3_JET', 90, 1102, lc);
 lc = LBL(mdl, h.LConn(4), 'SDA_JET', 90, 1147, lc);
 lc = LBL(mdl, h.LConn(5), 'SCL_JET', 90, 1192, lc);
 lc = LBL(mdl, h.RConn(1), 'CAM_3V3', 660, 1012, lc);
-lc = LBL(mdl, h.RConn(2), 'GND', 660, 1102, lc);
+lc = LBL(mdl, h.RConn(2), 'USB1_5V', 660, 1048, lc);
+lc = LBL(mdl, h.RConn(3), 'USB2_5V', 660, 1084, lc);
+lc = LBL(mdl, h.RConn(4), 'USB3_5V', 660, 1120, lc);
+lc = LBL(mdl, h.RConn(5), 'GND', 660, 1160, lc);
 note(mdl, 'nt_J2', 260, 1292, 'HEADER - J2 40-pin: pin2 5 V (0.5 A max) -> SIB; pin1 3.3 V (0.1 A max) -> logic ref only; pin3 SDA1; pin5 SCL1; pin6 GND', 13);
-note(mdl, 'nt_J2b', 260, 1316, 'BOARD - Orin Nano: 19 V via J16 DC jack (0.8 A model = 15 W); CSI CAM0 J20 22-pin (3.3 V, 0.26 A max); DisplayPort J8 (DP 1.2, DP++)', 12);
+note(mdl, 'nt_J2b', 260, 1316, 'BOARD - Orin Nano: 19 V via J16 DC jack (0.8 A model = 15 W); CSI CAM0 J20 22-pin (3.3 V, 0.26 A max); DisplayPort J8 (DP 1.2, DP++); USB-A stack A (0.5 A max) = port1/port2; stack B (0.5 A max) = port3/port4', 12);
+note(mdl, 'nt_J2c', 260, 1340, 'USB-C port = data/device/recovery only (not a power input); Exergen 740 = manual entry (no wire)', 12);
 
 % ===================== D. I2C level translator U2 + sensor bus =============
 note(mdl, 'hd_D', 1250, 640, 'D. I2C1 LEVEL TRANSLATOR U2 (TXS0108E) AND SENSOR BUS PROTECTION', 18);
@@ -211,13 +220,48 @@ probes = { ...
     'sht',    'v_sht_vdd_log',    'SHT_VDD'; ...
     'mlx',    'v_mlx_vdd_log',    'MLX_VDD'; ...
     'tmp',    'v_tmp_vdd_log',    'TMP_VDD'; ...
-    'max',    'v_max_vdd_log',    'MAX_VDD'};
+    'max',    'v_max_vdd_log',    'MAX_VDD'; ...
+    'usb1',   'v_usb1_5v_log',    'USB1_5V'; ...
+    'usb2',   'v_usb2_5v_log',    'USB2_5V'; ...
+    'usb3',   'v_usb3_5v_log',    'USB3_5V'};
 for i = 1:size(probes, 1)
     col = mod(i - 1, 4); row = floor((i - 1) / 4);
     x = 180 + col * 900;
     y = 2560 + row * 330;
     lc = add_probe(mdl, probes{i,1}, probes{i,2}, probes{i,3}, x, y, lc);
 end
+
+% ===================== H. USB host devices ================================
+note(mdl, 'hd_H', 60, 4080, 'H. USB HOST DEVICES - JETSON USB-A PORTS 1-3 (STACK A 0.5 A MAX, STACK B 0.5 A MAX)', 17);
+
+add_usb_device_block(mdl, 'MPA2_Corneometer_CM825', 5/0.25);
+blk = [mdl '/MPA2_Corneometer_CM825'];
+st(blk, 260, 4200, 280, 110, 13);
+h = get_param(blk, 'PortHandles');
+lc = LBL(mdl, h.LConn(1), 'USB1_5V', 60, 4210, lc);
+lc = LBL(mdl, h.RConn(1), 'GND', 580, 4215, lc);
+note(mdl, 'nt_MPA2', 120, 4340, 'USB DEVICE - MPA 2 (USB-powered 2-probe adapter, 0.25 A budget) + Corneometer CM 825 hydration probe (cord 1.3 m) -> Jetson USB-A port 1 (stack A)', 13);
+note(mdl, 'nt_MPA2b', 120, 4364, 'Hydration optional/secondary; MPA CTplus software is Windows-only -> manual entry / PC export on the Linux Jetson', 12);
+
+add_usb_device_block(mdl, 'USB_RS232_pH_adapter', 5/0.03);
+blk = [mdl '/USB_RS232_pH_adapter'];
+st(blk, 1000, 4200, 280, 110, 13);
+h = get_param(blk, 'PortHandles');
+lc = LBL(mdl, h.LConn(1), 'USB2_5V', 800, 4210, lc);
+lc = LBL(mdl, h.RConn(1), 'GND', 1320, 4215, lc);
+note(mdl, 'nt_USB232', 860, 4340, 'USB DEVICE - USB-RS232 adapter (0.03 A from USB) -> Jetson USB-A port 2 (stack A); RS232 side = SevenExcellence pH meter Data port, 9600 baud (meter on its own 12 V adapter)', 13);
+note(mdl, 'nt_USB232b', 860, 4364, 'pH meter + InLab Surface Pro-ISM electrode (mains powered): lesion and reference skin pH; data only on the USB link', 12);
+
+add_usb_device_block(mdl, 'BLE_dongle_WristOx2_3150', 5/0.03);
+blk = [mdl '/BLE_dongle_WristOx2_3150'];
+st(blk, 1740, 4200, 280, 110, 13);
+h = get_param(blk, 'PortHandles');
+lc = LBL(mdl, h.LConn(1), 'USB3_5V', 1540, 4210, lc);
+lc = LBL(mdl, h.RConn(1), 'GND', 2060, 4215, lc);
+note(mdl, 'nt_BLE', 1600, 4340, 'USB DEVICE - Bluetooth LE dongle (0.03 A from USB) -> Jetson USB-A port 3 (stack B); Nonin WristOx2 3150 BLE wrist oximeter (2x AAA battery) sends HR + SpO2 over BLE', 13);
+note(mdl, 'nt_BLEb', 1600, 4364, 'USB-A port 4 (stack B) = spare; stack B total 0.03 A of 0.5 A', 12);
+
+note(mdl, 'nt_EXERGEN', 2420, 4210, ['EXERGEN 740 TemporalScanner (body temperature) - standalone handheld, 9 V battery,' nl 'NO electrical connection to the Jetson: the operator reads the display and enters the value in the SkinShield UI.' nl 'USB-C on the Jetson = data/device/recovery only (not a power input).'], 13);
 
 set_param(mdl, 'StopTime', '0.05');
 set_param(mdl, 'RelTol', '1e-4');
@@ -287,6 +331,23 @@ add_line(sub, hV.RConn(1), hR.LConn(1), 'autorouting', 'on');
 add_line(sub, hR.RConn(1), hG.RConn(1), 'autorouting', 'on');
 end
 
+function add_usb_device_block(mdl, name, RloadVal)
+% USB-A host device: 5 V comes from the Jetson USB port through its power switch
+% (Rint 0.05 ohm inside the Jetson block); the subsystem is a resistive load.
+sub = [mdl '/' name];
+add_block('simulink/Ports & Subsystems/Subsystem', sub);
+delete_block([sub '/In1']); delete_block([sub '/Out1']);
+add_conn_port(sub, 'USB_5V', 'Left');
+add_conn_port(sub, 'VSS', 'Right');
+set_param(sub, 'ShowPortLabels', 'FromPortBlockName');
+add_block('fl_lib/Electrical/Electrical Elements/Resistor', [sub '/Rload'], 'R', sprintf('%.10g', RloadVal));
+hV = get_param([sub '/USB_5V'], 'PortHandles');
+hG = get_param([sub '/VSS'], 'PortHandles');
+hR = get_param([sub '/Rload'], 'PortHandles');
+add_line(sub, hV.RConn(1), hR.LConn(1), 'autorouting', 'on');
+add_line(sub, hR.RConn(1), hG.RConn(1), 'autorouting', 'on');
+end
+
 function add_display_block(mdl)
 sub = [mdl '/DISP_7in_HDMI_1024x600'];
 add_block('simulink/Ports & Subsystems/Subsystem', sub);
@@ -342,6 +403,9 @@ add_conn_port(sub, 'P3_SDA1', 'Left');
 add_conn_port(sub, 'P5_SCL1', 'Left');
 % right pins
 add_conn_port(sub, 'CAM_3V3', 'Right');
+add_conn_port(sub, 'USB1_5V', 'Right');
+add_conn_port(sub, 'USB2_5V', 'Right');
+add_conn_port(sub, 'USB3_5V', 'Right');
 add_conn_port(sub, 'P6_GND', 'Right');
 set_param(sub, 'ShowPortLabels', 'FromPortBlockName');
 
@@ -354,6 +418,11 @@ add_block('fl_lib/Electrical/Electrical Elements/Resistor', [sub '/Rint5'], 'R',
 add_block('fl_lib/Electrical/Electrical Sources/DC Voltage Source', [sub '/V3V3_sys'], 'v0', '3.3');
 add_block('fl_lib/Electrical/Electrical Elements/Resistor', [sub '/Rint33_pin1'], 'R', '0.05');
 add_block('fl_lib/Electrical/Electrical Elements/Resistor', [sub '/Rint33_cam'], 'R', '0.05');
+% USB-A host ports: 5.0 V USB VBUS through 0.05 ohm per port (power switch + connector)
+add_block('fl_lib/Electrical/Electrical Sources/DC Voltage Source', [sub '/V5_usb'], 'v0', '5');
+add_block('fl_lib/Electrical/Electrical Elements/Resistor', [sub '/Rint_usb1'], 'R', '0.05');
+add_block('fl_lib/Electrical/Electrical Elements/Resistor', [sub '/Rint_usb2'], 'R', '0.05');
+add_block('fl_lib/Electrical/Electrical Elements/Resistor', [sub '/Rint_usb3'], 'R', '0.05');
 % pin leaks (I2C pins)
 add_block('fl_lib/Electrical/Electrical Elements/Resistor', [sub '/Rleak_SDA1'], 'R', '1e9');
 add_block('fl_lib/Electrical/Electrical Elements/Resistor', [sub '/Rleak_SCL1'], 'R', '1e9');
@@ -364,6 +433,9 @@ h3  = get_param([sub '/P1_3V3'], 'PortHandles');
 hS  = get_param([sub '/P3_SDA1'], 'PortHandles');
 hC  = get_param([sub '/P5_SCL1'], 'PortHandles');
 hCam = get_param([sub '/CAM_3V3'], 'PortHandles');
+hU1 = get_param([sub '/USB1_5V'], 'PortHandles');
+hU2 = get_param([sub '/USB2_5V'], 'PortHandles');
+hU3 = get_param([sub '/USB3_5V'], 'PortHandles');
 hG  = get_param([sub '/P6_GND'], 'PortHandles');
 
 hR19 = get_param([sub '/Rload19_0p8A'], 'PortHandles');
@@ -372,6 +444,10 @@ hR5  = get_param([sub '/Rint5'], 'PortHandles');
 hV33 = get_param([sub '/V3V3_sys'], 'PortHandles');
 hR33a = get_param([sub '/Rint33_pin1'], 'PortHandles');
 hR33b = get_param([sub '/Rint33_cam'], 'PortHandles');
+hVu  = get_param([sub '/V5_usb'], 'PortHandles');
+hRu1 = get_param([sub '/Rint_usb1'], 'PortHandles');
+hRu2 = get_param([sub '/Rint_usb2'], 'PortHandles');
+hRu3 = get_param([sub '/Rint_usb3'], 'PortHandles');
 hLS = get_param([sub '/Rleak_SDA1'], 'PortHandles');
 hLC = get_param([sub '/Rleak_SCL1'], 'PortHandles');
 
@@ -388,6 +464,14 @@ add_line(sub, hR33a.RConn(1), h3.RConn(1), 'autorouting', 'on');
 add_line(sub, hV33.RConn(1), hR33b.LConn(1), 'autorouting', 'on');
 add_line(sub, hR33b.RConn(1), hCam.RConn(1), 'autorouting', 'on');
 add_line(sub, hV33.LConn(1), hG.RConn(1), 'autorouting', 'on');
+% USB VBUS: V5_usb -> Rint_usb1/2/3 -> USB1_5V/USB2_5V/USB3_5V ; return -> P6_GND
+add_line(sub, hVu.RConn(1), hRu1.LConn(1), 'autorouting', 'on');
+add_line(sub, hRu1.RConn(1), hU1.RConn(1), 'autorouting', 'on');
+add_line(sub, hVu.RConn(1), hRu2.LConn(1), 'autorouting', 'on');
+add_line(sub, hRu2.RConn(1), hU2.RConn(1), 'autorouting', 'on');
+add_line(sub, hVu.RConn(1), hRu3.LConn(1), 'autorouting', 'on');
+add_line(sub, hRu3.RConn(1), hU3.RConn(1), 'autorouting', 'on');
+add_line(sub, hVu.LConn(1), hG.RConn(1), 'autorouting', 'on');
 % leaks
 add_line(sub, hS.RConn(1), hLS.LConn(1), 'autorouting', 'on');
 add_line(sub, hLS.RConn(1), hG.RConn(1), 'autorouting', 'on');

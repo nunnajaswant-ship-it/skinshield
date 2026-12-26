@@ -23,6 +23,9 @@ vsens = lastv(so, 'v_3v3_sens_log');
 vjet  = lastv(so, 'v_3v3_jetson_log');
 vcam  = lastv(so, 'v_cam_3v3_log');
 vdisp = lastv(so, 'v_disp_5v_log');
+vusb1 = lastv(so, 'v_usb1_5v_log');
+vusb2 = lastv(so, 'v_usb2_5v_log');
+vusb3 = lastv(so, 'v_usb3_5v_log');
 vsdaj = lastv(so, 'v_sda_jet_log');
 vsclj = lastv(so, 'v_scl_jet_log');
 vsdas = lastv(so, 'v_sda_sens_log');
@@ -37,6 +40,11 @@ I5hdr  = (v5h - vbus) / 0.05;      % Jetson 40-pin pin2 5 V -> SIB (F1 0.05 ohm)
 Ijet3  = (3.3 - vjet) / 0.05;      % Jetson 40-pin pin1 3.3 V (Rint 0.05 ohm)
 Icam   = (3.3 - vcam) / 0.05;      % Camera connector 3.3 V (Rint 0.05 ohm)
 Idisp  = (5.0 - vdisp) / 0.05;     % Display 5 V supply (PS2 Rint 0.05 ohm)
+Iusb1  = (5.0 - vusb1) / 0.05;     % USB-A port 1: MPA 2 + Corneometer CM 825 (stack A)
+Iusb2  = (5.0 - vusb2) / 0.05;     % USB-A port 2: USB-RS232 adapter for pH meter (stack A)
+Iusb3  = (5.0 - vusb3) / 0.05;     % USB-A port 3: BLE dongle for WristOx2 3150 (stack B)
+IstackA = Iusb1 + Iusb2;           % stack A = ports 1+2 (0.5 A max per stacked connector)
+IstackB = Iusb3;                   % stack B = port 3 + spare port 4 (0.5 A max)
 Rloads = [3.3/0.0015, 3.3/0.0020, 3.3/0.0000035, 3.3/0.0006];
 I3_load = vsht/Rloads(1) + vmlx/Rloads(2) + vtmp/Rloads(3) + vmax/Rloads(4);   % A
 I3_wc = I3_load + 2*(vsens/4700);      % worst case: both pull-ups held low
@@ -61,12 +69,20 @@ checks(end+1) = mkcheck('HW-13', '3V3 sensor rail load current below 100 mA desi
 checks(end+1) = mkcheck('HW-14', 'U1 LDO dissipation below 800 mW package limit', P_ldo*1000, '<= 800 mW', P_ldo*1000 <= 800, 'mW');
 checks(end+1) = mkcheck('HW-15', 'Worst-case sensor rail current (both pull-ups low) below 100 mA', I3_wc*1000, '<= 100 mA', I3_wc*1000 <= 100, 'mA');
 checks(end+1) = mkcheck('HW-16', 'Jetson 3.3 V reference pin V3V3_JET within 3.3 V +-2%', vjet, '3.234..3.366 V', vjet >= 3.234 && vjet <= 3.366, 'V');
+checks(end+1) = mkcheck('HW-17', 'USB-A stack A (ports 1+2: MPA 2 + USB-RS232 adapter) below 0.5 A stack limit', IstackA*1000, '<= 500 mA', IstackA*1000 <= 500, 'mA');
+checks(end+1) = mkcheck('HW-18', 'USB-A stack B (port 3 BLE dongle + spare port 4) below 0.5 A stack limit', IstackB*1000, '<= 500 mA', IstackB*1000 <= 500, 'mA');
+checks(end+1) = mkcheck('HW-19', 'Corneometer MPA 2 USB 5 V rail USB1_5V within 5 V +-5%', vusb1, '4.75..5.25 V', vusb1 >= 4.75 && vusb1 <= 5.25, 'V');
+checks(end+1) = mkcheck('HW-20', 'USB-RS232 adapter rail USB2_5V within 5 V +-5%', vusb2, '4.75..5.25 V', vusb2 >= 4.75 && vusb2 <= 5.25, 'V');
+checks(end+1) = mkcheck('HW-21', 'BLE dongle rail USB3_5V within 5 V +-5%', vusb3, '4.75..5.25 V', vusb3 >= 4.75 && vusb3 <= 5.25, 'V');
 
 hw = struct('v_jet19', v19, 'v_5v_hdr', v5h, 'vbus', vbus, 'v33_sens', vsens, 'v33_jetson', vjet, ...
-    'v_cam_3v3', vcam, 'v_disp_5v', vdisp, 'v_sda_jet', vsdaj, 'v_scl_jet', vsclj, ...
+    'v_cam_3v3', vcam, 'v_disp_5v', vdisp, 'v_usb1_5v', vusb1, 'v_usb2_5v', vusb2, 'v_usb3_5v', vusb3, ...
+    'v_sda_jet', vsdaj, 'v_scl_jet', vsclj, ...
     'v_sda_sens', vsdas, 'v_scl_sens', vscls, 'v_sht_vdd', vsht, 'v_mlx_vdd', vmlx, ...
     'v_tmp_vdd', vtmp, 'v_max_vdd', vmax, 'I_19V_A', I19, 'I_5V_hdr_mA', I5hdr*1000, ...
     'I_3V3_pin_mA', Ijet3*1000, 'I_cam_mA', Icam*1000, 'I_disp_A', Idisp, ...
+    'I_mpa_mA', Iusb1*1000, 'I_usb232_mA', Iusb2*1000, 'I_ble_mA', Iusb3*1000, ...
+    'I_usb_stackA_mA', IstackA*1000, 'I_usb_stackB_mA', IstackB*1000, ...
     'I_3V3_load_mA', I3_load*1000, 'I_3V3_worstcase_mA', I3_wc*1000, 'P_ldo_mW', P_ldo*1000);
 
 %% ===================== 2) I2C bus rise time =====================
@@ -252,6 +268,8 @@ fprintf(fid, '- V3V3_SENS (U1 LDO) %.4f V; sensor load %.3f mA; worst case %.3f 
 fprintf(fid, '- Sensor VDD pins: SHT85 %.4f V, MLX90614 %.4f V, TMP117 %.4f V, MAX30205 %.4f V\n', vsht, vmlx, vtmp, vmax);
 fprintf(fid, '- Camera (IMX219 on CSI CAM0): %.4f V, %.2f mA (0.26 A camera connector limit)\n', vcam, Icam*1000);
 fprintf(fid, '- Display (7in HDMI via DP J8): %.4f V, %.3f A from its own 5 V supply (2 A adapter)\n', vdisp, Idisp);
+fprintf(fid, '- USB-A stack A: MPA 2 + Corneometer CM 825 %.4f V @ %.1f mA; USB-RS232 adapter (pH meter) %.4f V @ %.1f mA; stack total %.1f mA (0.5 A limit)\n', vusb1, Iusb1*1000, vusb2, Iusb2*1000, IstackA*1000);
+fprintf(fid, '- USB-A stack B: BLE dongle (Nonin WristOx2 3150) %.4f V @ %.1f mA; port 4 spare; stack total %.1f mA (0.5 A limit)\n', vusb3, Iusb3*1000, IstackB*1000);
 fprintf(fid, '- I2C idle high: JET side SDA/SCL %.4f / %.4f V; SENS side SDA/SCL %.4f / %.4f V\n\n', vsdaj, vsclj, vsdas, vscls);
 fprintf(fid, '## I2C bus rise time\n\n- t30-70 = %.3f us (formula %.3f us, limit 1.0 us)\n\n', tr*1e6, tr_formula*1e6);
 fprintf(fid, '## Data path (baseline -> cellulitis at t=10..15 s)\n\n');

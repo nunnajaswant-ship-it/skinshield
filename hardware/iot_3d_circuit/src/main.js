@@ -433,13 +433,16 @@ scene.add(jetson);
     DP: new THREE.Vector3(-1.55, 0.34, -4.26),
     CAM_3V3: new THREE.Vector3(-4.08, 0.55, 3.08),
     CAM_GND: new THREE.Vector3(-3.62, 0.55, 3.08),
-    CSI_CAM0: new THREE.Vector3(-3.85, 0.55, 3.42)
+    CSI_CAM0: new THREE.Vector3(-3.85, 0.55, 3.42),
+    USB1: new THREE.Vector3(5.33, 0.52, -2.35),
+    USB2: new THREE.Vector3(5.33, 0.52, -1.10),
+    USB3: new THREE.Vector3(5.33, 0.52, 0.15)
   };
   addPart('JETSON', {
     name: 'Jetson Orin Nano Developer Kit', type: 'BOARD',
     short: 'Jetson Orin Nano Dev Kit',
-    desc: 'Main compute board. Power enters ONLY through J16 DC jack (barrel, 9-20 V, 4.2 A max) from the included 19 V PSU - the USB-C port is data/device/recovery only and cannot power the board. 40-pin header: pin 2 = 5 V output to the SIB (V5_HDR, 0.5 A budget; SIB draws ~9.4 mA), pin 1 = 3.3 V logic reference only (0.1 A budget), pin 3 = I2C1 SDA1, pin 5 = I2C1 SCL1, pin 6 = GND. Camera: CSI J20 CAM0 (22-pin) supplies 3.3 V (0.26 A budget) to the IMX219 module. Display: J8 DisplayPort 1.2 (DP++) drives the 7 in HDMI monitor through a DP-to-HDMI adapter.',
-    specs: [['Power input', 'J16 DC jack 9-20 V · 19 V PSU · 4.2 A max'], ['Board load (model)', '0.8 A @ 19 V = 15.2 W'], ['40-pin pin 2', '5 V out 0.5 A max → SIB'], ['40-pin pin 1', '3.3 V out 0.1 A max → ref only'], ['I2C1', 'pin 3 SDA1 · pin 5 SCL1'], ['Camera', 'J20 CAM0 22-pin · 3.3 V 0.26 A · IMX219'], ['Display', 'J8 DisplayPort 1.2 (DP++) · no HDMI port'], ['USB', '4x USB-A 3.2 Gen2 · USB-C data only']]
+    desc: 'Main compute board. Power enters ONLY through J16 DC jack (barrel, 9-20 V, 4.2 A max) from the included 19 V PSU - the USB-C port is data/device/recovery only and cannot power the board. 40-pin header: pin 2 = 5 V output to the SIB (V5_HDR, 0.5 A budget; SIB draws ~9.4 mA), pin 1 = 3.3 V logic reference only (0.1 A budget), pin 3 = I2C1 SDA1, pin 5 = I2C1 SCL1, pin 6 = GND. Camera: CSI J20 CAM0 (22-pin) supplies 3.3 V (0.26 A budget) to the IMX219 module. Display: J8 DisplayPort 1.2 (DP++) drives the 7 in HDMI monitor through a DP-to-HDMI adapter. USB-A host ports (0.5 A per stacked connector): port 1 = MPA 2 + Corneometer CM 825, port 2 = USB-RS232 adapter for the SevenExcellence pH meter (stack A); port 3 = BLE dongle for the Nonin WristOx2 3150, port 4 spare (stack B).',
+    specs: [['Power input', 'J16 DC jack 9-20 V · 19 V PSU · 4.2 A max'], ['Board load (model)', '0.8 A @ 19 V = 15.2 W'], ['40-pin pin 2', '5 V out 0.5 A max → SIB'], ['40-pin pin 1', '3.3 V out 0.1 A max → ref only'], ['I2C1', 'pin 3 SDA1 · pin 5 SCL1'], ['Camera', 'J20 CAM0 22-pin · 3.3 V 0.26 A · IMX219'], ['Display', 'J8 DisplayPort 1.2 (DP++) · no HDMI port'], ['USB-A', '4x 3.2 Gen2 · 3 used: MPA 2, RS232, BLE · 0.5 A/stack'], ['USB-C', 'data / device / recovery only - not a power input']]
   }, jetson, pins, new THREE.Vector3(0, 2.2, 0.4));
 }
 
@@ -607,10 +610,193 @@ scene.add(dispPsu);
 }
 
 // =====================================================================
+// v3: USB CLINICAL INSTRUMENTS ON THE JETSON USB-A PORTS
+// (hydration: Corneometer CM 825 + MPA 2; pH: SevenExcellence + InLab
+// Surface Pro-ISM + USB-RS232 adapter; HR/SpO2: Nonin WristOx2 3150 BLE
+// + BLE dongle; body temperature: Exergen 740, standalone manual entry)
+// =====================================================================
+
+// ------------------------------- MPA 2 (Corneometer base) ---------------
+const mpa2 = new THREE.Group();
+mpa2.position.set(3.2, 0, 5.2);
+scene.add(mpa2);
+{
+  box(mpa2, 4.2, 2.0, 3.4, M.white, 0, 1.0, 0);
+  box(mpa2, 3.6, 0.06, 2.6, M.cream, 0, 2.03, 0);
+  box(mpa2, 1.3, 0.03, 0.26, M.orange, -1.0, 2.07, 0.8);
+  box(mpa2, 0.26, 0.1, 0.06, M.led, 1.55, 1.72, 1.72);
+  // two probe sockets on the right face (CM 825 uses the front one)
+  {
+    const s1 = cyl(mpa2, 0.3, 0.3, 0.22, M.metalDark, 2.14, 0.95, 0.45, 16); s1.rotation.z = Math.PI / 2;
+    const s2 = cyl(mpa2, 0.3, 0.3, 0.22, M.metalDark, 2.14, 0.95, -0.55, 16); s2.rotation.z = Math.PI / 2;
+    const h1 = cyl(mpa2, 0.2, 0.2, 0.06, M.hole, 2.26, 0.95, 0.45, 14); h1.rotation.z = Math.PI / 2;
+  }
+  // USB-B socket on the back face (towards the Jetson)
+  box(mpa2, 0.78, 0.56, 0.16, M.metalDark, 0, 0.9, -1.74);
+  box(mpa2, 0.6, 0.36, 0.08, M.hole, 0, 0.9, -1.8);
+  [[-1.6, -1.3], [1.6, -1.3], [-1.6, 1.3], [1.6, 1.3]].forEach(([fx, fz]) => cyl(mpa2, 0.16, 0.16, 0.1, M.dark, fx, 0.05, fz, 10));
+  addPart('MPA2', {
+    name: 'MPA2 · Multi Probe Adapter (Corneometer CM 825 base)', type: 'ADAPTER',
+    short: 'MPA2 · Corneometer adapter (USB)',
+    desc: 'Courage + Khazaka Multi Probe Adapter MPA 2 - the USB-powered base unit for the Corneometer CM 825 hydration probe. USB 2.0 type B cable to Jetson USB-A port 1 (stack A); it has no external supply and draws 5 V from the USB port (0.25 A design budget; 4.9875 V / 249.4 mA design value). The CM 825 plugs into the right-hand probe socket. Software note: C+K MPA CTplus is Windows-only, so on the Linux Jetson the hydration reading is recorded as an optional/secondary channel (operator entry or PC export) until a Linux capture path is validated.',
+    specs: [['Function', 'Corneometer base unit (MPA 2)'], ['USB link', 'USB 2.0 type B → Jetson USB-A port 1 (stack A)'], ['Power', 'USB 5 V · 0.25 A budget · 4.9875 V design'], ['Probe socket', 'CM 825 (hydration probe)'], ['Software', 'Windows-only MPA CTplus → optional/manual channel']]
+  }, mpa2, { USB: new THREE.Vector3(0, 0.9, -1.88), PROBE: new THREE.Vector3(2.3, 0.95, 0.45) }, new THREE.Vector3(0, 2.7, 0));
+}
+
+// ------------------------------- Corneometer CM 825 probe ---------------
+const corneometer = new THREE.Group();
+corneometer.position.set(7.4, 0.35, 5.0);
+scene.add(corneometer);
+{
+  box(corneometer, 3.2, 0.62, 0.7, M.white, 0.4, 0, 0);
+  box(corneometer, 0.24, 0.66, 0.74, M.metalDark, 0.55, 0, 0);
+  box(corneometer, 0.24, 0.66, 0.74, M.metalDark, 1.35, 0, 0);
+  box(corneometer, 1.15, 0.95, 1.0, M.white, -1.95, 0.05, 0);        // probe head
+  box(corneometer, 0.06, 0.8, 0.84, M.lens, -2.53, 0.05, 0);          // measuring face
+  {
+    const boot = cyl(corneometer, 0.14, 0.2, 0.4, M.black, -2.6, -0.02, 0, 12); boot.rotation.z = Math.PI / 2;
+  }
+  addPart('CORNEOMETER', {
+    name: 'Corneometer CM 825 · skin hydration probe', type: 'HYDRATION PROBE',
+    short: 'Corneometer CM 825 probe',
+    desc: 'Courage + Khazaka Corneometer CM 825 - the skin hydration probe (the moisture reading). Capacitance measurement of the stratum corneum at 0.9-1.2 MHz, 1 s per reading, 0-120 arbitrary units, ±3%, depth 10-20 µm. Placed on intact perilesional / reference skin; optional/secondary reading. Its 1.3 m cable plugs into the MPA 2 socket; it carries no I2C address - the hydration path is probe -> MPA 2 -> USB -> Jetson.',
+    specs: [['Measures', 'Skin surface hydration (stratum corneum)'], ['Principle', 'Capacitance, 0.9-1.2 MHz, 1 s'], ['Range', '0-120 a.u., ±3%'], ['Cable', '1.3 m → MPA 2 probe socket'], ['Reading', 'Optional / secondary']]
+  }, corneometer, { PROBE: new THREE.Vector3(-2.62, 0.0, 0) }, new THREE.Vector3(0.2, 1.1, 0));
+}
+
+// ------------------------------- SevenExcellence pH meter ----------------
+const phMeter = new THREE.Group();
+phMeter.position.set(6.6, 0, 11.8);
+phMeter.scale.setScalar(0.55);
+scene.add(phMeter);
+{
+  box(phMeter, 10.2, 2.6, 7.4, M.white, 0, 1.3, 0);
+  box(phMeter, 4.8, 0.5, 4.0, M.metalDark, -1.8, 2.85, 0.3);         // pH module on top
+  box(phMeter, 4.7, 2.35, 0.05, M.black, -1.6, 1.55, 3.70);          // screen bezel
+  box(phMeter, 4.2, 1.9, 0.06, M.screen, -1.6, 1.55, 3.73);          // touch screen
+  cyl(phMeter, 0.16, 0.16, 0.08, M.led, 4.25, 1.95, 3.72, 12);       // power key (front)
+  box(phMeter, 0.55, 0.45, 0.08, M.metalDark, 2.5, 0.85, 3.72);
+  box(phMeter, 0.55, 0.45, 0.08, M.metalDark, 3.25, 0.85, 3.72);
+  // rear ports: RS232 (DB9), USB-B, LAN, DC
+  box(phMeter, 1.0, 0.5, 0.14, M.metal, 4.2, 0.9, -3.74);
+  box(phMeter, 0.72, 0.36, 0.08, M.hole, 4.2, 0.9, -3.8);
+  box(phMeter, 0.6, 0.5, 0.14, M.metalDark, 3.0, 0.9, -3.74);
+  box(phMeter, 0.8, 0.6, 0.14, M.metalDark, 1.7, 0.9, -3.74);
+  box(phMeter, 0.5, 0.5, 0.14, M.black, -3.4, 0.6, -3.74);
+  [[-4.6, -3.3], [4.6, -3.3], [-4.6, 3.3], [4.6, 3.3]].forEach(([fx, fz]) => cyl(phMeter, 0.2, 0.2, 0.12, M.dark, fx, 0.06, fz, 10));
+  addPart('PHMETER', {
+    name: 'PHMETER · Mettler Toledo SevenExcellence pH meter', type: 'METER',
+    short: 'PHMETER · SevenExcellence (pH)',
+    desc: 'Mettler Toledo SevenExcellence pH/mV meter with pH module - reads the skin-surface pH from the InLab Surface Pro-ISM electrode on the lesion and on normal reference skin. It runs from its own 12 V DC adapter (mains, 10 W) and does not load the Jetson. Data link: RS232 Data port (9600 baud, 8 data bits, even parity default) → USB-RS232 adapter → Jetson USB-A port 2 (stack A). Alternative PC links: USB-B (LabX / EasyDirect pH) or LAN.',
+    specs: [['Measures', 'Skin surface pH (lesion + reference)'], ['Electrode input', 'ISM MultiPin (InLab Surface Pro-ISM)'], ['Data link', 'RS232 9600 8E1 → USB-RS232 adapter → Jetson port 2'], ['Power', '12 V DC adapter (mains, 10 W)'], ['Other ports', 'USB-B · LAN · 2x USB-A'], ['Jetson load', 'none from the meter (data only)']]
+  }, phMeter, { RS232: new THREE.Vector3(4.2, 0.9, -3.86), IN: new THREE.Vector3(-4.4, 1.1, -3.86) }, new THREE.Vector3(0, 3.6, 0));
+}
+
+// ------------------------------- InLab Surface Pro-ISM electrode ---------
+const electrode = new THREE.Group();
+electrode.position.set(0.6, 0, 10.8);
+electrode.scale.setScalar(0.75);
+scene.add(electrode);
+{
+  box(electrode, 1.9, 0.2, 1.9, M.black, 0, 0.1, 0);
+  box(electrode, 0.28, 3.4, 0.28, M.metalDark, 0.65, 1.8, -0.55);
+  box(electrode, 1.1, 0.2, 0.3, M.metal, 0.15, 2.0, -0.15);
+  cyl(electrode, 0.16, 0.16, 0.5, M.metalDark, 0, 2.65, 0, 14);      // electrode cap
+  cyl(electrode, 0.23, 0.23, 2.9, M.white, 0, 2.65, 0, 18);          // shaft
+  cyl(electrode, 0.14, 0.1, 0.7, M.white, 0, 0.85, 0, 16);           // membrane tip
+  cyl(electrode, 0.26, 0.26, 0.25, M.metalDark, 0, 4.2, 0, 18);      // cable connector
+  addPart('PH_ELECTRODE', {
+    name: 'InLab Surface Pro-ISM · skin pH electrode', type: 'ELECTRODE',
+    short: 'InLab Surface Pro-ISM electrode',
+    desc: 'Mettler Toledo InLab Surface Pro-ISM flat-surface ISM pH electrode for skin-surface pH (lesion and normal reference skin). Its MultiPin cable connects to the SevenExcellence pH sensor input on the back of the meter.',
+    specs: [['Type', 'Flat-surface ISM pH electrode'], ['Use', 'Skin surface pH (lesion + reference)'], ['Connects to', 'SevenExcellence ISM MultiPin input'], ['Cable', 'MultiPin']]
+  }, electrode, { CABLE: new THREE.Vector3(0, 4.35, 0) }, new THREE.Vector3(0, 4.9, 0));
+}
+
+// ------------------------------- USB-RS232 adapter -----------------------
+const usbSerial = new THREE.Group();
+usbSerial.position.set(12.8, 0, 11.2);
+scene.add(usbSerial);
+{
+  box(usbSerial, 2.6, 0.8, 1.5, M.metalDark, 0, 0.45, 0);
+  box(usbSerial, 1.7, 0.06, 0.9, M.cream, 0.1, 0.88, 0);
+  box(usbSerial, 0.36, 0.55, 1.0, M.metal, -1.5, 0.5, 0);            // DB9 shell
+  box(usbSerial, 0.1, 0.3, 0.6, M.hole, -1.69, 0.5, 0);
+  box(usbSerial, 0.72, 0.34, 0.52, M.metal, 1.75, 0.45, 0);          // USB-A plug
+  addPart('USBSERIAL', {
+    name: 'USBSERIAL · USB-to-RS232 adapter (pH meter link)', type: 'ADAPTER',
+    short: 'USBSERIAL · USB-RS232 adapter',
+    desc: 'USB-to-RS232 serial adapter (FTDI class, DB9): converts the SevenExcellence RS232 Data port (9600 baud, 8 data bits, even parity) to a USB virtual COM port on Jetson USB-A port 2 (stack A). Draws about 30 mA from the USB 5 V VBUS (design 29.99 mA at 4.9985 V); the pH meter itself is mains powered. Matches the 9600 baud UART protocol budget (533 ms worst-case packet latency).',
+    specs: [['Role', 'RS232 → USB virtual COM port'], ['Link', 'SevenExcellence Data port → Jetson USB-A port 2'], ['Power', 'USB 5 V · 30 mA (29.99 mA design)'], ['Serial', '9600 baud · 8 data bits · even parity (meter default)']]
+  }, usbSerial, { DB9: new THREE.Vector3(-1.74, 0.5, 0), USB: new THREE.Vector3(2.12, 0.45, 0) }, new THREE.Vector3(0, 1.4, 0));
+}
+
+// ------------------------------- Nonin WristOx2 3150 BLE ----------------
+const wristOx = new THREE.Group();
+wristOx.position.set(11.2, 0, 7.5);
+scene.add(wristOx);
+{
+  box(wristOx, 4.4, 1.5, 3.6, M.white, 0, 0.95, 0);                 // wrist unit
+  box(wristOx, 2.9, 0.42, 2.1, M.black, 0, 1.72, -0.2);             // display bezel
+  box(wristOx, 2.4, 0.08, 1.5, M.screen, 0, 1.95, -0.2);            // LCD
+  cyl(wristOx, 0.17, 0.17, 0.1, M.metalDark, 1.6, 1.75, 1.1, 14);   // button
+  {
+    const l = box(wristOx, 2.0, 0.2, 1.3, M.dark, -3.15, 0.62, 0); l.rotation.z = 0.28;   // strap loop left
+    const r = box(wristOx, 2.0, 0.2, 1.3, M.dark, 3.15, 0.62, 0); r.rotation.z = -0.28;  // strap loop right
+  }
+  box(wristOx, 0.28, 0.24, 1.4, M.dark, 0, 0.55, 2.3);              // sensor lead stub
+  box(wristOx, 1.2, 0.6, 1.9, M.black, 0, 0.32, 3.7);               // 8000SM-WO2 finger sensor
+  addPart('WRISTOX', {
+    name: 'WRISTOX · Nonin WristOx2 3150 BLE pulse oximeter', type: 'OXIMETER',
+    short: 'WRISTOX · Nonin 3150 BLE (HR/SpO2)',
+    desc: 'Nonin WristOx2 3150 BLE wrist pulse oximeter - heart rate and SpO2 reading (PureSAT, medical grade). Wrist-worn, battery powered (2x AAA, about 44 h with BLE); streams SpO2 and pulse rate over Bluetooth Low Energy to the BLE dongle on Jetson USB-A port 3 (point-to-point, 30 ms connection interval modelled). No cable to the patient; the alternative 3150 USB variant uses the 3150SC USB cable on the same port.',
+    specs: [['Measures', 'Heart rate + SpO2'], ['Model', 'WristOx2 3150 BLE'], ['Link', 'BLE → USB BLE dongle (port 3)'], ['Power', '2x AAA battery (~44 h)'], ['Sensor', '8000SM-WO2 soft sensor'], ['Alternative', '3150 USB + 3150SC cable']]
+  }, wristOx, { AIR: new THREE.Vector3(2.4, 1.2, 0) }, new THREE.Vector3(0, 2.6, 0));
+}
+
+// ------------------------------- USB BLE dongle --------------------------
+const bleDongle = new THREE.Group();
+bleDongle.position.set(14.7, 0.08, 1.5);
+scene.add(bleDongle);
+{
+  box(bleDongle, 2.0, 0.5, 0.9, M.black, 0.35, 0.35, 0);
+  box(bleDongle, 0.72, 0.4, 0.62, M.metal, -0.95, 0.35, 0);
+  box(bleDongle, 0.9, 0.03, 0.5, M.cream, 0.55, 0.61, 0);
+  box(bleDongle, 0.14, 0.08, 0.14, M.led, 1.05, 0.64, 0.2);
+  addPart('BLEDONGLE', {
+    name: 'BLEDONGLE · USB Bluetooth LE adapter', type: 'ADAPTER',
+    short: 'BLEDONGLE · USB BLE adapter',
+    desc: 'USB Bluetooth Low Energy 5.x adapter on Jetson USB-A port 3 (stack B) - the radio link to the Nonin WristOx2 3150 BLE wrist oximeter. Draws about 30 mA from the 5 V USB VBUS (design 29.99 mA at 4.9985 V). Sits on a short USB-A extension lead between the MLX90614 and TMP117 boards so it stays clear of the Jetson metalwork.',
+    specs: [['Role', 'BLE central for WristOx2 3150 BLE'], ['Port', 'Jetson USB-A port 3 (stack B)'], ['Power', 'USB 5 V · 30 mA (29.99 mA design)'], ['Range', '~60 m BLE, point-to-point']]
+  }, bleDongle, { USB: new THREE.Vector3(-1.35, 0.35, 0), AIR: new THREE.Vector3(1.45, 0.45, 0) }, new THREE.Vector3(0.3, 1.2, 0));
+}
+
+// ------------------------------- Exergen 740 (manual, no wire) ----------
+const exergen = new THREE.Group();
+exergen.position.set(-8.5, 0, 10.2);
+exergen.rotation.y = 0.32;
+exergen.scale.setScalar(0.75);
+scene.add(exergen);
+{
+  box(exergen, 8.6, 1.6, 2.2, M.white, 0, 0.95, 0);                 // handpiece
+  box(exergen, 1.6, 1.1, 1.6, M.white, -4.9, 0.85, 0);              // head
+  box(exergen, 0.08, 0.6, 0.7, M.lens, -5.72, 0.85, 0);             // IR window
+  box(exergen, 1.5, 0.05, 0.95, M.screen, 1.2, 1.77, 0);            // top display
+  for (let i = 0; i < 3; i++) box(exergen, 0.24, 1.64, 2.24, M.metalDark, 2.2 + i * 0.5, 0.95, 0);
+  box(exergen, 0.9, 0.25, 1.0, M.white, 4.6, 0.75, 2.2);            // probe cap / nose detail
+  addPart('EXERGEN', {
+    name: 'EXERGEN · TemporalScanner 740 (manual entry)', type: 'THERMOMETER',
+    short: 'EXERGEN · 740 (manual entry, no wire)',
+    desc: 'Exergen TemporalScanner 740 temporal-artery thermometer - body temperature reading. Standalone handheld, 9 V alkaline battery, NO data cable and no electrical connection to the Jetson: the operator reads the display and enters the body temperature in the SkinShield UI (manual channel, same as the data-path model). A validated oral/tympanic clinical thermometer can be used instead. It is shown here because every reading in the SkinShield table has a device in this circuit view.',
+    specs: [['Measures', 'Body temperature (temporal artery)'], ['Link', 'None - manual entry in the UI'], ['Power', '9 V alkaline battery (standalone)'], ['Accuracy', '±0.1 °C clinical (datasheet)'], ['Alternative', 'Validated oral/tympanic thermometer']]
+  }, exergen, {}, new THREE.Vector3(0, 2.2, 0));
+}
+
+// =====================================================================
 // FINALIZE PART WORLD COORDINATES
 // =====================================================================
 scene.updateMatrixWorld(true);
-const MAJOR = new Set(['SIB', 'F1', 'U1', 'U2', 'J2', 'J3', 'J4', 'J5', 'J6', 'SHT85', 'MLX90614', 'TMP117', 'MAX30205', 'JETSON', 'PS1', 'CAM', 'DISP', 'PS2', 'GND_REF']);
+const MAJOR = new Set(['SIB', 'F1', 'U1', 'U2', 'J2', 'J3', 'J4', 'J5', 'J6', 'SHT85', 'MLX90614', 'TMP117', 'MAX30205', 'JETSON', 'PS1', 'CAM', 'DISP', 'PS2', 'GND_REF', 'MPA2', 'CORNEOMETER', 'PHMETER', 'USBSERIAL', 'WRISTOX', 'BLEDONGLE', 'EXERGEN']);
 for (const p of PARTS.values()) {
   p.pins = {};
   for (const [k, v] of Object.entries(p.localPins)) p.pins[k] = p.group.localToWorld(v.clone());
@@ -627,12 +813,16 @@ scene.add(wireGroup);
 
 function netColor(net) {
   if (net === 'JET_19V') return 0xff5fa2;
-  if (net === 'V5_HDR' || net === 'VBUS_5V' || net === 'DISP_5V') return 0xe5484d;
+  if (net === 'V5_HDR' || net === 'VBUS_5V' || net === 'DISP_5V' || net === 'USB1_5V' || net === 'USB2_5V' || net === 'USB3_5V') return 0xe5484d;
   if (net === 'V3V3_SENS' || net === 'CAM_3V3') return 0xf5a524;
   if (net === 'V3V3_JET') return 0xf8c84e;
   if (net === 'GND') return 0x8b98a8;
   if (net === 'CSI') return 0x22d3ee;
   if (net === 'DP') return 0xa78bfa;
+  if (net === 'RS232') return 0x7dd3fc;
+  if (net === 'ISM_PH') return 0xfda4af;
+  if (net === 'CM825') return 0xfb923c;
+  if (net === 'BLE') return 0x14b8a6;
   if (net.includes('SDA')) return 0x4ea8ff;
   if (net.includes('SCL')) return 0x3ddc84;
   if (net.endsWith('_VDD')) return 0xf5a524;
@@ -727,6 +917,16 @@ w('W_DP_HDMI', 'DP', ['JETSON', 'DP'], ['DISP', 'DP'], {
 w('W_PS2_DISP_5V', 'DISP_5V', ['PS2', 'P'], ['DISP', 'V5'], { kind: 'cable', r: 0.085, lift: 0.5, title: '5 V DC lead · PS2 → display', kindName: '5 V DC power lead' });
 w('W_PS2_DISP_GND', 'GND', ['PS2', 'N'], ['DISP', 'GND'], { kind: 'cable', r: 0.085, lift: 0.35, title: '5 V DC return · PS2 → display', kindName: 'DC return lead' });
 
+// --- USB clinical instruments (v3): MPA 2 / Corneometer CM 825, USB-RS232 / SevenExcellence,
+//     BLE dongle / WristOx2 3150. Exergen 740 has no wire (manual entry).
+w('W_USB_MPA', 'USB1_5V', ['JETSON', 'USB1'], ['MPA2', 'USB'], { kind: 'cable', r: 0.09, lift: 1.2, title: 'USB 2.0 cable · Jetson port 1 → MPA 2 (Corneometer CM 825)', kindName: 'USB 2.0 type-B cable' });
+w('W_CM825_PROBE', 'CM825', ['CORNEOMETER', 'PROBE'], ['MPA2', 'PROBE'], { kind: 'lead', r: 0.07, lift: 0.35, title: 'CM 825 probe cord → MPA 2 socket', kindName: 'probe cord (1.3 m)' });
+w('W_USB_RS232', 'USB2_5V', ['JETSON', 'USB2'], ['USBSERIAL', 'USB'], { kind: 'cable', r: 0.09, lift: 1.3, title: 'USB cable · Jetson port 2 → USB-RS232 adapter (pH meter)', kindName: 'USB cable' });
+w('W_RS232_PH', 'RS232', ['USBSERIAL', 'DB9'], ['PHMETER', 'RS232'], { kind: 'lead', r: 0.075, lift: 0.45, title: 'RS232 cable · USB-RS232 adapter → SevenExcellence Data port', kindName: 'RS232 cable (DB9)' });
+w('W_PH_ISM', 'ISM_PH', ['PH_ELECTRODE', 'CABLE'], ['PHMETER', 'IN'], { kind: 'lead', r: 0.07, lift: 0.3, title: 'ISM MultiPin cable · InLab Surface Pro-ISM → SevenExcellence', kindName: 'ISM MultiPin electrode cable' });
+w('W_USB_BLE', 'USB3_5V', ['JETSON', 'USB3'], ['BLEDONGLE', 'USB'], { kind: 'cable', r: 0.085, lift: 1.0, title: 'USB extension lead · Jetson port 3 → BLE dongle', kindName: 'USB-A extension lead', via: [[13.3, 0.9, -3.6], [13.0, 0.9, -0.5], [13.2, 0.6, 0.9]] });
+w('W_BLE_AIR', 'BLE', ['BLEDONGLE', 'AIR'], ['WRISTOX', 'AIR'], { kind: 'wireless', r: 0.05, title: 'Bluetooth LE wireless link · WristOx2 3150 ↔ BLE dongle', kindName: 'Bluetooth LE wireless (no cable)', via: [[16.6, 1.1, 4.2], [14.0, 1.9, 6.6]] });
+
 // --- sensor cables J3..J6 -> sensor boards
 const cableMap = [['J3', 'SHT85', 'SHT'], ['J4', 'MLX90614', 'MLX'], ['J5', 'TMP117', 'TMP'], ['J6', 'MAX30205', 'MAX']];
 cableMap.forEach(([jid, sid, pre]) => {
@@ -774,6 +974,15 @@ for (const wd of WIRES) {
       pts.push(new THREE.Vector3(b.x - 1.2, b.y + h * 0.7, b.z));
     }
     pts.push(b.clone());
+  } else if (kind === 'lead') {
+    const h = wd.lift || 0.35;
+    const mid = a.clone().lerp(b, 0.5);
+    mid.y = Math.max(a.y, b.y) + h;
+    pts.push(a.clone(), mid, b.clone());
+  } else if (kind === 'wireless') {
+    pts.push(a.clone());
+    if (wd.via) for (const v of wd.via) pts.push(new THREE.Vector3(v[0], v[1], v[2]));
+    pts.push(b.clone());
   } else if (kind === 'harness') {
     const lift = 0.9 + wd.idx * 0.16;
     pts.push(a.clone());
@@ -798,20 +1007,23 @@ for (const wd of WIRES) {
     emissiveIntensity: kind === 'trace' ? 0.05 : (kind === 'gnd' ? 0.03 : 0.16),
     transparent: true, opacity: 1
   });
+  if (kind === 'wireless') { mat.opacity = 0.45; mat.depthWrite = false; mat.emissiveIntensity = 0.6; }
   const mesh = new THREE.Mesh(geo, mat);
-  mesh.castShadow = kind !== 'trace';
+  mesh.castShadow = kind !== 'trace' && kind !== 'wireless';
   mesh.userData.pick = { kind: 'wire', id: wd.id };
   wireGroup.add(mesh);
 
-  // endpoint spheres for visual clarity
+  // endpoint spheres for visual clarity (not for wireless links)
   const endpoints = [];
-  [a, b].forEach((p) => {
-    const s = new THREE.Mesh(new THREE.SphereGeometry(Math.max(radius * 1.7, 0.055), 10, 8), new THREE.MeshStandardMaterial({ color, roughness: 0.4, metalness: 0.6 }));
-    s.position.copy(p);
-    s.userData.pick = { kind: 'wire', id: wd.id };
-    wireGroup.add(s);
-    endpoints.push(s);
-  });
+  if (kind !== 'wireless') {
+    [a, b].forEach((p) => {
+      const s = new THREE.Mesh(new THREE.SphereGeometry(Math.max(radius * 1.7, 0.055), 10, 8), new THREE.MeshStandardMaterial({ color, roughness: 0.4, metalness: 0.6 }));
+      s.position.copy(p);
+      s.userData.pick = { kind: 'wire', id: wd.id };
+      wireGroup.add(s);
+      endpoints.push(s);
+    });
+  }
 
   WIRES.find(x => x.id === wd.id).mesh = mesh;
   WIRES.find(x => x.id === wd.id).endpoints = endpoints;
@@ -878,8 +1090,9 @@ function clearHighlight() {
     if (!w.mesh) continue;
     w.mesh.material.color.set(netColor(w.net));
     w.mesh.material.emissive.set(netColor(w.net));
-    w.mesh.material.emissiveIntensity = 0.12;
-    w.mesh.material.opacity = 1;
+    w.mesh.material.emissiveIntensity = w.kind === 'wireless' ? 0.6 : 0.12;
+    w.mesh.material.opacity = w.kind === 'wireless' ? 0.45 : 1;
+    w.mesh.material.depthWrite = w.kind !== 'wireless';
     w.mesh.material.transparent = true;
     w.endpoints.forEach(s => { s.visible = true; s.material.opacity = 1; s.material.transparent = false; });
   }
@@ -903,7 +1116,7 @@ function highlightPart(id) {
     if (connected) {
       w.mesh.material.emissive.set(netColor(w.net));
       w.mesh.material.emissiveIntensity = 0.55;
-      w.mesh.material.opacity = 1;
+      w.mesh.material.opacity = w.kind === 'wireless' ? 0.85 : 1;
     } else {
       w.mesh.material.opacity = 0.16;
       w.endpoints.forEach(s => { s.visible = false; });
@@ -917,6 +1130,8 @@ function highlightWire(wd) {
   wd.mesh.material.color.set(0xfff59d);
   wd.mesh.material.emissive.set(0xffe066);
   wd.mesh.material.emissiveIntensity = 0.9;
+  wd.mesh.material.opacity = 1;
+  wd.mesh.material.depthWrite = true;
   wd.endpoints.forEach(s => { s.material.color.set(0xfff59d); s.material.transparent = true; s.material.opacity = 1; });
   spawnDots(wd.curve, 0xfff59d);
   // dim other wires
@@ -1003,6 +1218,10 @@ function wireMeta(wd) {
     V3V3_JET: 'Jetson 3.3 V pin 1 → U2 logic reference only', V3V3_SENS: 'dedicated 3.3 V sensor rail from U1 LDO',
     CAM_3V3: '3.3 V camera rail from Jetson J20 CAM0 (0.26 A budget)', CSI: 'MIPI CSI-2 camera ribbon (J20 CAM0, 15-pin → 22-pin)',
     DP: 'DisplayPort 1.2 (J8, DP++) → HDMI adapter cable', GND: 'common star ground (0 V)',
+    USB1_5V: '5 V from Jetson USB-A port 1 (stack A) to MPA 2 (Corneometer CM 825)', USB2_5V: '5 V from Jetson USB-A port 2 (stack A) to USB-RS232 adapter (pH meter)',
+    USB3_5V: '5 V from Jetson USB-A port 3 (stack B) to BLE dongle (WristOx2 3150)', CM825: 'CM 825 probe cord → MPA 2 probe socket (capacitance probe)',
+    RS232: 'SevenExcellence RS232 Data port → USB-RS232 adapter (9600 baud)', ISM_PH: 'InLab Surface Pro-ISM electrode → SevenExcellence ISM input',
+    BLE: 'Bluetooth LE wireless link (no cable): WristOx2 3150 ↔ BLE dongle',
     SDA_JET: 'Jetson I2C1 SDA (A side)', SCL_JET: 'Jetson I2C1 SCL (A side)', SDA_B: 'translator B side SDA', SCL_B: 'translator B side SCL',
     SDA_SENS: 'sensor bus SDA', SCL_SENS: 'sensor bus SCL'
   };
@@ -1011,14 +1230,16 @@ function wireMeta(wd) {
     JET_19V: '18.960 V · 0.798 A (9-20 V, 4.2 A max)', V5_HDR: '4.9995 V · 9.36 mA (0.5 A budget)', VBUS_5V: '4.9991 V · 9.36 mA',
     V3V3_SENS: '3.3000 V', DISP_5V: '4.926 V · 1.478 A', V3V3_JET: '3.3000 V', CAM_3V3: '3.2925 V · 149.7 mA (0.26 A budget)',
     GND: '0 V', SDA_JET: '3.299 V idle', SCL_JET: '3.299 V idle', SDA_SENS: '3.299 V idle', SCL_SENS: '3.299 V idle',
-    CSI: 'J20 CAM0 · 22-pin', DP: 'J8 DisplayPort 1.2 (DP++)'
+    CSI: 'J20 CAM0 · 22-pin', DP: 'J8 DisplayPort 1.2 (DP++)',
+    USB1_5V: '4.9875 V · 249.4 mA (0.25 A budget)', USB2_5V: '4.9985 V · 30.0 mA', USB3_5V: '4.9985 V · 30.0 mA',
+    CM825: 'probe signal (to MPA 2)', RS232: 'RS232 9600 baud · 8E1', ISM_PH: 'pH electrode signal', BLE: '2.4 GHz BLE · 30 ms interval'
   };
   if (volt[wd.net]) m.push(['Design value', volt[wd.net]]);
   if (wd.kind === 'harness') m.push(['Cable', 'harness wire ' + (wd.idx + 1) + ' of 5 (J2 → Jetson 40-pin)']);
   if (wd.kind === 'sensorcable') m.push(['Cable', 'sensor cable wire ' + (wd.idx + 1) + ' of 4 (J3→J6 → sensor board)']);
   if (wd.kind === 'trace') m.push(['Type', 'SIB PCB trace']);
   if (wd.kind === 'gnd') m.push(['Type', 'GND return to star point (0 V)']);
-  if (wd.kind === 'cable') m.push(['Type', wd.kindName || 'cable']);
+  if (wd.kind === 'cable' || wd.kind === 'lead' || wd.kind === 'wireless') m.push(['Type', wd.kindName || wd.kind]);
   return m;
 }
 
@@ -1087,7 +1308,8 @@ const VIEWS = {
   i2c: { pos: [-1, 13, 15], tgt: [-0.8, 0, 1.0] },
   sensors: { pos: [16, 12, 19], tgt: [11, 0, 2.2] },
   jetson: { pos: [5.0, 17, 7.5], tgt: [7.0, 0, -5.2] },
-  media: { pos: [11.5, 30, 37], tgt: [10.0, 0, -3.5] }
+  media: { pos: [11.5, 30, 37], tgt: [10.0, 0, -3.5] },
+  periph: { pos: [4.5, 27, 34], tgt: [4.5, 0, 8.5] }
 };
 document.querySelectorAll('[data-view]').forEach((b) => {
   b.addEventListener('click', () => {

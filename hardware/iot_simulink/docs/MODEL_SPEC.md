@@ -1,13 +1,15 @@
-# SkinShield IoT Sensor Wing - Model Specification (FINAL circuit v2: camera + display)
+# SkinShield IoT Sensor Wing - Model Specification (FINAL circuit v3: every SkinShield reading)
 
 Date: 2026-12-26
 Tools: MATLAB R2026a Update 3 (26.1.0.3276743), Simulink, Simscape, Simscape Electrical.
 Host: DESKTOP-CKOCKQL (college PC). Run scripts in `scripts/`, results in `results/`.
 
-> STATUS 2026-12-26: v2 design (camera + display + 19 V Jack power) is complete in the
-> scripts/docs/3D circuit; the MATLAB `run_all` (44 checks) and `.slx` rebuild are pending
-> because the college PC tunnel is offline. Values in section 5 are nodal-check design
-> values; `results/` still contains the v1 run (37 checks) until `run_all` is re-run.
+> STATUS 2026-12-26: v3 design (camera + display + 19 V Jack power + Corneometer CM 825 /
+> MPA 2, SevenExcellence pH via USB-RS232, Nonin WristOx2 3150 BLE via BLE dongle,
+> Exergen 740 manual) is complete in the scripts/docs/3D circuit/BOM; the MATLAB `run_all`
+> (49 checks) and `.slx` rebuild are pending because the college PC tunnel is offline.
+> Values in section 5 are nodal-check design values; `results/` still contains the v1 run
+> (37 checks) until `run_all` is re-run.
 
 ## 1. Scope
 
@@ -30,9 +32,19 @@ display plus end-to-end simulation:
    15-pin -> 22-pin adapter cable; 3.3 V from the camera connector rail (0.26 A budget).
 7. Display: 7-inch 1024x600 HDMI monitor on DisplayPort J8 (DP 1.2, DP++) through a
    DP-to-HDMI adapter cable; own 5 V 2 A adapter PS2 (not powered by the Jetson).
-8. Sensor/camera/display supply pins checked against their limits at the pins.
-9. I2C bus electrical rise time check (4.7 k / 200 pF).
-10. Data path: sensor behaviour -> 1 Hz skinshield.iot.v1 packet fields + quality flags.
+8. (v3) USB clinical instruments on the Jetson USB-A host ports (0.5 A per stacked
+   connector):
+   - Corneometer CM 825 hydration probe -> Courage + Khazaka MPA 2 (USB-powered, USB 2.0
+     type B) -> port 1 (stack A): USB1_5V, 0.25 A budget; hydration is optional/secondary.
+   - SevenExcellence pH meter (own 12 V DC mains adapter) -> RS232 Data port (9600 baud,
+     8 data bits, even parity) -> USB-RS232 adapter -> port 2 (stack A): USB2_5V, 0.03 A.
+   - Nonin WristOx2 3150 BLE wrist oximeter (2x AAA) -> BLE -> USB BLE dongle -> port 3
+     (stack B): USB3_5V, 0.03 A; port 4 spare.
+   - Exergen 740 body thermometer: standalone handheld, 9 V battery, manual entry (no
+     electrical connection).
+9. Sensor/camera/display/USB supply pins checked against their limits at the pins.
+10. I2C bus electrical rise time check (4.7 k / 200 pF).
+11. Data path: sensor behaviour -> 1 Hz skinshield.iot.v1 packet fields + quality flags.
 
 Non-goals: no changes to the 37-class image model or the Jetson app; no clinical
 validation claims; no PCB layout / EMI / ESD sign-off.
@@ -54,6 +66,12 @@ validation claims; no PCB layout / EMI / ESD sign-off.
         J20 CAM0 (22-pin CSI-2, 3.3 V 0.26 A max) -> CAM_3V3 -> camera IMX219
         J8 DisplayPort 1.2 (DP++) -> DP-to-HDMI adapter cable -> 7 in HDMI monitor
               (monitor power: PS2 5 V 2 A adapter -> DISP_5V, own supply)
+        USB-A host ports (0.5 A per stacked connector; 5 V VBUS through 0.05 ohm per port):
+              port 1 (stack A) -> USB1_5V -> MPA 2 + Corneometer CM 825 (20 ohm, 0.25 A)
+              port 2 (stack A) -> USB2_5V -> USB-RS232 adapter -> SevenExcellence RS232 (0.03 A)
+              port 3 (stack B) -> USB3_5V -> BLE dongle -> (BLE) -> Nonin WristOx2 3150 (0.03 A)
+              port 4 (stack B) -> spare
+        (Exergen 740: standalone manual entry, no electrical connection)
 
    V3V3_SENS (3.3000 V):
         |-- Rpu_SDA_B 4.7 k -> SDA_B      |-- Rpu_SCL_B 4.7 k -> SCL_B
@@ -89,6 +107,9 @@ validation claims; no PCB layout / EMI / ESD sign-off.
 | D1 | resistor | 1e7 ohm | TVS SMBJ5.0A off-state leakage only |
 | CAM | subsystem | 22 ohm | IMX219 camera load: 3.3 V / 0.150 A, CAM_3V3 -> GND |
 | DISP | subsystem | 3.333333 ohm | 7 in display load: 5 V / 1.5 A, DISP_5V -> GND |
+| MPA2 | subsystem | 20 ohm | MPA 2 + Corneometer CM 825 on USB1_5V (USB-A port 1, stack A): 5 V / 0.25 A |
+| USB-RS232 adapter | subsystem | 166.667 ohm | USB-RS232 adapter (SevenExcellence pH) on USB2_5V (port 2, stack A): 5 V / 0.03 A |
+| BLE dongle | subsystem | 166.667 ohm | USB BLE dongle (WristOx2 3150 BLE) on USB3_5V (port 3, stack B): 5 V / 0.03 A |
 | U1 | subsystem | see below | AMS1117-3.3 LDO |
 | U2 | subsystem | see below | TXS0108E level translator |
 | Rpu_* | resistor | 4700 ohm | 4 I2C pull-ups (A and B side, SDA and SCL) |
@@ -102,16 +123,20 @@ PS1 subsystem pins: p (left), n (right). Inside: 19 V DC source -> 0.05 ohm -> p
 negative -> n. PS2 identical with 5 V.
 
 Jetson J2 block (`J2_Jetson_OrinNano_40pin`): pins DC_IN, P2_5V, P1_3V3, P3_SDA1, P5_SCL1
-(left); CAM_3V3, P6_GND (right). Inside: 23.75 ohm DC_IN -> P6_GND (0.8 A board load at
-19 V); 5 V source -> 0.05 ohm -> P2_5V, source negative -> P6_GND; 3.3 V source ->
-0.05 ohm -> P1_3V3 and -> 0.05 ohm -> CAM_3V3, source negative -> P6_GND; 1 Gohm leaks
-on P3_SDA1/P5_SCL1.
+(left); CAM_3V3, USB1_5V, USB2_5V, USB3_5V, P6_GND (right). Inside: 23.75 ohm DC_IN ->
+P6_GND (0.8 A board load at 19 V); 5 V source -> 0.05 ohm -> P2_5V; 3.3 V source -> 0.05 ohm
+-> P1_3V3 and -> 0.05 ohm -> CAM_3V3; 5 V USB source -> 0.05 ohm each -> USB1_5V / USB2_5V
+/ USB3_5V; all source negatives -> P6_GND; 1 Gohm leaks on P3_SDA1/P5_SCL1.
 
 Camera subsystem (`CAM_IMX219_CSI_camera`): pins VDD (left), VSS (right); inside 22 ohm
 between VDD and VSS.
 
 Display subsystem (`DISP_7in_HDMI_1024x600`): pins V5 (left), GND (right); inside
 3.333333 ohm between V5 and GND.
+
+USB device subsystems (`MPA2_Corneometer_CM825`, `USB_RS232_pH_adapter`,
+`BLE_dongle_WristOx2_3150`): pins USB_5V (left), VSS (right); inside 20 ohm, 166.667 ohm and
+166.667 ohm respectively. Exergen 740 is an annotation only (manual entry, no connection).
 
 U1 subsystem pins: IN, OUT (left), GND (right). Inside: DC source 3.3 V through 0.05 ohm
 to OUT (regulator output impedance), Rq 1000 ohm IN->GND (5 mA quiescent), Rpass 390 ohm
@@ -137,7 +162,8 @@ SDA1 = SDA_JET, SCL1 = SCL_JET, GND = GND.
 | DisplayPort J8 | 1x DP 1.2 (DP++), no native HDMI | DP-to-HDMI adapter cable to 7 in HDMI monitor | design note |
 | Display power | not supplied by the display port | PS2 5 V 2 A adapter: DISP_5V 4.926 V @ 1.478 A | HW-9, HW-10 |
 | USB-C port | data / device / recovery only, no power input | not used | design note |
-| USB-A (4x 3.2 Gen2), GbE, microSD, M.2 | host ports | not in circuit (available for pH meter USB, BLE dongle) | n/a |
+| USB-A stack A (ports 1+2) | 0.5 A per stacked connector | MPA 2 (Corneometer) 0.25 A + USB-RS232 adapter (pH) 0.03 A: 4.9875 V @ 249.4 mA + 4.9985 V @ 30.0 mA = 279.4 mA | HW-17, HW-19, HW-20 |
+| USB-A stack B (ports 3+4) | 0.5 A per stacked connector | BLE dongle (WristOx2 3150) 0.03 A; port 4 spare: 4.9985 V @ 30.0 mA = 30.0 mA | HW-18, HW-21 |
 
 Sources: NVIDIA Jetson Orin Nano Developer Kit user guide / carrier board specification
 (SP-11324-001), hardware layout and 40-pin header tables (docs.nvidia.com, checked
@@ -158,6 +184,10 @@ notes; DisplayPort 1.2 / DP++ dual-mode adapter specification.
 - U1 dissipation (4.9991 - 3.3000) V * 4.107 mA = 6.98 mW (limit 800 mW).
 - Camera: CAM_3V3 = 3.2925 V at 149.66 mA (camera connector budget 260 mA).
 - Display: DISP_5V = 4.9261 V at 1.4778 A from PS2 (2 A adapter rating; model 1.5 A).
+- USB-A stack A: USB1_5V = 4.9875 V at 249.4 mA (MPA 2 + Corneometer CM 825); USB2_5V =
+  4.9985 V at 30.0 mA (USB-RS232 adapter, pH meter); stack total 279.4 mA (limit 500 mA).
+- USB-A stack B: USB3_5V = 4.9985 V at 30.0 mA (BLE dongle, WristOx2 3150); stack total
+  30.0 mA (limit 500 mA).
 - Grounds: single GND net; connector GND contact 0.05 ohm in the path of each sensor
   return (SHT_GND etc. are separate nets joined to GND only through that contact).
 
@@ -197,9 +227,9 @@ Sensor blocks (MATLAB Function, state persistent):
 
 I2C 100 kHz, 10 us/bit. Per cycle: SHT85 10 bytes (90 bits) + MLX90614 3 x 6 bytes
 (162 bits) = 252 bits = 2.52 ms -> 0.252 % of a 1 s cycle (with optional TMP117/MAX30205
-+ 10 bytes = 3.42 ms). SHT85 conversion 15 ms. UART pH 9600 8N1, 15-byte line = 15.6 ms
-at 2 Hz -> worst wait 500 + 15.6 ms. BLE interval 30 ms. Worst packet latency
-= 15 + 2.52 + max(500 + 15.6, 30) = 533 ms < 1 s.
++ 10 bytes = 3.42 ms). SHT85 conversion 15 ms. UART pH 9600 8E1 (meter default; same 10
+bits per byte as 8N1), 15-byte line = 15.6 ms at 2 Hz -> worst wait 500 + 15.6 ms. BLE
+interval 30 ms. Worst packet latency = 15 + 2.52 + max(500 + 15.6, 30) = 533 ms < 1 s.
 
 ## 9. Assumptions
 
@@ -210,6 +240,11 @@ at 2 Hz -> worst wait 500 + 15.6 ms. BLE interval 30 ms. Worst packet latency
 - Jetson board load 0.8 A at 19 V (15.2 W) is an operating-point model; the real board
   current depends on workload and peripherals. Camera load 0.150 A and display load
   1.5 A are allocation models (connector budget 0.26 A; display adapter 2 A).
+- USB instruments are allocation loads: MPA 2 0.25 A (USB-powered Corneometer base),
+  USB-RS232 adapter 0.03 A and BLE dongle 0.03 A from the 5 V USB VBUS behind 0.05 ohm per
+  port. The SevenExcellence meter (12 V adapter, 10 W), the WristOx2 (2x AAA) and the
+  Exergen 740 (9 V battery) carry their own supplies. C+K MPA CTplus is Windows-only, so
+  hydration is an optional/manual channel on the Linux Jetson.
 - The 19 V path is modelled from PS1 to J16; the mains side of the PSU is not modelled.
 - Decoupling capacitors, OE pull-up, I2C ESD diode part numbers are documented in notes
   but not simulated (DC operating point unaffected).

@@ -31,8 +31,8 @@
   #hdr p { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
 
   /* toolbar */
-  #tools { top: 14px; right: 16px; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; max-width: 680px; }
-  .btn { appearance: none; border: 1px solid var(--line); background: rgba(14, 24, 38, 0.8); color: var(--text); padding: 7px 11px; border-radius: 9px; font-size: 12px; cursor: pointer; white-space: nowrap; }
+  #tools { top: 14px; right: 16px; display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; max-width: 690px; }
+  .btn { appearance: none; border: 1px solid var(--line); background: rgba(14, 24, 38, 0.8); color: var(--text); padding: 7px 10px; border-radius: 9px; font-size: 12px; cursor: pointer; white-space: nowrap; }
   .btn:hover { border-color: rgba(255,176,32,0.6); color: #fff; }
   .btn.active { border-color: var(--accent); background: rgba(255,176,32,0.14); }
 
@@ -57,7 +57,7 @@
   #panel ul.conn li { font-size: 12px; margin-bottom: 4px; color: #c9d6e6; }
 
   /* legend */
-  #legend { left: 16px; bottom: 16px; padding: 10px 12px; font-size: 11.5px; max-width: 620px; }
+  #legend { left: 16px; bottom: 16px; padding: 10px 12px; font-size: 11px; max-width: 560px; }
   #legend .lg-title { color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; font-size: 10px; margin-bottom: 6px; font-weight: 700; }
   #legend .row { display: flex; flex-wrap: wrap; gap: 4px 12px; }
   #legend .it { display: inline-flex; align-items: center; gap: 5px; color: #c6d3e3; }
@@ -77,7 +77,7 @@
   .lab.hl { border-color: var(--accent); color: #fff; background: rgba(40, 30, 5, 0.9); }
 
   /* verification card */
-  #verifyCard { left: 16px; top: 168px; padding: 12px 14px; width: 360px; display: none; }
+  #verifyCard { left: 16px; top: 178px; padding: 12px 14px; width: 360px; display: none; max-height: calc(100vh - 260px); overflow: auto; }
   #verifyCard.open { display: block; }
   #verifyCard h3 { margin: 0 0 4px; font-size: 13px; color: var(--accent); }
   #verifyCard .sub { color: var(--muted); font-size: 11.5px; margin-bottom: 8px; }
@@ -99,7 +99,7 @@
 <div id="hdr" class="ui glass">
   <div class="brand">SkinShield · IoT Sensor Wing</div>
   <h1>Sensor Interface Board — 3D Reference Circuit</h1>
-  <p>Final wiring to build: 19 V PSU → Jetson J16 DC jack · Jetson 40-pin pin 2 (5 V) → SIB → TXS0108E I²C buffer → SHT85 · MLX90614 3 V · TMP117 · MAX30205 · camera IMX219 on CSI J20 CAM0 · 7" HDMI display on DisplayPort J8 with its own 5 V adapter. Click any part or wire.</p>
+  <p>Final wiring, every SkinShield reading: 19 V PSU → Jetson J16 · pin 2 5 V → SIB → SHT85 · MLX90614 · TMP117 · MAX30205 · camera IMX219 (J20) · 7" display (J8 + own 5 V) · USB-A: Corneometer CM 825 via MPA 2 · SevenExcellence pH via USB-RS232 · Nonin 3150 BLE via BLE dongle · Exergen 740 manual. Click any part or wire.</p>
 </div>
 
 <div id="tools" class="ui">
@@ -108,14 +108,15 @@
   <button class="btn" data-view="i2c">I²C bus</button>
   <button class="btn" data-view="sensors">Sensors</button>
   <button class="btn" data-view="jetson">Jetson</button>
-  <button class="btn" data-view="media">Camera + Display</button>
+  <button class="btn" data-view="media">Camera/Display</button>
+  <button class="btn" data-view="periph">USB</button>
   <button class="btn active" id="btnLabels">Labels</button>
-  <button class="btn" id="btnVerify">44 checks pending</button>
+  <button class="btn" id="btnVerify">49 checks</button>
 </div>
 
 <div id="verifyCard" class="ui glass">
-  <h3>Simulink verification — v2 run pending (44 checks ready)</h3>
-  <div class="sub">Design values from the v2 circuit equations (nodal check). The MATLAB run_all on the college PC (DESKTOP-CKOCKQL) is pending: the remote tunnel is offline as of 2026-12-26.</div>
+  <h3>Simulink verification — v3 run pending (49 checks ready)</h3>
+  <div class="sub">Design values from the v3 circuit equations (nodal check). The MATLAB run_all on the college PC (DESKTOP-CKOCKQL) is pending: the remote tunnel is offline as of 2026-12-26. v3 adds the Corneometer CM 825 (MPA 2), SevenExcellence pH meter (USB-RS232), WristOx2 3150 BLE (BLE dongle) and Exergen 740 (manual) to the circuit.</div>
   <table>
     <tr><td>19 V PSU → J16 DC jack</td><td>18.960 V · 0.798 A</td></tr>
     <tr><td>Jetson pin 2 5 V → SIB (0.5 A max)</td><td>4.9995 V · 9.36 mA</td></tr>
@@ -130,6 +131,8 @@
     <tr><td>U1 LDO dissipation</td><td>6.98 mW ≤ 800 mW</td></tr>
     <tr><td>Camera CAM_3V3 (J20 CAM0)</td><td>3.2925 V · 149.7 mA (0.26 A)</td></tr>
     <tr><td>Display DISP_5V (own PS2)</td><td>4.926 V · 1.478 A</td></tr>
+    <tr><td>USB-A stack A (MPA 2 + RS232)</td><td>4.9875 V · 279.4 mA (0.5 A max)</td></tr>
+    <tr><td>USB-A stack B (BLE dongle)</td><td>4.9985 V · 30.0 mA (0.5 A max)</td></tr>
     <tr><td>I²C rise time 4.7 k · 200 pF</td><td>0.788 µs ≤ 1.0 µs</td></tr>
     <tr><td>Data path</td><td>31 packets · all in tolerance</td></tr>
   </table>
@@ -139,7 +142,7 @@
   <div class="lg-title">Net colours</div>
   <div class="row">
     <span class="it"><span class="sw" style="background:#ff5fa2"></span>19 V (J16)</span>
-    <span class="it"><span class="sw" style="background:#e5484d"></span>5 V (VBUS / display)</span>
+    <span class="it"><span class="sw" style="background:#e5484d"></span>5 V (VBUS / USB / display)</span>
     <span class="it"><span class="sw" style="background:#f5a524"></span>3V3_SENS / CAM</span>
     <span class="it"><span class="sw" style="background:#f8c84e"></span>3V3_JET</span>
     <span class="it"><span class="sw" style="background:#4ea8ff"></span>SDA</span>
@@ -147,11 +150,14 @@
     <span class="it"><span class="sw" style="background:#8b98a8"></span>GND</span>
     <span class="it"><span class="sw" style="background:#22d3ee"></span>CSI ribbon</span>
     <span class="it"><span class="sw" style="background:#a78bfa"></span>DP→HDMI</span>
+    <span class="it"><span class="sw" style="background:#7dd3fc"></span>RS232 link</span>
+    <span class="it"><span class="sw" style="background:#fb923c"></span>CM 825 cord</span>
+    <span class="it"><span class="sw" style="background:#14b8a6"></span>BLE wireless</span>
   </div>
 </div>
 
 <div id="hint" class="ui glass"><b>Drag</b> orbit · <b>Scroll</b> zoom · <b>Right-drag</b> pan · <b>Click</b> a part or wire to inspect</div>
-<div id="status" class="ui glass"><span class="dot" style="background:#ffb020"></span>v2 wiring (camera + display) · Simulink run_all 44 checks pending remote access</div>
+<div id="status" class="ui glass"><span class="dot" style="background:#ffb020"></span>v3 wiring · all 7 readings + camera + display · run_all 49 checks pending remote access</div>
 
 <script type="importmap">
 { "imports": { "three": "./vendor/three.module.js" } }

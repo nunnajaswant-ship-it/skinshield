@@ -1,18 +1,18 @@
 # SkinShield IoT Sensor Wing - FINAL MATLAB/Simulink hardware circuit + data-path model (v2)
 
-Date: 2026-12-26 (v2: camera + display, Jetson power corrected to 19 V DC jack)
+Date: 2026-12-26 (v3: every SkinShield reading in the circuit - I2C sensors, Corneometer CM 825, SevenExcellence pH, WristOx2 3150, Exergen 740, camera + display; 49 checks)
 Target build: MATLAB R2026a Update 3 (26.1.0.3276743), Simulink, Simscape and Simscape Electrical
 on the college PC (DESKTOP-CKOCKQL). Rerun: `cd scripts` then `matlab -batch run_all`
-(expected last line after the v2 run: `RUN_ALL_OK 44/44 checks passed`).
+(expected last line after the v3 run: `RUN_ALL_OK 49/49 checks passed`).
 
-> **STATUS 2026-12-26 - v2 MATLAB run PENDING.** The v2 scripts, docs and 3D circuit are
-> ready (44 checks defined), but the remote college PC (DESKTOP-CKOCKQL) OpenCode tunnel
-> went offline while this change was being made and there is no local Simulink install.
-> The `SkinShield_*.slx` files and `results/` in this folder are therefore still the
-> 2026-12-23 v1 run (37 checks). The v2 numbers quoted below are design values from the
-> circuit equations (nodal check of the same netlist); run `matlab -batch run_all` in
-> `scripts/` on the college PC to rebuild the models, execute the 44 checks and
-> regenerate `results/`.
+> **STATUS 2026-12-26 - v3 MATLAB run PENDING.** The v3 scripts, docs, BOM and 3D circuit
+> are ready (49 checks defined), but the remote college PC (DESKTOP-CKOCKQL) OpenCode
+> tunnel went offline while this change was being made and there is no local Simulink
+> install. The `SkinShield_*.slx` files and `results/` in this folder are therefore still
+> the 2026-12-23 v1 run (37 checks). The v3 numbers quoted below are design values from
+> the circuit equations (nodal check of the same netlist); run `matlab -batch run_all` in
+> `scripts/` on the college PC to rebuild the models, execute the 49 checks and regenerate
+> `results/`. Complete BOM: `../BOM/SkinShield_Build_of_Materials.xlsx`.
 
 ## What this is
 
@@ -56,6 +56,35 @@ v2 therefore models the real topology:
   4.926 V measured) and is never powered from the Jetson 40-pin header.
 - Removed: V1 5 V 4 A adapter, J1 USB-C input, R_CAM/R_USB 5 V loads on the SIB.
 
+### v3 (2026-12-26) - every SkinShield reading now has a device in the circuit
+
+The v2 circuit/3D only showed the SIB I2C domain, the camera and the display. The SkinShield
+reading table also requires body temperature (Exergen 740), skin surface pH (InLab Surface
+Pro-ISM + SevenExcellence), skin hydration (Corneometer CM 825) and heart rate + SpO2
+(Nonin WristOx2 3150). These are not I2C chips and were previously only in the data-path
+model. v3 adds them as USB host devices on the Jetson USB-A ports (or, for the Exergen,
+as a manual-entry instrument):
+
+- **Skin hydration (optional/secondary)**: Corneometer CM 825 probe -> Courage + Khazaka
+  **MPA 2** USB-powered 2-probe adapter (USB 2.0 type B) -> **Jetson USB-A port 1 (stack A)**,
+  net `USB1_5V`, 0.25 A budget (4.9875 V, 249.4 mA design). The probe itself is a
+  capacitance electrode (0.9-1.2 MHz, 0-120 a.u.), not an I2C sensor. C+K MPA CTplus
+  software is Windows-only, so on the Linux Jetson hydration is recorded as an optional /
+  manual channel (operator entry or PC export) until a Linux capture path is validated.
+- **Skin pH (lesion + reference)**: SevenExcellence pH meter (own 12 V DC adapter, 10 W,
+  mains) RS232 Data port (9600 baud, 8 data bits, even parity) -> **USB-RS232 adapter** ->
+  **Jetson USB-A port 2 (stack A)**, net `USB2_5V`, 0.03 A (4.9985 V, 30.0 mA design);
+  electrode InLab Surface Pro-ISM on the meter's ISM input.
+- **Heart rate + SpO2**: Nonin **WristOx2 3150 BLE** wrist oximeter (2x AAA battery,
+  8000SM-WO2 sensor) -> Bluetooth LE -> **USB BLE dongle** -> **Jetson USB-A port 3
+  (stack B)**, net `USB3_5V`, 0.03 A (4.9985 V, 30.0 mA design); port 4 spare.
+- **Body temperature**: Exergen TemporalScanner 740 - standalone handheld, 9 V battery,
+  **no electrical connection**; the operator enters the reading in the SkinShield UI.
+
+USB-A budget (carrier board spec Table 5-3): 0.5 A per stacked connector. Stack A
+(ports 1+2) = 249.4 + 30.0 = 279.4 mA; stack B (ports 3+4) = 30.0 mA. Checks: **49**
+(44 from v2 + 5 USB checks HW-17..HW-21).
+
 ## Jetson Orin Nano Developer Kit compatibility matrix (every component checked)
 
 Limits from the NVIDIA Jetson Orin Nano Developer Kit carrier board specification
@@ -72,7 +101,8 @@ Limits from the NVIDIA Jetson Orin Nano Developer Kit carrier board specificatio
 | 7 in HDMI display 1024x600 | DisplayPort J8 | 1x DisplayPort 1.2 (DP++); no native HDMI | DP-to-HDMI adapter cable; own PS2 5 V 2 A supply (4.926 V, 1.478 A) | OK |
 | SHT85, MLX90614 3 V (D), TMP117, MAX30205 | SIB J3-J6, V3V3_SENS from U1 | none directly on Jetson pins; I2C1 through U2 | pin voltages 3.2999-3.3000 V inside each datasheet limit | OK |
 | USB-C port on dev kit | not used | data/device/recovery only, NOT a power input | unused | n/a |
-| 4x USB-A 3.2 Gen2, GbE, M.2 | not in this circuit | host ports (USB-A 0.5 A/stack table limit) | available for pH meter USB, Nonin BLE dongle | n/a |
+| USB-A stack A (ports 1+2) | 0.5 A per stacked connector | Port 1: MPA 2 (Corneometer CM 825) 0.25 A; Port 2: USB-RS232 adapter (pH meter) 0.03 A | 4.9875 V @ 249.4 mA + 4.9985 V @ 30.0 mA = 279.4 mA | OK (HW-17, 19, 20) |
+| USB-A stack B (ports 3+4) | 0.5 A per stacked connector | Port 3: BLE dongle (WristOx2 3150) 0.03 A; Port 4: spare | 4.9985 V @ 30.0 mA = 30.0 mA | OK (HW-18, 21) |
 
 ## Why the design is safe (not sensors plugged into Jetson pins)
 
@@ -105,6 +135,9 @@ Limits from the NVIDIA Jetson Orin Nano Developer Kit carrier board specificatio
 | U1_AMS1117_3V3_LDO | regulator | VBUS_5V in -> 3.3 V out, 800 mA -> V3V3_SENS |
 | CAM_IMX219_CSI_camera | camera load | IMX219 on CSI J20 CAM0: 3.3 V, 22 ohm = 0.150 A |
 | DISP_7in_HDMI_1024x600 | display load | 7 in HDMI monitor: 5 V, 3.33 ohm = 1.5 A |
+| MPA2_Corneometer_CM825 | USB device | MPA 2 + Corneometer CM 825 on Jetson USB-A port 1 (stack A): 5 V, 20 ohm = 0.250 A |
+| USB_RS232_pH_adapter | USB device | USB-RS232 adapter (SevenExcellence pH meter) on port 2 (stack A): 5 V, 166.7 ohm = 0.030 A |
+| BLE_dongle_WristOx2_3150 | USB device | USB BLE dongle (Nonin WristOx2 3150 BLE) on port 3 (stack B): 5 V, 166.7 ohm = 0.030 A |
 | J2_Jetson_OrinNano_40pin | header | Jetson 40-pin + J16 DC jack + J20 CAM0: DC_IN, P2_5V, P1_3V3, P3_SDA1, P5_SCL1, CAM_3V3, P6_GND |
 | U2_TXS0108E_level_translator | IC | I2C1 level translator / bus buffer |
 | Rpu_SDA_A, Rpu_SCL_A | resistors | 4.7 k pull-ups on Jetson side -> V3V3_JET |
@@ -117,10 +150,11 @@ Limits from the NVIDIA Jetson Orin Nano Developer Kit carrier board specificatio
 | TMP117_sensor_board | sensor | contact temp, 0x48, VDD 1.7-5.5 V (optional) |
 | MAX30205_sensor_board_optional | sensor | contact temp, 0x48, VDD 2.7-3.3 V (optional, not with TMP117) |
 | GND_REF, Solver_Config | reference | Simscape ground reference (0 V) + solver configuration |
-| PROBE_* + PS2S_* + LOG_* | probes | 15 voltage probes -> To Workspace logs (section F) |
+| PROBE_* + PS2S_* + LOG_* | probes | 18 voltage probes -> To Workspace logs (section F) |
+| (annotation) | manual entry | Exergen 740 body thermometer: no electrical connection |
 
 Nets are named and joined by Simscape connection labels: `JET_19V`, `V5_HDR`, `VBUS_5V`,
-`V3V3_JET`, `V3V3_SENS`, `CAM_3V3`, `DISP_5V`, `SDA_JET`, `SCL_JET`, `SDA_B`, `SCL_B`,
+`USB1_5V`, `USB2_5V`, `USB3_5V`, `V3V3_JET`, `V3V3_SENS`, `CAM_3V3`, `DISP_5V`, `SDA_JET`, `SCL_JET`, `SDA_B`, `SCL_B`,
 `SDA_SENS`, `SCL_SENS`, `SHT_VDD/SDA/SCL/GND`, `MLX_*`, `TMP_*`, `MAX_*`, `GND`.
 Full net/pin list: `data/port_map.csv`.
 
@@ -128,26 +162,29 @@ Full net/pin list: `data/port_map.csv`.
 
 | Model | Type | What it proves |
 |---|---|---|
-| `SkinShield_Hardware_Circuit.slx` | Simscape DC circuit | 19 V jack 18.960 V at 0.798 A; pin 2 5 V 4.9995 V at 9.36 mA (< 0.5 A); pin 1 3.3 V 3.3000 V; VBUS_5V 4.9991 V; V3V3_SENS 3.3000 V; sensor VDD pins 3.2999-3.3000 V inside datasheet limits; CAM_3V3 3.2925 V at 149.7 mA (< 0.26 A); DISP_5V 4.926 V at 1.478 A (< 2 A); I2C idle 3.299 V both sides; sensor load 4.107 mA, worst case 5.511 mA; U1 6.98 mW |
+| `SkinShield_Hardware_Circuit.slx` | Simscape DC circuit | 19 V jack 18.960 V at 0.798 A; pin 2 5 V 4.9995 V at 9.36 mA (< 0.5 A); pin 1 3.3 V 3.3000 V; VBUS_5V 4.9991 V; V3V3_SENS 3.3000 V; sensor VDD pins 3.2999-3.3000 V inside datasheet limits; CAM_3V3 3.2925 V at 149.7 mA (< 0.26 A); DISP_5V 4.926 V at 1.478 A (< 2 A); USB stack A 279.4 mA, USB stack B 30.0 mA (< 0.5 A each), USB1 4.9875 V, USB2/USB3 4.9985 V; I2C idle 3.299 V both sides; sensor load 4.107 mA, worst case 5.511 mA; U1 6.98 mW |
 | `SkinShield_I2C_Bus.slx` | Simscape RC transient | 4.7 k + 200 pF pull-up rise: 0.788 us (< 1 us, 100 kHz Standard-mode) |
 | `SkinShield_DataPath.slx` | Simulink discrete (Ts 0.25 s, 30 s) | baseline -> cellulitis scenario: 31 1 Hz packets of 16 skinshield.iot.v1 fields, measured vs truth within tolerance, quality flags |
 
 `scripts/run_all.m` rebuilds all three models from scratch, simulates them, asserts
-44 checks, writes `results/results.json`, `results/summary.md` and PNG figures.
+49 checks, writes `results/results.json`, `results/summary.md` and PNG figures.
 
-## v2 design values (nodal check - run_all pending)
+## v3 design values (nodal check - run_all pending)
 
 Note: `results/results.json` and `results/summary.md` still hold the 2026-12-23 v1 run
-(37/37) until `run_all` is executed on the college PC. The values below are the v2
-circuit-equation results that `run_all` asserts (44 checks; same linear network).
+(37/37) until `run_all` is executed on the college PC. The values below are the v3
+circuit-equation results that `run_all` asserts (49 checks; same linear network).
 
-- Checks: **44 checks defined** (v1 run in `results/`: 37/37).
+- Checks: **49 checks defined** (v1 run in `results/`: 37/37).
 - Power chain: PS1 -> J16 18.960 V @ 0.798 A; Jetson pin 2 -> J2 4.9995 V @ 9.36 mA;
   after F1 VBUS_5V 4.9991 V; V3V3_SENS 3.3000 V; sensor VDD 3.2999 / 3.2999 / 3.3000 /
   3.3000 V (SHT85, MLX90614, TMP117, MAX30205); I2C idle 3.299 V (JET and SENS side);
   load 4.107 mA, worst case 5.511 mA; U1 6.98 mW; V3V3_JET 3.3000 V.
 - Camera: CAM_3V3 3.2925 V @ 149.7 mA (J20 connector budget 0.26 A).
 - Display: DISP_5V 4.926 V @ 1.478 A from its own PS2 adapter (2 A rating).
+- USB instruments: stack A (ports 1+2: MPA 2 + USB-RS232 adapter) 279.4 mA; stack B
+  (port 3 BLE dongle + spare port 4) 30.0 mA (0.5 A per stacked connector limit);
+  USB1_5V 4.9875 V, USB2_5V / USB3_5V 4.9985 V.
 - I2C rise: 0.788 us (formula 0.796 us, limit 1.0 us).
 - Data path: packets at t=5 s and t=29 s as in `results/summary.md`; worst-case packet
   latency budget 533 ms per 1 s cycle.
@@ -161,11 +198,13 @@ data/sensor_specs.csv       device, interface, VDD limits, currents, accuracy, s
 data/port_map.csv           net -> connected pins (final wiring list)
 scripts/build_*.m           build each .slx from scratch
 scripts/run_all.m           rebuild + simulate + verify + write results/
+scripts/snap_model.m        export results/model_hardware_circuit.png from the rebuilt .slx
 SkinShield_*.slx            the three models
 results/summary.md          human-readable result tables
 results/results.json        full machine-readable results (values, checks, budget)
 results/fig_*.png           voltage bars, I2C rise, data-path curves
 results/model_hardware_circuit.png   exported view of the schematic (readable, labelled)
+../BOM/SkinShield_Build_of_Materials.xlsx   complete Build of Materials (S.No | Component name | What it is used for) + readings/Jetson/USB sheets
 ```
 
 ## Libraries: what is installed and what we built
@@ -199,6 +238,11 @@ solver configuration, electrical reference, plus board subsystems built from
 - Camera is a 22 ohm load (0.150 A at 3.3 V) on the J20 3.3 V rail; display is a
   3.33 ohm load (1.5 A at 5 V) on PS2. The display's 0.75x diagram scale in the 3D view
   does not affect the electrical model.
+- USB loads are allocations: MPA 2 + Corneometer 0.25 A (USB-powered), USB-RS232 adapter
+  0.03 A and BLE dongle 0.03 A from the 5 V USB VBUS behind 0.05 ohm per port. The
+  SevenExcellence pH meter (12 V adapter, 10 W), the WristOx2 (2x AAA) and the Exergen
+  740 (9 V battery) run from their own supplies; the Corneometer MPA CTplus software is
+  Windows-only, so hydration is an optional/manual channel on the Linux Jetson.
 - Decoupling capacitors (C1 10 uF + C2 100 nF at U1 IN, C3 22 uF at OUT, 100 nF at
   U1/U2 and at each connector) are listed in the notes/MODEL_SPEC but not in the DC
   model: a 100 nF behind 0.05-0.1 ohm gives a 5-10 ns time constant that makes the
