@@ -2,14 +2,14 @@ import * as THREE from 'three';
 import { OrbitControls } from '../vendor/OrbitControls.js';
 
 // =====================================================================
-// SkinShield Sensor Interface Board - 3D reference circuit (three.js) v4
-// FINAL topology: ONE 19 V adapter -> SIB J1 -> SW1 -> F1 3 A -> 19 V bus
-// -> J7 Jetson J16; U3 5 V buck -> J8 display + U1 3.3 V LDO -> V3V3_SENS
-// -> SHT85 (room T/RH) + MLX90614 3V (skin T); U4 12 V buck -> J9 pH meter
-// (SevenExcellence + InLab Surface Pro-ISM); MPA 2 + Corneometer CM 825 on
-// Jetson USB-A port 1; USB-RS232 on port 2; BLE dongle + WristOx2 3150 on
-// port 3; IMX219 camera on CSI J20 CAM0; 7" HDMI display on DisplayPort J8.
-// Design values: nodal check (see ../simulink/data/port_map.csv).
+// SkinShield Sensor Interface Board - 3D reference circuit (three.js) v5
+// HANDHELD final topology: ONE 19 V adapter -> SIB J1 -> SW1 -> F1 3 A ->
+// 19 V bus -> J7 Jetson J16; U3 5 V buck -> J8 display + U1 3.3 V LDO ->
+// V3V3_SENS -> four small I2C sensor boards: SHT85 (room T/RH), MLX90614 3V
+// (skin T), EZO-pH + flat-surface electrode (skin pH, lesion + normal skin),
+// MAX30102 (HR + SpO2). Camera IMX219 on CSI J20 CAM0; 7" HDMI display on
+// DisplayPort J8. Hydration, TMP117/MAX30205, Exergen and USB instruments
+// removed. Design values: nodal check (see ../simulink/data/port_map.csv).
 // Units: 1 unit = 1 cm. Y is up.
 // =====================================================================
 
@@ -141,11 +141,11 @@ scene.add(sib);
 
 const sibBoardMesh = box(sib, 16, 0.16, 11, M.sibPcb, 0, 0.08, 0);
 addPart('SIB', {
-  name: 'Sensor Interface Board (SIB) - single 19 V input + power distribution',
+  name: 'Sensor Interface Board (SIB) - single 19 V input, 5 V / 3.3 V distribution, I2C hub',
   type: 'BOARD',
   short: 'Sensor Interface Board (SIB)',
-  desc: 'Power-distribution and sensor-interface PCB. ONE 19 V DC input (J1) feeds the whole device: SW1 -> F1 3 A PTC -> 19 V bus -> J7 to the Jetson J16 DC jack, U3 19 V->5 V buck (5 V rail -> J8 to the display, and U1 3.3 V LDO for the sensors) and U4 19 V->12 V buck (J9 to the SevenExcellence pH meter). U2 TXS0108E couples the Jetson I2C1 pins (via J2) to the 3.3 V sensor bus. Sensor VDD pins come from V3V3_SENS only. The Jetson 40-pin header supplies only the U2 A-side 3.3 V logic reference (pin 1) and I2C1 (pins 3/5).',
-  specs: [['Size', '160 x 110 mm (prototype)'], ['Layers', '2 (prototype)'], ['Input', 'J1 19 V DC - ONE adapter for the whole device'], ['Rails', '19 V (J7) · 5 V (J8 display / U1) · 12 V (J9 pH meter) · 3V3_SENS'], ['Protection', 'F1 PTC 3 A · D1 TVS SMBJ18A · D2/D3 ESD'], ['Key ICs', 'U3 5 V buck, U4 12 V buck, U1 AMS1117-3.3, U2 TXS0108E'], ['Ground', 'single GND star net']]
+  desc: 'Power-distribution and sensor-interface PCB. ONE 19 V DC input (J1) feeds the whole device: SW1 -> F1 3 A PTC -> 19 V bus -> J7 to the Jetson J16 DC jack, and U3 19 V->5 V buck -> J8 to the 7-inch display + U1 3.3 V LDO -> V3V3_SENS for the four small I2C sensor boards (SHT85, MLX90614, EZO-pH pH interface, MAX30102 SpO2/HR). U2 TXS0108E couples the Jetson I2C1 pins (via J2) to the sensor bus. Sensor VDD pins come from V3V3_SENS only. The Jetson 40-pin header supplies only the U2 A-side 3.3 V logic reference (pin 1) and I2C1 (pins 3/5).',
+  specs: [['Size', '160 x 110 mm (prototype)'], ['Layers', '2 (prototype)'], ['Input', 'J1 19 V DC - ONE adapter for the whole device'], ['Rails', '19 V (J7 Jetson) · 5 V (J8 display / U1) · 3V3_SENS (J3-J6 sensors)'], ['Protection', 'F1 PTC 3 A · D1 TVS SMBJ18A · D2/D3 ESD'], ['Key ICs', 'U3 5 V buck, U1 AMS1117-3.3, U2 TXS0108E'], ['Ground', 'single GND star net']]
 }, sibBoardMesh, {}, new THREE.Vector3(0, 0.55, -5.9));
 // mounting holes
 [[-7.4, -4.9], [7.4, -4.9], [-7.4, 4.9], [7.4, 4.9]].forEach(([hx, hz]) => {
@@ -164,7 +164,7 @@ box(sib, 15.4, 0.012, 0.05, M.white, 0, 0.168, 5.15);
   addPart('J1', {
     name: 'J1 · 19 V DC input jack (single input)', type: 'CONNECTOR',
     short: 'J1 · 19 V DC input jack',
-    desc: '5.5 x 2.1 mm DC barrel jack on the SIB - the ONE power input of the whole SkinShield device. It takes the 19 V 65 W adapter (PS1) and passes it through SW1 and F1 to the 19 V bus that feeds the Jetson (J7), the 5 V / 3.3 V sensor + display rails (U3 / U1) and the 12 V pH-meter rail (U4). 0.05 ohm contact is included in the model.',
+    desc: '5.5 x 2.1 mm DC barrel jack on the SIB - the ONE power input of the whole handheld SkinShield device. It takes the 19 V 65 W adapter (PS1) and passes it through SW1 and F1 to the 19 V bus that feeds the Jetson (J7) and the 5 V / 3.3 V sensor + display rails (U3 / U1). 0.05 ohm contact is included in the model.',
     specs: [['Type', 'DC barrel jack 5.5 x 2.1 mm'], ['Input', 'PS1 19 V DC - single input'], ['Pin P', '+19 V → SW1 → F1'], ['Pin N', 'GND (0 V)'], ['Contact', '0.05 Ω (model)']]
   }, g, { P: new THREE.Vector3(0.6, 0.36, 0.3), N: new THREE.Vector3(0.6, 0.36, -0.3) }, new THREE.Vector3(0, 1.05, 0));
 }
@@ -179,7 +179,7 @@ box(sib, 15.4, 0.012, 0.05, M.white, 0, 0.168, 5.15);
   addPart('SW1', {
     name: 'SW1 · power rocker switch (ON/OFF)', type: 'SWITCH',
     short: 'SW1 · power switch',
-    desc: 'Rocker switch in the 19 V input line between J1 and F1. It switches the whole device on/off with one press (Jetson, display, sensor rails, pH meter). Rated 19 V DC, 3 A. 0.02 ohm contact resistance is included in the model.',
+    desc: 'Rocker switch in the 19 V input line between J1 and F1. It switches the whole device on/off with one press (Jetson, display, sensor rail). Rated 19 V DC, 3 A (design current 1.236 A). 0.02 ohm contact resistance is included in the model.',
     specs: [['Rating', '19 V DC · 3 A'], ['Between', 'J1 P (V19_JACK) → F1 pin 1 (V19_SW)'], ['Contact', '0.02 Ω (model)'], ['Use', 'Master ON/OFF for the whole device']]
   }, g, { 1: new THREE.Vector3(-0.7, 0.3, 0), 2: new THREE.Vector3(0.7, 0.3, 0) }, new THREE.Vector3(0, 1.0, 0));
 }
@@ -193,8 +193,8 @@ box(sib, 15.4, 0.012, 0.05, M.white, 0, 0.168, 5.15);
   addPart('F1', {
     name: 'F1 · PTC resettable fuse 3 A (19 V bus)', type: 'FUSE',
     short: 'F1 · PTC fuse 3 A',
-    desc: 'PTC resettable fuse, 3 A hold (30 V class), in series with the single 19 V input. Protects the 19 V bus, the buck converters and the wiring if any load or cable shorts. The design input current is 1.80 A at 19 V (34.3 W total), so F1 never trips in normal use. 0.05 ohm cold resistance is modelled.',
-    specs: [['Hold current', '3 A (30 V class)'], ['Cold resistance', '0.05 Ω (model)'], ['Between', 'V19_SW → V19_BUS'], ['Design current', '1.804 A @ 19 V (34.3 W total)']]
+    desc: 'PTC resettable fuse, 3 A hold (30 V class), in series with the single 19 V input. Protects the 19 V bus, the buck converter and the wiring if any load or cable shorts. Design input current 1.236 A at 19 V (23.5 W total), so F1 never trips in normal use. 0.05 ohm cold resistance is modelled.',
+    specs: [['Hold current', '3 A (30 V class)'], ['Cold resistance', '0.05 Ω (model)'], ['Between', 'V19_SW → V19_BUS'], ['Design current', '1.236 A @ 19 V (23.5 W total)']]
   }, g, { 1: new THREE.Vector3(-0.55, 0.34, 0), 2: new THREE.Vector3(0.55, 0.34, 0) }, new THREE.Vector3(0, 0.95, 0));
 }
 
@@ -208,7 +208,7 @@ box(sib, 15.4, 0.012, 0.05, M.white, 0, 0.168, 5.15);
   addPart('D1', {
     name: 'D1 · TVS SMBJ18A clamp (19 V bus)', type: 'TVS DIODE',
     short: 'D1 · TVS SMBJ18A',
-    desc: 'Transient voltage suppressor across the 19 V bus and GND (SMBJ18A: 18 V stand-off, clamps above ~20 V). Protects the Jetson J16 input (20 V max), the buck converters and the pH meter from adapter plug-in spikes. Reverse biased in normal operation; modelled as 10 Mohm off-state leakage.',
+    desc: 'Transient voltage suppressor across the 19 V bus and GND (SMBJ18A: 18 V stand-off, clamps above ~20 V). Protects the Jetson J16 input (20 V max) and the buck converter from adapter plug-in spikes. Reverse biased in normal operation; modelled as 10 Mohm off-state leakage.',
     specs: [['Stand-off', '18 V'], ['Clamp', 'SMBJ18A (clamps 20-29 V on spikes)'], ['Between', 'V19_BUS → GND'], ['Leakage model', '10 MΩ']]
   }, g, { p: new THREE.Vector3(-0.32, 0.24, 0), n: new THREE.Vector3(0.32, 0.24, 0) }, new THREE.Vector3(0, 0.95, 0));
 }
@@ -222,7 +222,7 @@ box(sib, 15.4, 0.012, 0.05, M.white, 0, 0.168, 5.15);
   addPart('C1', {
     name: 'C1 · 100 µF / 35 V electrolytic (19 V input bulk)', type: 'CAPACITOR',
     short: 'C1 · 100 µF 35 V',
-    desc: 'Bulk electrolytic capacitor on the 19 V bus right after F1. Supplies the pulsed input currents of the two buck converters (U3 5 V, U4 12 V) and stabilises the 19 V rail. 35 V rating leaves margin over the 19 V input. Documented, not in the DC operating-point model.',
+    desc: 'Bulk electrolytic capacitor on the 19 V bus right after F1. Supplies the pulsed input current of the U3 5 V buck converter and stabilises the 19 V rail. 35 V rating leaves margin over the 19 V input. Documented, not in the DC operating-point model.',
     specs: [['Value', '100 µF'], ['Voltage', '35 V'], ['Net', 'V19_BUS → GND'], ['Placement', '19 V bus, after F1']]
   }, g, { p: new THREE.Vector3(-0.4, 0.3, 0), n: new THREE.Vector3(0.4, 0.3, 0) }, new THREE.Vector3(0, 1.35, 0));
 }
@@ -233,7 +233,7 @@ box(sib, 15.4, 0.012, 0.05, M.white, 0, 0.168, 5.15);
   addPart('C2', {
     name: 'C2 · 100 nF / 50 V ceramic (19 V HF decoupling)', type: 'CAPACITOR',
     short: 'C2 · 100 nF',
-    desc: 'High-frequency ceramic decoupling on the 19 V bus (next to C1). Shunts switching noise from the U3 / U4 buck converters. Documented, not in the DC model.',
+    desc: 'High-frequency ceramic decoupling on the 19 V bus (next to C1). Shunts switching noise from the U3 buck converter. Documented, not in the DC model.',
     specs: [['Value', '100 nF'], ['Voltage', '50 V'], ['Net', 'V19_BUS → GND'], ['Placement', '19 V bus, after F1']]
   }, g, { p: new THREE.Vector3(-0.22, 0.3, 0), n: new THREE.Vector3(0.22, 0.3, 0) }, new THREE.Vector3(0, 0.8, 0));
 }
@@ -250,23 +250,7 @@ box(sib, 15.4, 0.012, 0.05, M.white, 0, 0.168, 5.15);
     name: 'U3 · 19 V → 5 V buck converter (2.5 A)', type: 'REGULATOR',
     short: 'U3 · 5 V buck 2.5 A',
     desc: 'Step-down (buck) regulator module Pololu D24V22F5: 6.5-36 V input, 5 V 2.5 A output. It makes the device 5 V rail V5_SYS from the 19 V bus - the 7-inch display (through J8) and the 3.3 V sensor LDO (U1) run from it. This is why the screen and the sensors need no adapter of their own: one 19 V input feeds everything.',
-    specs: [['Input', '19 V bus (6.5-36 V)'], ['Output', '5.0 V · 2.5 A max'], ['Design load', '1.486 A = display 1.469 A + U1 8.5 mA + LED 9 mA'], ['Efficiency', '~90 % (model)'], ['Design V5_SYS', '4.955 V']]
-  }, g, { IN: new THREE.Vector3(-1.1, 0.36, -0.5), GND_IN: new THREE.Vector3(-1.1, 0.36, 0.5), OUT: new THREE.Vector3(1.1, 0.36, -0.5), GND_OUT: new THREE.Vector3(1.1, 0.36, 0.5) }, new THREE.Vector3(0, 1.15, 0));
-}
-
-// ------------------------------- U4 19 V -> 12 V buck --------------------
-{
-  const g = grp(sib, 2.1, 0.16, -3.15);
-  box(g, 2.6, 0.06, 1.6, M.senPcb, 0, 0.03, 0);             // module PCB
-  box(g, 1.1, 0.3, 0.9, M.chip, -0.35, 0.21, 0.1);          // regulator IC
-  box(g, 0.55, 0.25, 0.55, M.chip, 0.65, 0.18, -0.35);      // inductor
-  box(g, 0.45, 0.2, 0.4, M.chip, 0.7, 0.16, 0.35);
-  [[-1.1, -0.5], [1.1, -0.5], [-1.1, 0.5], [1.1, 0.5]].forEach(([hx, hz]) => cyl(g, 0.09, 0.09, 0.5, M.gold, hx, 0.25, hz, 10));
-  addPart('U4', {
-    name: 'U4 · 19 V → 12 V buck converter (2.3 A)', type: 'REGULATOR',
-    short: 'U4 · 12 V buck 2.3 A',
-    desc: 'Step-down (buck) regulator module Pololu D36V28F12: 14-50 V input, 12 V 2.3 A output. It makes the 12 V rail V12_SYS from the 19 V bus and feeds the SevenExcellence pH meter through J9 (12 V DC IN, 10 W = 0.828 A design), so the pH meter is powered from the same single 19 V input instead of its own mains adapter.',
-    specs: [['Input', '19 V bus (14-50 V)'], ['Output', '12.0 V · 2.3 A max'], ['Design load', '0.828 A = 9.86 W (pH meter)'], ['Efficiency', '~92 % (model)'], ['Design V12_SYS', '11.975 V']]
+    specs: [['Input', '19 V bus (6.5-36 V)'], ['Output', '5.0 V · 2.5 A max'], ['Design load', '1.507 A = display 1.469 A + U1 29.3 mA + LED 9 mA'], ['Efficiency', '~90 % (model)'], ['Design V5_SYS', '4.955 V']]
   }, g, { IN: new THREE.Vector3(-1.1, 0.36, -0.5), GND_IN: new THREE.Vector3(-1.1, 0.36, 0.5), OUT: new THREE.Vector3(1.1, 0.36, -0.5), GND_OUT: new THREE.Vector3(1.1, 0.36, 0.5) }, new THREE.Vector3(0, 1.15, 0));
 }
 
@@ -280,8 +264,8 @@ box(sib, 15.4, 0.012, 0.05, M.white, 0, 0.168, 5.15);
   addPart('U1', {
     name: 'U1 · AMS1117-3.3 LDO regulator (sensor rail)', type: 'REGULATOR',
     short: 'U1 · AMS1117-3.3 LDO',
-    desc: 'Dedicated 3.3 V low-dropout regulator (AMS1117-3.3, 800 mA). Input V5_SYS from the U3 buck, output the separate sensor rail V3V3_SENS. This is the ONLY supply for the sensor VDD pins - sensors never run from a Jetson 3V3 pin. Design load 3.504 mA (SHT85 1.5 mA + MLX90614 2.0 mA + I2C pull-ups); input current 8.5 mA; dissipation 5.8 mW.',
-    specs: [['Output', '3.3 V · 800 mA'], ['Dropout', '~1.1 V @ 1 A'], ['Input', 'V5_SYS 4.955 V (U3 buck)'], ['Design load', '3.504 mA → V3V3_SENS 3.3000 V'], ['Dissipation', '5.8 mW (design)'], ['Decoupling', 'C10 10 µF + C11 100 nF in, C12 22 µF out']]
+    desc: 'Dedicated 3.3 V low-dropout regulator (AMS1117-3.3, 800 mA). Input V5_SYS from the U3 buck, output the separate sensor rail V3V3_SENS. This is the ONLY supply for the four sensor VDD pins - sensors never run from a Jetson 3V3 pin. Design load 23.50 mA (SHT85 1.5 mA + MLX90614 2.0 mA + EZO-pH 5 mA + MAX30102 15 mA + I2C pull-ups); worst case 24.91 mA; input current 29.3 mA; dissipation 41.2 mW.',
+    specs: [['Output', '3.3 V · 800 mA'], ['Dropout', '~1.1 V @ 1 A'], ['Input', 'V5_SYS 4.955 V (U3 buck)'], ['Design load', '23.50 mA → V3V3_SENS 3.3000 V (worst 24.91 mA)'], ['Dissipation', '41.2 mW (design)'], ['Decoupling', 'C7 10 µF + C8 100 nF in, C9 22 µF out']]
   }, g, { IN: new THREE.Vector3(-0.65, 0.3, 0), OUT: new THREE.Vector3(0.65, 0.3, 0), GND: new THREE.Vector3(0, 0.3, 0.5) }, new THREE.Vector3(0, 0.95, 0));
 }
 
@@ -299,12 +283,9 @@ smallCap('C3', -2.9, -1.3, '10 µF 35 V (U3 in)', 'Input capacitor at the U3 5 V
 smallCap('C4', -2.0, -1.3, '100 nF (U3 in)', 'High-frequency input decoupling at U3 (V19_BUS to GND). Documented, not in the DC model.', [['Value', '100 nF'], ['Voltage', '50 V'], ['Net', 'V19_BUS → GND'], ['Placement', 'U3 input']]);
 smallCap('C5', -1.1, -1.3, '22 µF 16 V (U3 out)', 'Output capacitor on the 5 V rail V5_SYS at U3 (22 µF ceramic). Stabilises the buck loop and the display load step. Documented, not in the DC model.', [['Value', '22 µF'], ['Voltage', '16 V'], ['Net', 'V5_SYS → GND'], ['Placement', 'U3 output']]);
 smallCap('C6', -0.2, -1.3, '100 nF (U3 out)', 'High-frequency output decoupling at U3 on V5_SYS. Documented, not in the DC model.', [['Value', '100 nF'], ['Voltage', '16 V'], ['Net', 'V5_SYS → GND'], ['Placement', 'U3 output']]);
-smallCap('C7', 0.8, -1.3, '10 µF 35 V (U4 in)', 'Input capacitor at the U4 12 V buck module (V19_BUS to GND). Supplies the buck switching current pulses. Documented, not in the DC model.', [['Value', '10 µF'], ['Voltage', '35 V'], ['Net', 'V19_BUS → GND'], ['Placement', 'U4 input']]);
-smallCap('C8', 1.7, -1.3, '100 nF (U4 in)', 'High-frequency input decoupling at U4 (V19_BUS to GND). Documented, not in the DC model.', [['Value', '100 nF'], ['Voltage', '50 V'], ['Net', 'V19_BUS → GND'], ['Placement', 'U4 input']]);
-smallCap('C9', 2.6, -1.3, '22 µF 16 V (U4 out)', 'Output capacitor on the 12 V rail V12_SYS at U4 (22 µF ceramic). Stabilises the buck loop for the pH-meter cable. Documented, not in the DC model.', [['Value', '22 µF'], ['Voltage', '16 V'], ['Net', 'V12_SYS → GND'], ['Placement', 'U4 output']]);
-smallCap('C10', 3.6, -2.1, '10 µF 10 V (U1 in)', 'Input capacitor on V5_SYS at the U1 3.3 V LDO (10 µF ceramic). Documented, not in the DC model.', [['Value', '10 µF'], ['Voltage', '10 V'], ['Net', 'V5_SYS → GND'], ['Placement', 'U1 input']]);
-smallCap('C11', 4.5, -2.1, '100 nF (U1 in)', 'High-frequency input decoupling at U1 on V5_SYS. Documented, not in the DC model.', [['Value', '100 nF'], ['Voltage', '16 V'], ['Net', 'V5_SYS → GND'], ['Placement', 'U1 input']]);
-smallCap('C12', 5.5, -2.1, '22 µF 10 V (U1 out)', 'Output capacitor on V3V3_SENS at U1 (22 µF; required by the AMS1117 for stability). Documented, not in the DC model.', [['Value', '22 µF'], ['Voltage', '10 V'], ['Net', 'V3V3_SENS → GND'], ['Placement', 'U1 output']]);
+smallCap('C7', 0.8, -1.3, '10 µF 10 V (U1 in)', 'Input capacitor on V5_SYS at the U1 3.3 V LDO (10 µF ceramic). Supplies the LDO input and the pulsed MAX30102 LED current. Documented, not in the DC model.', [['Value', '10 µF'], ['Voltage', '10 V'], ['Net', 'V5_SYS → GND'], ['Placement', 'U1 input']]);
+smallCap('C8', 1.7, -1.3, '100 nF (U1 in)', 'High-frequency input decoupling at U1 on V5_SYS. Documented, not in the DC model.', [['Value', '100 nF'], ['Voltage', '16 V'], ['Net', 'V5_SYS → GND'], ['Placement', 'U1 input']]);
+smallCap('C9', 2.6, -1.3, '22 µF 10 V (U1 out)', 'Output capacitor on V3V3_SENS at U1 (22 µF; required by the AMS1117 for stability and helps the MAX30102 LED pulses). Documented, not in the DC model.', [['Value', '22 µF'], ['Voltage', '10 V'], ['Net', 'V3V3_SENS → GND'], ['Placement', 'U1 output']]);
 
 // ------------------------------- 5 V power LED ----------------------------
 chipResistor('R_LED', 3.6, 0.0, '330 Ω LED resistor', 'Series resistor for the 5 V power indicator LED, from V5_SYS to LED1 anode. Current ~9 mA at 4.955 V (design).', [['Value', '330 Ω'], ['Net', 'V5_SYS → LED1 anode'], ['Current', '~9 mA (design)']]);
@@ -333,16 +314,16 @@ chipResistor('R_LED', 3.6, 0.0, '330 Ω LED resistor', 'Series resistor for the 
   addPart('U2', {
     name: 'U2 · TXS0108E I²C level translator / bus buffer', type: 'IC',
     short: 'U2 · TXS0108E I²C buffer',
-    desc: '8-bit bidirectional level translator (TXS0108E) between the Jetson I2C1 pins and the sensor bus. A side is referenced to VCCA = V3V3_JET (Jetson pin 1, logic reference only). B side is referenced to VCCB = V3V3_SENS. This isolates the Jetson pins from the sensor bus capacitance and protects them.',
-    specs: [['VCCA', 'V3V3_JET (3.3000 V)'], ['VCCB', 'V3V3_SENS (3.3000 V)'], ['OE', 'tied high'], ['Decoupling', 'C13 100 nF (VCCB), C14 100 nF (VCCA)'], ['Pass model', '5 Ω per line']]
+    desc: '8-bit bidirectional level translator (TXS0108E) between the Jetson I2C1 pins and the sensor bus. A side is referenced to VCCA = V3V3_JET (Jetson pin 1, logic reference only). B side is referenced to VCCB = V3V3_SENS. This isolates the Jetson pins from the sensor bus capacitance and protects them. Bus devices: SHT85 0x44, MLX90614 0x5A, EZO-pH 0x63, MAX30102 0x57 - no address conflicts.',
+    specs: [['VCCA', 'V3V3_JET (3.3000 V)'], ['VCCB', 'V3V3_SENS (3.3000 V)'], ['OE', 'tied high'], ['Decoupling', 'C10 100 nF (VCCB), C11 100 nF (VCCA)'], ['Pass model', '5 Ω per line'], ['Bus addresses', '0x44 · 0x5A · 0x57 · 0x63']]
   }, g, {
     VCCA: new THREE.Vector3(-0.95, 0.2, -0.35), SDA_A: new THREE.Vector3(-0.95, 0.2, 0.05), SCL_A: new THREE.Vector3(-0.95, 0.2, 0.45),
     SDA_B: new THREE.Vector3(0.95, 0.2, -0.15), SCL_B: new THREE.Vector3(0.95, 0.2, 0.25), VCCB: new THREE.Vector3(0.95, 0.2, 0.75),
     GND: new THREE.Vector3(0, 0.2, -0.48)
   }, new THREE.Vector3(0, 0.95, 0));
 }
-smallCap('C13', 2.1, 1.9, '100 nF (U2 VCCB)', 'Decoupling capacitor on U2 VCCB (V3V3_SENS). Documented, not in the DC model.', [['Value', '100 nF'], ['Net', 'V3V3_SENS → GND']]);
-smallCap('C14', -0.7, 1.6, '100 nF (U2 VCCA)', 'Decoupling capacitor on U2 VCCA (V3V3_JET). Documented, not in the DC model.', [['Value', '100 nF'], ['Net', 'V3V3_JET → GND']]);
+smallCap('C10', 2.1, 1.9, '100 nF (U2 VCCB)', 'Decoupling capacitor on U2 VCCB (V3V3_SENS). Documented, not in the DC model.', [['Value', '100 nF'], ['Net', 'V3V3_SENS → GND']]);
+smallCap('C11', -0.7, 1.6, '100 nF (U2 VCCA)', 'Decoupling capacitor on U2 VCCA (V3V3_JET). Documented, not in the DC model.', [['Value', '100 nF'], ['Net', 'V3V3_JET → GND']]);
 
 // ------------------------------- chip resistors --------------------------
 function chipResistor(id, x, z, labelText, desc, specs, lvl = 0) {
@@ -380,13 +361,13 @@ esdDiode('D3', 3.9, 3.8, 'SCL_SENS', 1);
 
 // ------------------------------- J2 harness header (4 pin) --------------
 {
-  const g = grp(sib, 7.15, 0.16, -4.2);
-  box(g, 0.56, 0.5, 1.95, M.black, 0, 0.25, 0);
-  const zs = [-0.75, -0.25, 0.25, 0.75];
+  const g = grp(sib, 4.8, 0.16, -4.4);
+  box(g, 2.8, 0.5, 0.66, M.black, 0, 0.25, 0);
+  const xs = [-1.02, -0.34, 0.34, 1.02];
   const nm = ['3V3', 'SDA1', 'SCL1', 'GND'];
-  zs.forEach((pz) => box(g, 0.13, 0.42, 0.13, M.gold, 0, 0.5, pz));
+  xs.forEach((px) => box(g, 0.13, 0.42, 0.13, M.gold, px, 0.5, 0));
   const pins = {};
-  nm.forEach((n, i) => pins[n] = new THREE.Vector3(0, 0.6, zs[i]));
+  nm.forEach((n, i) => pins[n] = new THREE.Vector3(xs[i], 0.6, 0));
   addPart('J2', {
     name: 'J2 · harness header to Jetson 40-pin (4 pins)', type: 'CONNECTOR',
     short: 'J2 · harness header (4 pins)',
@@ -395,9 +376,9 @@ esdDiode('D3', 3.9, 3.8, 'SCL_SENS', 1);
   }, g, pins, new THREE.Vector3(0, 1.0, 0));
 }
 
-// ------------------------------- J3/J4 sensor connectors ----------------
-const JX = { J3: -1.2, J4: 1.8 };
-const JNN = { J3: 'SHT85', J4: 'MLX90614' };
+// ------------------------------- J3-J6 sensor connectors ----------------
+const JX = { J3: -3.3, J4: -1.1, J5: 1.1, J6: 3.3 };
+const JNN = { J3: 'SHT85', J4: 'MLX90614', J5: 'EZO-pH', J6: 'MAX30102' };
 for (const [jid, zc] of Object.entries(JX)) {
   const g = grp(sib, 7.15, 0.16, zc);
   box(g, 0.56, 0.5, 2.12, M.black, 0, 0.25, 0);
@@ -409,12 +390,12 @@ for (const [jid, zc] of Object.entries(JX)) {
   addPart(jid, {
     name: jid + ' · ' + JNN[jid] + ' connector', type: 'CONNECTOR',
     short: jid + ' · ' + JNN[jid],
-    desc: '4-pin connector on the SIB (VDD, SDA, SCL, GND) for the ' + JNN[jid] + ' sensor breakout board. 0.05 ohm per contact is modelled; the sensor-side ground joins the main GND only through this contact.',
+    desc: '4-pin connector on the SIB (VDD, SDA, SCL, GND) for the ' + JNN[jid] + ' sensor breakout. 0.05 ohm per contact is modelled; the sensor-side ground joins the main GND only through this contact.',
     specs: [['Pins', '1 VDD · 2 SDA · 3 SCL · 4 GND'], ['Contact', '0.05 Ω per pin'], ['Bus', 'V3V3_SENS / SDA_SENS / SCL_SENS']]
   }, g, pins, new THREE.Vector3(0, 1.0, 0));
 }
 
-// ------------------------------- J7/J8/J9 power output plugs ------------
+// ------------------------------- J7/J8 power output plugs ----------------
 function outPlug(id, x, title, pinP, pinN, descText, specs) {
   const g = grp(sib, x, 0.16, -4.75);
   box(g, 0.9, 0.5, 0.56, M.black, 0, 0.25, 0);
@@ -425,15 +406,12 @@ function outPlug(id, x, title, pinP, pinN, descText, specs) {
   pins[pinN] = new THREE.Vector3(0.25, 0.56, 0);
   addPart(id, { name: id + ' · ' + title, type: 'CONNECTOR', short: id + ' · ' + title.split(' →')[0], desc: descText, specs }, g, pins, new THREE.Vector3(0, 1.0, 0));
 }
-outPlug('J7', 3.9, '19 V OUT → Jetson J16 DC jack', '19V', 'GND',
-  '2-pin output connector on the SIB 19 V bus. The 19 V cable from J7 goes to the Jetson Orin Nano J16 DC jack (9-20 V, 4.2 A max; design 18.744 V at 0.789 A = 0.8 A board-load model). This is the only supply the Jetson needs.',
-  [['Output', '19 V bus (V19_BUS 18.784 V)'], ['Load', 'Jetson J16 · 0.789 A design'], ['Cable', 'J7 → J16 2-wire 19 V cable'], ['Polarity', '19V (+) · GND (-)']]);
-outPlug('J8', 4.8, '5 V OUT → 7 in display', '5V', 'GND',
-  '2-pin output connector for the 7-inch HDMI monitor power. It taps the U3 buck 5 V rail V5_SYS; the design value at the display is 4.897 V at 1.469 A (1.5 A model) - the display is powered from the same single 19 V input, not from its own adapter and never from the Jetson 40-pin header.',
+outPlug('J7', 1.7, '19 V OUT → Jetson J16 DC jack', '19V', 'GND',
+  '2-pin output connector on the SIB 19 V bus. The 19 V cable from J7 goes to the Jetson Orin Nano J16 DC jack (9-20 V, 4.2 A max; design 18.812 V at 0.792 A = 0.8 A board-load model). This is the only supply the Jetson needs.',
+  [['Output', '19 V bus (V19_BUS 18.852 V)'], ['Load', 'Jetson J16 · 0.792 A design'], ['Cable', 'J7 → J16 2-wire 19 V cable'], ['Polarity', '19V (+) · GND (-)']]);
+outPlug('J8', 2.7, '5 V OUT → 7 in display', '5V', 'GND',
+  '2-pin output connector for the 7-inch HDMI monitor power. It taps the U3 buck 5 V rail V5_SYS; the design value at the display is 4.896 V at 1.469 A (1.5 A model) - the display is powered from the same single 19 V input, not from its own adapter and never from the Jetson 40-pin header.',
   [['Output', '5 V rail (V5_SYS 4.955 V)'], ['Load', '7 in display · 1.469 A design (1.5 A model)'], ['Cable', 'J8 → display 5 V lead'], ['Polarity', '5V (+) · GND (-)']]);
-outPlug('J9', 5.7, '12 V OUT → SevenExcellence pH meter', '12V', 'GND',
-  '2-pin output connector for the SevenExcellence pH meter 12 V DC input. It taps the U4 buck 12 V rail V12_SYS; the design value at the meter is 11.917 V at 0.828 A (9.86 W). The meter runs from the device single 19 V input, so its own mains adapter is not used.',
-  [['Output', '12 V rail (V12_SYS 11.975 V)'], ['Load', 'SevenExcellence 12 V DC IN · 0.828 A / 9.86 W'], ['Cable', 'J9 → meter 12 V lead'], ['Polarity', '12V (+) · GND (-)']]);
 
 // ------------------------------- GND star point ---------------------------
 {
@@ -443,7 +421,7 @@ outPlug('J9', 5.7, '12 V OUT → SevenExcellence pH meter', '12V', 'GND',
   addPart('GND_REF', {
     name: 'GND star point (0 V reference)', type: 'REFERENCE',
     short: 'GND · 0 V star point',
-    desc: 'Single star ground node of the SIB (circuit 0 V). Every GND pin on the board (D1, C1-C14, U1, U2, U3, U4, LED1, J2-J4, J7-J9, D2, D3) returns here - no separate grounds, no ground loops. Sensor grounds return through the connector GND contacts (0.05 ohm).',
+    desc: 'Single star ground node of the SIB (circuit 0 V). Every GND pin on the board (D1, C1-C11, U1, U2, U3, LED1, J2-J8, D2, D3) returns here - no separate grounds, no ground loops. Sensor grounds return through the connector GND contacts (0.05 ohm).',
     specs: [['Potential', '0 V'], ['Topology', 'single star, separate sensor GND returns'], ['Design shift', '< 0.3 µV']]
   }, g, { g: new THREE.Vector3(0, 0.4, 0) }, new THREE.Vector3(0, 0.9, 0));
 }
@@ -533,17 +511,19 @@ scene.add(jetson);
   addPart('JETSON', {
     name: 'Jetson Orin Nano Developer Kit', type: 'BOARD',
     short: 'Jetson Orin Nano Dev Kit',
-    desc: 'Main compute board. Power enters ONLY through J16 DC jack (barrel, 9-20 V, 4.2 A max) from the SIB 19 V cable (J7), fed by the single 19 V adapter - the USB-C port is data/device/recovery only and cannot power the board. 40-pin header: pin 1 = 3.3 V logic reference for the SIB U2 (0.1 A budget; 3.6 uA drawn), pin 3 = I2C1 SDA1, pin 5 = I2C1 SCL1, pin 6 = GND; pin 2 (5 V) is NOT used - the SIB makes its own 5 V and 3.3 V rails from the 19 V input. Camera: CSI J20 CAM0 (22-pin) supplies 3.3 V (0.26 A budget) to the IMX219 module. Display: J8 DisplayPort 1.2 (DP++) drives the 7 in HDMI monitor through a DP-to-HDMI adapter. USB-A host ports (0.5 A per stacked connector): port 1 = MPA 2 + Corneometer CM 825, port 2 = USB-RS232 adapter for the SevenExcellence pH meter (stack A); port 3 = BLE dongle for the Nonin WristOx2 3150, port 4 spare (stack B).',
-    specs: [['Power input', 'J16 DC jack 9-20 V · 18.744 V @ 0.789 A design · 4.2 A max'], ['Board load (model)', '0.8 A @ 19 V = 15.2 W'], ['40-pin pin 1', '3.3 V out 0.1 A max → U2 logic ref only'], ['40-pin pin 2', '5 V out - NOT USED (SIB makes its own 5 V)'], ['I2C1', 'pin 3 SDA1 · pin 5 SCL1 · pin 6 GND'], ['Camera', 'J20 CAM0 22-pin · 3.3 V 0.26 A · IMX219'], ['Display', 'J8 DisplayPort 1.2 (DP++) · no HDMI port'], ['USB-A', '4x 3.2 Gen2 · 3 used: MPA 2, RS232, BLE · 0.5 A/stack'], ['USB-C', 'data / device / recovery only - not a power input']]
+    desc: 'Main compute board. Power enters ONLY through J16 DC jack (barrel, 9-20 V, 4.2 A max) from the SIB 19 V cable (J7), fed by the single 19 V adapter - the USB-C port is data/device/recovery only and cannot power the board. 40-pin header: pin 1 = 3.3 V logic reference for the SIB U2 (0.1 A budget; 3.6 uA drawn), pin 3 = I2C1 SDA1, pin 5 = I2C1 SCL1, pin 6 = GND; pin 2 (5 V) is NOT used - the SIB makes its own 5 V and 3.3 V rails from the 19 V input. Camera: CSI J20 CAM0 (22-pin) supplies 3.3 V (0.26 A budget) to the IMX219 module. Display: J8 DisplayPort 1.2 (DP++) drives the 7 in HDMI monitor through a DP-to-HDMI adapter. USB-A host ports (0.5 A per stacked connector): all four free (keyboard, mouse or storage); no USB instrument is used in v5.',
+    specs: [['Power input', 'J16 DC jack 9-20 V · 18.744 V @ 0.789 A design · 4.2 A max'], ['Board load (model)', '0.8 A @ 19 V = 15.2 W'], ['40-pin pin 1', '3.3 V out 0.1 A max → U2 logic ref only'], ['40-pin pin 2', '5 V out - NOT USED (SIB makes its own 5 V)'], ['I2C1', 'pin 3 SDA1 · pin 5 SCL1 · pin 6 GND'], ['Camera', 'J20 CAM0 22-pin · 3.3 V 0.26 A · IMX219'], ['Display', 'J8 DisplayPort 1.2 (DP++) · no HDMI port'], ['USB-A', '4x 3.2 Gen2 · all 4 free (0.5 A/stack)'], ['USB-C', 'data / device / recovery only - not a power input']]
   }, jetson, pins, new THREE.Vector3(0, 2.2, 0.4));
 }
 
 // =====================================================================
-// SENSOR BREAKOUT BOARDS (I2C, powered from V3V3_SENS)
+// SENSOR BREAKOUT BOARDS (I2C, powered from V3V3_SENS via J3-J6)
 // =====================================================================
 const SENSORS = [
   { id: 'SHT85', x: 15.2, z: -6.0, title: 'SHT85 · room temperature + humidity', short: 'SHT85 sensor board', type: 'SENSOR' },
-  { id: 'MLX90614', x: 15.2, z: -1.0, title: 'MLX90614 · IR skin thermometer (3 V medical)', short: 'MLX90614 3V board', type: 'SENSOR' }
+  { id: 'MLX90614', x: 15.2, z: -1.0, title: 'MLX90614 · IR skin thermometer (3 V medical)', short: 'MLX90614 3V board', type: 'SENSOR' },
+  { id: 'PH', x: 15.2, z: 4.0, title: 'EZO-pH · skin surface pH interface (I²C)', short: 'EZO-pH board (pH)', type: 'SENSOR' },
+  { id: 'SPO2', x: 15.2, z: 9.0, title: 'MAX30102 · pulse oximeter + heart-rate sensor', short: 'MAX30102 SpO2/HR board', type: 'SENSOR' }
 ];
 const sensorDesc = {
   SHT85: {
@@ -553,6 +533,14 @@ const sensorDesc = {
   MLX90614: {
     desc: 'Melexis MLX90614 3 V medical-accuracy (D) infrared thermometer on a breakout board, TO-39 metal can - the non-contact skin temperature reading. One sensor is repositioned over the lesion, the perilesional skin and the contralateral site (three spot readings per cycle). I2C/SMBus address 0x5A. VDD 2.6-3.6 V only (the 3 V medical version; never fit the 5 V "A" version), max supply current 2.0 mA, ±0.2 °C medical accuracy in the body range. TO-39 pins: 1 SCL/Vz, 2 SDA/PWM, 3 VDD, 4 VSS. Supplied from V3V3_SENS (3.2999 V design) via J4.',
     specs: [['Reads', 'Lesion / perilesional / contralateral skin temperature'], ['I2C address', '0x5A'], ['VDD limit', '2.6 → 3.6 V (3 V medical version only)'], ['Pin voltage', '3.2999 V (design)'], ['Current', '2.0 mA max'], ['Chip pins', '1 SCL · 2 SDA · 3 VDD · 4 VSS'], ['Accuracy', '±0.2 °C medical (body range)']]
+  },
+  PH: {
+    desc: 'Atlas Scientific EZO-pH circuit (tiny 16 x 28 mm I2C pH interface, address 0x63) on a sensor breakout board with a BNC socket for a flat-surface combination pH electrode - the skin surface pH reading on the lesion and on normal reference skin. Range 0-14 pH, resolution 0.001 pH, accuracy ±0.002 pH; 3.3 V supply, about 5 mA; I2C 3.3 V; temperature compensation set from the MLX90614 skin temperature. One electrode is used sequentially at the two sites (rinse with distilled water between). Supplied from V3V3_SENS (3.2998 V design at the pin) via J5. Calibration: 2-point with pH 4.01 and 7.00 buffers.',
+    specs: [['Reads', 'Skin surface pH - lesion and normal skin'], ['I2C address', '0x63 (EZO-pH)'], ['VDD limit', '3.3 → 5.0 V (EZO-pH)'], ['Pin voltage', '3.2998 V (design)'], ['Current', '5 mA design (10 mA budget)'], ['Range / accuracy', '0-14 pH · 0.001 res · ±0.002 pH'], ['Electrode', 'flat-surface combination pH, BNC']]
+  },
+  SPO2: {
+    desc: 'MAX30102 pulse oximeter and heart-rate sensor breakout (e.g., SparkFun Qwiic / MH-ET LIVE MAX30102 module) - the heart rate + SpO2 reading. The fingertip (or forehead) rests on the optical window; integrated 660 nm red and 880 nm IR LEDs and a photodetector capture a reflective PPG. I2C address 0x57; the module carries its own 1.8 V core regulator and works from 3.3 V with 3.3 V I2C. Average current ~15 mA design (LED pulses up to 50 mA, covered by U1 800 mA + C9 22 µF). Raw red/IR samples go to the Jetson, which computes HR and SpO2 (ratio-of-ratios); this is a research/prototype optical sensor, not a certified medical oximeter. Supplied from V3V3_SENS (3.2993 V design at the pin) via J6.',
+    specs: [['Reads', 'Heart rate + SpO2 (reflective PPG)'], ['I2C address', '0x57 (MAX30102)'], ['VDD limit', '3.3 V module (1.8 V core on board)'], ['Pin voltage', '3.2993 V (design)'], ['Current', '15 mA avg design; ≤50 mA LED pulses'], ['LEDs', '660 nm red + 880 nm IR'], ['Note', 'raw optical sensor - algorithm on Jetson; not a medical-grade oximeter']]
   }
 };
 
@@ -567,24 +555,59 @@ for (const s of SENSORS) {
   const pz = [-0.75, -0.25, 0.25, 0.75];
   pz.forEach((z) => box(g, 0.13, 0.4, 0.13, M.gold, -1.32, 0.46, z));
   // decoupling cap
-  box(g, 0.28, 0.16, 0.2, M.ceramic, 0.55, 0.24, -0.75);
-  // sensor chip per kind
-  if (s.id === 'SHT85') {
-    box(g, 0.95, 0.5, 0.75, M.white, 0.15, 0.41, 0.05);
-    box(g, 0.5, 0.04, 0.36, M.dark, 0.15, 0.67, 0.05);       // sensing opening
-    [-0.55, -0.25, 0.05, 0.35].forEach((px) => box(g, 0.08, 0.28, 0.08, M.metal, px, 0.16, 0.55));
-  } else {
-    cyl(g, 0.48, 0.48, 0.62, M.metal, 0.15, 0.49, 0.05, 24);   // TO-39 can
-    cyl(g, 0.3, 0.3, 0.04, M.dark, 0.15, 0.82, 0.05, 20);      // optical window
-    [-0.55, -0.25, 0.05, 0.35].forEach((px) => box(g, 0.08, 0.25, 0.08, M.metal, px, 0.18, 0.55));
-  }
+  box(g, 0.28, 0.16, 0.2, M.ceramic, 0.55, 0.24, -0.85);
   const pins = {
     VDD: new THREE.Vector3(-1.32, 0.64, -0.75),
     SDA: new THREE.Vector3(-1.32, 0.64, -0.25),
     SCL: new THREE.Vector3(-1.32, 0.64, 0.25),
     GND: new THREE.Vector3(-1.32, 0.64, 0.75)
   };
+  if (s.id === 'SHT85') {
+    box(g, 0.95, 0.5, 0.75, M.white, 0.15, 0.41, 0.05);
+    box(g, 0.5, 0.04, 0.36, M.dark, 0.15, 0.67, 0.05);       // sensing opening
+    [-0.55, -0.25, 0.05, 0.35].forEach((px) => box(g, 0.08, 0.28, 0.08, M.metal, px, 0.16, 0.55));
+  } else if (s.id === 'MLX90614') {
+    cyl(g, 0.48, 0.48, 0.62, M.metal, 0.15, 0.49, 0.05, 24);   // TO-39 can
+    cyl(g, 0.3, 0.3, 0.04, M.dark, 0.15, 0.82, 0.05, 20);      // optical window
+    [-0.55, -0.25, 0.05, 0.35].forEach((px) => box(g, 0.08, 0.25, 0.08, M.metal, px, 0.18, 0.55));
+  } else if (s.id === 'PH') {
+    // EZO-pH circuit board (blue) + BNC socket on the right edge
+    box(g, 1.15, 0.14, 1.15, M.senPcb, 0.2, 0.23, -0.35);
+    box(g, 0.5, 0.1, 0.36, M.chip, 0.05, 0.35, -0.35);
+    box(g, 0.3, 0.08, 0.22, M.chipTop, 0.55, 0.34, -0.15);
+    box(g, 0.12, 0.06, 0.4, M.metal, -0.25, 0.33, -0.35);
+    const bnc = cyl(g, 0.24, 0.24, 0.5, M.metal, 1.15, 0.46, 0.1, 18); bnc.rotation.z = Math.PI / 2;
+    const bncBore = cyl(g, 0.14, 0.14, 0.52, M.metalDark, 1.16, 0.46, 0.1, 14); bncBore.rotation.z = Math.PI / 2;
+    const pin = cyl(g, 0.05, 0.05, 0.56, M.gold, 1.16, 0.46, 0.1, 10); pin.rotation.z = Math.PI / 2;
+    pins.BNC = new THREE.Vector3(1.62, 0.46, 0.1);
+  } else {
+    // MAX30102 optical module + two windows on a small daughterboard
+    box(g, 1.25, 0.14, 1.2, M.senPcb, 0.25, 0.23, 0.1);
+    box(g, 0.72, 0.26, 0.56, M.chip, 0.3, 0.43, 0.15);          // optical package
+    cyl(g, 0.13, 0.13, 0.04, new THREE.MeshStandardMaterial({ color: 0x7a1f1f, roughness: 0.3, emissive: 0x5a1010, emissiveIntensity: 0.5 }), 0.14, 0.57, 0.15, 16);
+    cyl(g, 0.13, 0.13, 0.04, M.lens, 0.46, 0.57, 0.15, 16);
+    box(g, 0.24, 0.08, 0.18, M.chip, 0.95, 0.34, -0.25);
+    box(g, 0.2, 0.08, 0.16, M.chipTop, 0.95, 0.34, 0.25);
+  }
   addPart(s.id, { name: s.title, type: 'SENSOR', short: s.short, desc: sensorDesc[s.id].desc, specs: sensorDesc[s.id].specs }, g, pins, new THREE.Vector3(0, 1.25, 0.2));
+}
+
+// ------------------------------- pH electrode (flat-surface, BNC) ---------
+const phProbe = new THREE.Group();
+phProbe.position.set(20.9, 0.32, 6.8);
+scene.add(phProbe);
+{
+  const boot = cyl(phProbe, 0.16, 0.16, 0.5, M.black, -3.1, 0, 0, 14); boot.rotation.z = Math.PI / 2;
+  const shaft = cyl(phProbe, 0.27, 0.27, 4.6, M.white, -0.5, 0, 0, 20); shaft.rotation.z = Math.PI / 2;
+  const head = cyl(phProbe, 0.3, 0.3, 0.7, M.white, 2.2, 0, 0, 20); head.rotation.z = Math.PI / 2;
+  const ring = cyl(phProbe, 0.31, 0.31, 0.12, M.metalDark, 1.85, 0, 0, 20); ring.rotation.z = Math.PI / 2;
+  const face = cyl(phProbe, 0.26, 0.26, 0.06, M.lens, 2.58, 0, 0, 18); face.rotation.z = Math.PI / 2;
+  addPart('PH_PROBE', {
+    name: 'PH_PROBE · flat-surface skin pH electrode (BNC)', type: 'ELECTRODE',
+    short: 'Flat-surface pH electrode (BNC)',
+    desc: 'Flat-membrane combination pH electrode for skin-surface pH (pen size, glass body ~12 mm x 110 mm, BNC coax). Its flat sensing face is pressed gently on the lesion, then on normal reference skin; one electrode is used for both readings (rinse with distilled water between, blot dry). Plugs into the BNC socket of the EZO-pH board through the short coax lead. Keep the membrane wet in KCl storage solution; calibrate with pH 4.01 and 7.00 buffers. EZO-pH temperature compensation is set from the MLX90614 skin temperature.',
+    specs: [['Type', 'Flat-surface combination pH electrode'], ['Use', 'Skin surface pH - lesion + normal skin'], ['Connector', 'BNC coax → EZO-pH board'], ['Size', '~12 mm x 110 mm (handheld)'], ['Calibration', '2-point, pH 4.01 / 7.00 buffers'], ['Storage', 'KCl storage solution']]
+  }, phProbe, { BNC: new THREE.Vector3(-3.4, 0, 0) }, new THREE.Vector3(0.5, 0.85, 0));
 }
 
 // =====================================================================
@@ -601,8 +624,8 @@ scene.add(psu);
   addPart('PS1', {
     name: 'PS1 · 19 V 65 W DC adapter (single input)', type: 'POWER SOURCE',
     short: 'PS1 · 19 V DC adapter (single input)',
-    desc: 'External 19 V DC power adapter (19 V 3.42 A, 65 W, 5.5 x 2.1 mm barrel) - the ONE power input of the whole SkinShield device. Its barrel plug goes into J1 on the SIB; the SIB then distributes 19 V to the Jetson J16 (through J7), makes 5 V for the display and the sensor LDO (U3) and makes 12 V for the pH meter (U4). The Jetson USB-C port is data/device/recovery only and cannot power the board. Design input 1.804 A at 19 V (34.3 W total).',
-    specs: [['Output', '19 V DC · 3.42 A (65 W)'], ['Design input', '1.804 A @ 19 V = 34.3 W total'], ['Connector', '5.5 x 2.1 mm barrel → SIB J1'], ['Loads', 'Jetson 15.2 W + display 7.4 W + pH meter 9.9 W + SIB'], ['Single input', 'YES - feeds screen, sensors and board']]
+    desc: 'External 19 V DC power adapter (19 V 3.42 A, 65 W, 5.5 x 2.1 mm barrel) - the ONE power input of the whole handheld SkinShield device. Its barrel plug goes into J1 on the SIB; the SIB then feeds the Jetson J16 through J7, and makes the 5 V rail (U3 buck) for the 7-inch display (J8) and the 3.3 V sensor LDO U1 (SHT85, MLX90614, EZO-pH, MAX30102). The Jetson USB-C port is data/device/recovery only and cannot power the board. Design input 1.236 A at 19 V (23.5 W total).',
+    specs: [['Output', '19 V DC · 3.42 A (65 W)'], ['Design input', '1.236 A @ 19 V = 23.5 W total'], ['Connector', '5.5 x 2.1 mm barrel → SIB J1'], ['Loads', 'Jetson 15.2 W + display 7.3 W + sensors 0.08 W + SIB ≈ 0.9 W'], ['Single input', 'YES - feeds screen, sensors and board']]
   }, psu, { out: new THREE.Vector3(2.76, 0.78, 0) }, new THREE.Vector3(0, 2.9, 0));
 }
 
@@ -655,8 +678,8 @@ scene.add(display);
   addPart('DISP', {
     name: 'DISP · 7 in HDMI monitor 1024x600', type: 'DISPLAY',
     short: 'DISP · 7" HDMI display (1024x600)',
-    desc: '7-inch 1024x600 IPS monitor used to show the SkinShield UI. Video comes from Jetson DisplayPort J8 (DisplayPort 1.2, DP++) through a DP-to-HDMI adapter cable - the Orin Nano dev kit has no native HDMI port. Power comes from the SIB 5 V rail through J8 (net DISP_5V, 4.897 V at 1.469 A design, 1.5 A model): the display is fed from the same single 19 V input as the Jetson and the sensors, never from the Jetson 40-pin header.',
-    specs: [['Panel', '7 in · 1024 x 600'], ['Video in', 'HDMI ← DP 1.2 (DP++) adapter'], ['Power', '5 V from SIB J8 (U3 buck) · 1.469 A design'], ['Design DISP_5V', '4.897 V @ 1.469 A'], ['Jetson port', 'J8 DisplayPort 1.2 (no HDMI)'], ['Diagram scale', '0.75× (real panel 15.5 x 8.6 cm)']]
+    desc: '7-inch 1024x600 IPS monitor used to show the SkinShield UI. Video comes from Jetson DisplayPort J8 (DisplayPort 1.2, DP++) through a DP-to-HDMI adapter cable - the Orin Nano dev kit has no native HDMI port. Power comes from the SIB 5 V rail through J8 (net DISP_5V, 4.896 V at 1.469 A design, 1.5 A model): the display is fed from the same single 19 V input as the Jetson and the sensors, never from the Jetson 40-pin header.',
+    specs: [['Panel', '7 in · 1024 x 600'], ['Video in', 'HDMI ← DP 1.2 (DP++) adapter'], ['Power', '5 V from SIB J8 (U3 buck) · 1.469 A design'], ['Design DISP_5V', '4.896 V @ 1.469 A'], ['Jetson port', 'J8 DisplayPort 1.2 (no HDMI)'], ['Diagram scale', '0.75× (real panel 15.5 x 8.6 cm)']]
   }, display, {
     V5: new THREE.Vector3(-7.9, 3.8, -0.6),
     GND: new THREE.Vector3(-7.9, 3.1, -0.6),
@@ -665,172 +688,10 @@ scene.add(display);
 }
 
 // =====================================================================
-// INSTRUMENTS ON THE JETSON USB-A PORTS / SIB 12 V RAIL
-// (hydration: Corneometer CM 825 + MPA 2; pH: SevenExcellence + InLab
-//  Surface Pro-ISM on SIB 12 V; HR/SpO2: Nonin WristOx2 3150 BLE)
-// =====================================================================
-
-// ------------------------------- MPA 2 (Corneometer base) ----------------
-const mpa2 = new THREE.Group();
-mpa2.position.set(12.6, 0, 7.6);
-scene.add(mpa2);
-{
-  box(mpa2, 4.2, 2.0, 3.4, M.white, 0, 1.0, 0);
-  box(mpa2, 3.6, 0.06, 2.6, M.cream, 0, 2.03, 0);
-  box(mpa2, 1.3, 0.03, 0.26, M.orange, -1.0, 2.07, 0.8);
-  box(mpa2, 0.26, 0.1, 0.06, M.led, 1.55, 1.72, 1.72);
-  // two probe sockets on the right face (CM 825 uses the front one)
-  {
-    const s1 = cyl(mpa2, 0.3, 0.3, 0.22, M.metalDark, 2.14, 0.95, 0.45, 16); s1.rotation.z = Math.PI / 2;
-    const s2 = cyl(mpa2, 0.3, 0.3, 0.22, M.metalDark, 2.14, 0.95, -0.55, 16); s2.rotation.z = Math.PI / 2;
-    const h1 = cyl(mpa2, 0.2, 0.2, 0.06, M.hole, 2.26, 0.95, 0.45, 14); h1.rotation.z = Math.PI / 2;
-  }
-  // USB-B socket on the back face (towards the Jetson)
-  box(mpa2, 0.78, 0.56, 0.16, M.metalDark, 0, 0.9, -1.74);
-  box(mpa2, 0.6, 0.36, 0.08, M.hole, 0, 0.9, -1.8);
-  [[-1.6, -1.3], [1.6, -1.3], [-1.6, 1.3], [1.6, 1.3]].forEach(([fx, fz]) => cyl(mpa2, 0.16, 0.16, 0.1, M.dark, fx, 0.05, fz, 10));
-  addPart('MPA2', {
-    name: 'MPA2 · Multi Probe Adapter (Corneometer CM 825 base)', type: 'ADAPTER',
-    short: 'MPA2 · Corneometer adapter (USB)',
-    desc: 'Courage + Khazaka Multi Probe Adapter MPA 2 - the USB-powered base unit for the Corneometer CM 825 hydration probe. USB 2.0 type B cable to Jetson USB-A port 1 (stack A); it has no external supply and draws 5 V from the USB port (0.25 A design budget; 4.9875 V / 249.4 mA design value) - that 5 V comes from the Jetson, which is itself fed from the device single 19 V input. The CM 825 plugs into the right-hand probe socket. Software note: C+K MPA CTplus is Windows-only, so on the Linux Jetson the hydration reading is recorded as an optional/secondary channel (operator entry or PC export) until a Linux capture path is validated.',
-    specs: [['Function', 'Corneometer base unit (MPA 2)'], ['USB link', 'USB 2.0 type B → Jetson USB-A port 1 (stack A)'], ['Power', 'USB 5 V · 0.25 A budget · 4.9875 V design'], ['Probe socket', 'CM 825 (hydration probe)'], ['Software', 'Windows-only MPA CTplus → optional/manual channel']]
-  }, mpa2, { USB: new THREE.Vector3(0, 0.9, -1.88), PROBE: new THREE.Vector3(2.3, 0.95, 0.45) }, new THREE.Vector3(0, 2.7, 0));
-}
-
-// ------------------------------- Corneometer CM 825 probe ---------------
-const corneometer = new THREE.Group();
-corneometer.position.set(18.0, 0.35, 7.4);
-scene.add(corneometer);
-{
-  box(corneometer, 3.2, 0.62, 0.7, M.white, 0.4, 0, 0);
-  box(corneometer, 0.24, 0.66, 0.74, M.metalDark, 0.55, 0, 0);
-  box(corneometer, 0.24, 0.66, 0.74, M.metalDark, 1.35, 0, 0);
-  box(corneometer, 1.15, 0.95, 1.0, M.white, -1.95, 0.05, 0);        // probe head
-  box(corneometer, 0.06, 0.8, 0.84, M.lens, -2.53, 0.05, 0);          // measuring face
-  {
-    const boot = cyl(corneometer, 0.14, 0.2, 0.4, M.black, -2.6, -0.02, 0, 12); boot.rotation.z = Math.PI / 2;
-  }
-  addPart('CORNEOMETER', {
-    name: 'Corneometer CM 825 · skin hydration probe', type: 'HYDRATION PROBE',
-    short: 'Corneometer CM 825 probe',
-    desc: 'Courage + Khazaka Corneometer CM 825 - the skin hydration probe (the moisture reading). Capacitance measurement of the stratum corneum at 0.9-1.2 MHz, 1 s per reading, 0-120 arbitrary units, ±3%, depth 10-20 µm. Placed on intact perilesional / reference skin; optional/secondary reading. Its 1.3 m cable plugs into the MPA 2 socket; it carries no I2C address - the hydration path is probe -> MPA 2 -> USB -> Jetson.',
-    specs: [['Measures', 'Skin surface hydration (stratum corneum)'], ['Principle', 'Capacitance, 0.9-1.2 MHz, 1 s'], ['Range', '0-120 a.u., ±3%'], ['Cable', '1.3 m → MPA 2 probe socket'], ['Reading', 'Optional / secondary']]
-  }, corneometer, { PROBE: new THREE.Vector3(-2.62, 0.0, 0) }, new THREE.Vector3(0.2, 1.1, 0));
-}
-
-// ------------------------------- SevenExcellence pH meter ----------------
-const phMeter = new THREE.Group();
-phMeter.position.set(6.6, 0, 11.8);
-phMeter.scale.setScalar(0.55);
-scene.add(phMeter);
-{
-  box(phMeter, 10.2, 2.6, 7.4, M.white, 0, 1.3, 0);
-  box(phMeter, 4.8, 0.5, 4.0, M.metalDark, -1.8, 2.85, 0.3);         // pH module on top
-  box(phMeter, 4.7, 2.35, 0.05, M.black, -1.6, 1.55, 3.70);          // screen bezel
-  box(phMeter, 4.2, 1.9, 0.06, M.screen, -1.6, 1.55, 3.73);          // touch screen
-  cyl(phMeter, 0.16, 0.16, 0.08, M.led, 4.25, 1.95, 3.72, 12);       // power key (front)
-  box(phMeter, 0.55, 0.45, 0.08, M.metalDark, 2.5, 0.85, 3.72);
-  box(phMeter, 0.55, 0.45, 0.08, M.metalDark, 3.25, 0.85, 3.72);
-  // rear ports: RS232 (DB9), USB-B, LAN, 12 V DC IN
-  box(phMeter, 1.0, 0.5, 0.14, M.metal, 4.2, 0.9, -3.74);
-  box(phMeter, 0.72, 0.36, 0.08, M.hole, 4.2, 0.9, -3.8);
-  box(phMeter, 0.6, 0.5, 0.14, M.metalDark, 3.0, 0.9, -3.74);
-  box(phMeter, 0.8, 0.6, 0.14, M.metalDark, 1.7, 0.9, -3.74);
-  box(phMeter, 0.5, 0.5, 0.14, M.black, -3.4, 0.6, -3.74);           // 12 V DC input jack
-  cyl(phMeter, 0.14, 0.14, 0.14, M.metal, -3.4, 0.6, -3.82, 12);
-  [[-4.6, -3.3], [4.6, -3.3], [-4.6, 3.3], [4.6, 3.3]].forEach(([fx, fz]) => cyl(phMeter, 0.2, 0.2, 0.12, M.dark, fx, 0.06, fz, 10));
-  addPart('PHMETER', {
-    name: 'PHMETER · Mettler Toledo SevenExcellence pH meter', type: 'METER',
-    short: 'PHMETER · SevenExcellence (pH)',
-    desc: 'Mettler Toledo SevenExcellence pH/mV meter with pH module - reads the skin-surface pH from the InLab Surface Pro-ISM electrode on the lesion and on normal reference skin. POWER: its 12 V DC input is fed from the SIB 12 V rail through J9 (V12_PH, 11.917 V at 0.828 A = 9.86 W design) - the meter runs from the device single 19 V input, so its own wall adapter is not used. DATA: RS232 Data port (9600 baud, 8 data bits, even parity) → USB-RS232 adapter → Jetson USB-A port 2 (stack A). Alternative PC links: USB-B (LabX / EasyDirect pH) or LAN.',
-    specs: [['Measures', 'Skin surface pH (lesion + normal reference)'], ['Electrode input', 'ISM MultiPin (InLab Surface Pro-ISM)'], ['Data link', 'RS232 9600 8E1 → USB-RS232 adapter → Jetson port 2'], ['Power', '12 V DC from SIB J9 · 11.917 V @ 0.828 A (design)'], ['Other ports', 'USB-B · LAN · 2x USB-A'], ['Jetson load', 'data only (USB-RS232 adapter 30 mA)']]
-  }, phMeter, { RS232: new THREE.Vector3(4.2, 0.9, -3.86), PWR: new THREE.Vector3(-3.4, 0.6, -3.9), IN: new THREE.Vector3(-4.4, 1.1, -3.86) }, new THREE.Vector3(0, 3.6, 0));
-}
-
-// ------------------------------- InLab Surface Pro-ISM electrode ---------
-const electrode = new THREE.Group();
-electrode.position.set(0.6, 0, 10.8);
-electrode.scale.setScalar(0.75);
-scene.add(electrode);
-{
-  box(electrode, 1.9, 0.2, 1.9, M.black, 0, 0.1, 0);
-  box(electrode, 0.28, 3.4, 0.28, M.metalDark, 0.65, 1.8, -0.55);
-  box(electrode, 1.1, 0.2, 0.3, M.metal, 0.15, 2.0, -0.15);
-  cyl(electrode, 0.16, 0.16, 0.5, M.metalDark, 0, 2.65, 0, 14);      // electrode cap
-  cyl(electrode, 0.23, 0.23, 2.9, M.white, 0, 2.65, 0, 18);          // shaft
-  cyl(electrode, 0.14, 0.1, 0.7, M.white, 0, 0.85, 0, 16);           // membrane tip
-  cyl(electrode, 0.26, 0.26, 0.25, M.metalDark, 0, 4.2, 0, 18);      // cable connector
-  addPart('PH_ELECTRODE', {
-    name: 'InLab Surface Pro-ISM · skin pH electrode', type: 'ELECTRODE',
-    short: 'InLab Surface Pro-ISM electrode',
-    desc: 'Mettler Toledo InLab Surface Pro-ISM flat-surface ISM pH electrode for skin-surface pH (lesion and normal reference skin). Its MultiPin cable connects to the SevenExcellence pH sensor input on the back of the meter.',
-    specs: [['Type', 'Flat-surface ISM pH electrode'], ['Use', 'Skin surface pH (lesion + reference)'], ['Connects to', 'SevenExcellence ISM MultiPin input'], ['Cable', 'MultiPin']]
-  }, electrode, { CABLE: new THREE.Vector3(0, 4.35, 0) }, new THREE.Vector3(0, 4.9, 0));
-}
-
-// ------------------------------- USB-RS232 adapter -----------------------
-const usbSerial = new THREE.Group();
-usbSerial.position.set(13.6, 0, 12.2);
-scene.add(usbSerial);
-{
-  box(usbSerial, 2.6, 0.8, 1.5, M.metalDark, 0, 0.45, 0);
-  box(usbSerial, 1.7, 0.06, 0.9, M.cream, 0.1, 0.88, 0);
-  box(usbSerial, 0.36, 0.55, 1.0, M.metal, -1.5, 0.5, 0);            // DB9 shell
-  box(usbSerial, 0.1, 0.3, 0.6, M.hole, -1.69, 0.5, 0);
-  box(usbSerial, 0.72, 0.34, 0.52, M.metal, 1.75, 0.45, 0);          // USB-A plug
-  addPart('USBSERIAL', {
-    name: 'USBSERIAL · USB-to-RS232 adapter (pH meter link)', type: 'ADAPTER',
-    short: 'USBSERIAL · USB-RS232 adapter',
-    desc: 'USB-to-RS232 serial adapter (FTDI class, DB9): converts the SevenExcellence RS232 Data port (9600 baud, 8 data bits, even parity) to a USB virtual COM port on Jetson USB-A port 2 (stack A). Draws about 30 mA from the USB 5 V VBUS (design 29.99 mA at 4.9985 V) - that 5 V comes from the Jetson, fed from the single 19 V input. Matches the 9600 baud UART protocol budget (533 ms worst-case packet latency).',
-    specs: [['Role', 'RS232 → USB virtual COM port'], ['Link', 'SevenExcellence Data port → Jetson USB-A port 2'], ['Power', 'USB 5 V · 30 mA (29.99 mA design)'], ['Serial', '9600 baud · 8 data bits · even parity (meter default)']]
-  }, usbSerial, { DB9: new THREE.Vector3(-1.74, 0.5, 0), USB: new THREE.Vector3(2.12, 0.45, 0) }, new THREE.Vector3(0, 1.4, 0));
-}
-
-// ------------------------------- Nonin WristOx2 3150 BLE ----------------
-const wristOx = new THREE.Group();
-wristOx.position.set(21.5, 0, 10.2);
-scene.add(wristOx);
-{
-  box(wristOx, 4.4, 1.5, 3.6, M.white, 0, 0.95, 0);                 // wrist unit
-  box(wristOx, 2.9, 0.42, 2.1, M.black, 0, 1.72, -0.2);             // display bezel
-  box(wristOx, 2.4, 0.08, 1.5, M.screen, 0, 1.95, -0.2);            // LCD
-  cyl(wristOx, 0.17, 0.17, 0.1, M.metalDark, 1.6, 1.75, 1.1, 14);   // button
-  {
-    const l = box(wristOx, 2.0, 0.2, 1.3, M.dark, -3.15, 0.62, 0); l.rotation.z = 0.28;   // strap loop left
-    const r = box(wristOx, 2.0, 0.2, 1.3, M.dark, 3.15, 0.62, 0); r.rotation.z = -0.28;  // strap loop right
-  }
-  box(wristOx, 0.28, 0.24, 1.4, M.dark, 0, 0.55, 2.3);              // sensor lead stub
-  box(wristOx, 1.2, 0.6, 1.9, M.black, 0, 0.32, 3.7);               // 8000SM-WO2 finger sensor
-  addPart('WRISTOX', {
-    name: 'WRISTOX · Nonin WristOx2 3150 BLE pulse oximeter', type: 'OXIMETER',
-    short: 'WRISTOX · Nonin 3150 BLE (HR/SpO2)',
-    desc: 'Nonin WristOx2 3150 BLE wrist pulse oximeter - heart rate and SpO2 reading (PureSAT, medical grade). Wrist-worn, battery powered (2x AAA, about 44 h with BLE); streams SpO2 and pulse rate over Bluetooth Low Energy to the BLE dongle on Jetson USB-A port 3 (point-to-point, 30 ms connection interval modelled). No cable to the patient and no share of the 19 V power budget. The alternative 3150 USB variant uses the 3150SC USB cable on the same port.',
-    specs: [['Measures', 'Heart rate + SpO2'], ['Model', 'WristOx2 3150 BLE'], ['Link', 'BLE → USB BLE dongle (port 3)'], ['Power', '2x AAA battery (~44 h)'], ['Sensor', '8000SM-WO2 soft sensor'], ['Alternative', '3150 USB + 3150SC cable']]
-  }, wristOx, { AIR: new THREE.Vector3(2.4, 1.2, 0) }, new THREE.Vector3(0, 2.6, 0));
-}
-
-// ------------------------------- USB BLE dongle --------------------------
-const bleDongle = new THREE.Group();
-bleDongle.position.set(14.7, 0.08, 1.5);
-scene.add(bleDongle);
-{
-  box(bleDongle, 2.0, 0.5, 0.9, M.black, 0.35, 0.35, 0);
-  box(bleDongle, 0.72, 0.4, 0.62, M.metal, -0.95, 0.35, 0);
-  box(bleDongle, 0.9, 0.03, 0.5, M.cream, 0.55, 0.61, 0);
-  box(bleDongle, 0.14, 0.08, 0.14, M.led, 1.05, 0.64, 0.2);
-  addPart('BLEDONGLE', {
-    name: 'BLEDONGLE · USB Bluetooth LE adapter', type: 'ADAPTER',
-    short: 'BLEDONGLE · USB BLE adapter',
-    desc: 'USB Bluetooth Low Energy 5.x adapter on Jetson USB-A port 3 (stack B) - the radio link to the Nonin WristOx2 3150 BLE wrist oximeter. Draws about 30 mA from the 5 V USB VBUS (design 29.99 mA at 4.9985 V; the 5 V comes from the Jetson, fed from the single 19 V input). Sits on a short USB-A extension lead at the right edge of the Jetson so it stays clear of the metalwork.',
-    specs: [['Role', 'BLE central for WristOx2 3150 BLE'], ['Port', 'Jetson USB-A port 3 (stack B)'], ['Power', 'USB 5 V · 30 mA (29.99 mA design)'], ['Range', '~60 m BLE, point-to-point']]
-  }, bleDongle, { USB: new THREE.Vector3(-1.35, 0.35, 0), AIR: new THREE.Vector3(1.45, 0.45, 0) }, new THREE.Vector3(0.3, 1.2, 0));
-}
-
-// =====================================================================
 // FINALIZE PART WORLD COORDINATES
 // =====================================================================
 scene.updateMatrixWorld(true);
-const MAJOR = new Set(['SIB', 'PS1', 'J1', 'F1', 'U3', 'U4', 'U1', 'U2', 'J2', 'J3', 'J4', 'SHT85', 'MLX90614', 'JETSON', 'CAM', 'DISP', 'MPA2', 'CORNEOMETER', 'PHMETER', 'USBSERIAL', 'WRISTOX', 'BLEDONGLE', 'GND_REF']);
+const MAJOR = new Set(['SIB', 'PS1', 'J1', 'F1', 'U3', 'U1', 'U2', 'J2', 'SHT85', 'MLX90614', 'PH', 'SPO2', 'PH_PROBE', 'JETSON', 'CAM', 'DISP', 'GND_REF']);
 for (const p of PARTS.values()) {
   p.pins = {};
   for (const [k, v] of Object.entries(p.localPins)) p.pins[k] = p.group.localToWorld(v.clone());
@@ -847,17 +708,13 @@ scene.add(wireGroup);
 
 function netColor(net) {
   if (net === 'V19_JACK' || net === 'V19_SW' || net === 'V19_BUS' || net === 'JET_19V') return 0xff5fa2;
-  if (net === 'V5_SYS' || net === 'DISP_5V' || net === 'USB1_5V' || net === 'USB2_5V' || net === 'USB3_5V') return 0xe5484d;
-  if (net === 'V12_SYS' || net === 'V12_PH') return 0xe879f9;
+  if (net === 'V5_SYS' || net === 'DISP_5V') return 0xe5484d;
   if (net === 'V3V3_SENS' || net === 'CAM_3V3') return 0xf5a524;
   if (net === 'V3V3_JET') return 0xf8c84e;
   if (net === 'GND') return 0x8b98a8;
   if (net === 'CSI') return 0x22d3ee;
   if (net === 'DP') return 0xa78bfa;
-  if (net === 'RS232') return 0x7dd3fc;
-  if (net === 'ISM_PH') return 0xfda4af;
-  if (net === 'CM825') return 0xfb923c;
-  if (net === 'BLE') return 0x14b8a6;
+  if (net === 'PH_ELEC') return 0xfda4af;
   if (net.includes('SDA')) return 0x4ea8ff;
   if (net.includes('SCL')) return 0x3ddc84;
   if (net.endsWith('_VDD')) return 0xf5a524;
@@ -882,23 +739,20 @@ w('W_F1_C2', 'V19_BUS', ['F1', '2'], ['C2', 'p'], { kind: 'trace' });
 w('W_F1_U3', 'V19_BUS', ['F1', '2'], ['U3', 'IN'], { kind: 'trace', r: 0.05 });
 w('W_F1_C3', 'V19_BUS', ['F1', '2'], ['C3', 'p'], { kind: 'trace' });
 w('W_F1_C4', 'V19_BUS', ['F1', '2'], ['C4', 'p'], { kind: 'trace' });
-w('W_F1_U4', 'V19_BUS', ['F1', '2'], ['U4', 'IN'], { kind: 'trace', r: 0.05 });
-w('W_F1_C7', 'V19_BUS', ['F1', '2'], ['C7', 'p'], { kind: 'trace' });
-w('W_F1_C8', 'V19_BUS', ['F1', '2'], ['C8', 'p'], { kind: 'trace' });
 w('W_F1_J7', 'V19_BUS', ['F1', '2'], ['J7', '19V'], { kind: 'trace', r: 0.07 });
 
 // --- 19 V from SIB J7 to the Jetson J16 DC jack
 w('W_J7_JET_DC', 'JET_19V', ['J7', '19V'], ['JETSON', 'DC_IN'], {
   kind: 'cable', r: 0.11, lift: 1.6, title: '19 V DC cable · SIB J7 → Jetson J16 DC jack',
-  kindName: '19 V DC cable', via: [[-1.3, 0.8, -6.0], [0.9, 0.9, -8.6], [2.9, 0.7, -9.5]]
+  kindName: '19 V DC cable', via: [[-3.6, 0.8, -6.0], [-0.6, 0.85, -8.7], [1.6, 0.65, -9.5]]
 });
 
-// --- 5 V rail V5_SYS (U3 buck): display (J8) + U1 LDO + power LED
+// --- 5 V rail V5_SYS (U3 buck): U1 LDO + power LED + display (J8)
 w('W_U3_C5', 'V5_SYS', ['U3', 'OUT'], ['C5', 'p'], { kind: 'trace' });
 w('W_U3_C6', 'V5_SYS', ['U3', 'OUT'], ['C6', 'p'], { kind: 'trace' });
 w('W_U3_U1', 'V5_SYS', ['U3', 'OUT'], ['U1', 'IN'], { kind: 'trace', r: 0.05 });
-w('W_U3_C10', 'V5_SYS', ['U3', 'OUT'], ['C10', 'p'], { kind: 'trace' });
-w('W_U3_C11', 'V5_SYS', ['U3', 'OUT'], ['C11', 'p'], { kind: 'trace' });
+w('W_U3_C7', 'V5_SYS', ['U3', 'OUT'], ['C7', 'p'], { kind: 'trace' });
+w('W_U3_C8', 'V5_SYS', ['U3', 'OUT'], ['C8', 'p'], { kind: 'trace' });
 w('W_U3_RLED', 'V5_SYS', ['U3', 'OUT'], ['R_LED', '1'], { kind: 'trace' });
 w('W_U3_J8', 'V5_SYS', ['U3', 'OUT'], ['J8', '5V'], { kind: 'trace', r: 0.07 });
 w('W_RLED_LED', 'LED_A', ['R_LED', '2'], ['LED1', 'a'], { kind: 'trace', r: 0.04 });
@@ -906,35 +760,29 @@ w('W_RLED_LED', 'LED_A', ['R_LED', '2'], ['LED1', 'a'], { kind: 'trace', r: 0.04
 // --- 5 V from SIB J8 to the 7 in display
 w('W_J8_DISP_5V', 'DISP_5V', ['J8', '5V'], ['DISP', 'V5'], {
   kind: 'cable', r: 0.09, lift: 1.2, title: '5 V display power lead · SIB J8 → 7 in monitor',
-  kindName: '5 V display power lead', via: [[0.2, 0.4, -5.6], [4.0, 0.35, -9.2], [9.5, 0.4, -10.6], [14.8, 0.6, -9.4], [17.4, 1.6, -4.8]]
+  kindName: '5 V display power lead', via: [[-2.6, 0.45, -5.6], [2.0, 0.4, -10.2], [10.0, 0.45, -11.2], [18.2, 0.7, -9.8], [19.5, 1.8, -4.5]]
 });
 w('W_J8_DISP_GND', 'GND', ['J8', 'GND'], ['DISP', 'GND'], {
   kind: 'cable', r: 0.085, lift: 1.0, title: '5 V display return lead · SIB J8 GND → monitor GND',
-  kindName: '5 V return lead', via: [[0.35, 0.3, -5.6], [4.1, 0.25, -9.45], [9.5, 0.3, -10.85], [14.7, 0.5, -9.65], [17.3, 1.5, -5.0]]
+  kindName: '5 V return lead', via: [[-2.45, 0.35, -5.6], [2.1, 0.3, -10.45], [10.0, 0.35, -11.45], [18.1, 0.6, -10.0], [19.4, 1.7, -4.7]]
 });
 
-// --- 12 V rail V12_SYS (U4 buck) -> J9 -> SevenExcellence pH meter 12 V IN
-w('W_U4_C9', 'V12_SYS', ['U4', 'OUT'], ['C9', 'p'], { kind: 'trace' });
-w('W_U4_J9', 'V12_SYS', ['U4', 'OUT'], ['J9', '12V'], { kind: 'trace', r: 0.06 });
-w('W_J9_PH_12V', 'V12_PH', ['J9', '12V'], ['PHMETER', 'PWR'], {
-  kind: 'cable', r: 0.09, lift: 1.0, title: '12 V DC power lead · SIB J9 → SevenExcellence 12 V IN',
-  kindName: '12 V DC power lead', via: [[-0.9, 0.4, -1.0], [-1.6, 0.35, 4.0], [-0.2, 0.35, 8.4], [3.6, 0.35, 9.2]]
-});
-
-// --- 3V3_SENS rail (U1 LDO)
-w('W_U1_C12', 'V3V3_SENS', ['U1', 'OUT'], ['C12', 'p'], { kind: 'trace' });
-w('W_U1_C13', 'V3V3_SENS', ['U1', 'OUT'], ['C13', 'p'], { kind: 'trace' });
+// --- 3V3_SENS rail (U1 LDO) -> U2 VCCB + 4 sensor connectors J3-J6
+w('W_U1_C9', 'V3V3_SENS', ['U1', 'OUT'], ['C9', 'p'], { kind: 'trace' });
+w('W_U1_C10', 'V3V3_SENS', ['U1', 'OUT'], ['C10', 'p'], { kind: 'trace' });
 w('W_U1_RPUB_SDA', 'V3V3_SENS', ['U1', 'OUT'], ['Rpu_SDA_B', '1'], { kind: 'trace' });
 w('W_U1_RPUB_SCL', 'V3V3_SENS', ['U1', 'OUT'], ['Rpu_SCL_B', '1'], { kind: 'trace' });
 w('W_U1_U2_VCCB', 'V3V3_SENS', ['U1', 'OUT'], ['U2', 'VCCB'], { kind: 'trace' });
 w('W_U1_J3_VDD', 'V3V3_SENS', ['U1', 'OUT'], ['J3', 'VDD'], { kind: 'trace', r: 0.035 });
 w('W_U1_J4_VDD', 'V3V3_SENS', ['U1', 'OUT'], ['J4', 'VDD'], { kind: 'trace', r: 0.035 });
+w('W_U1_J5_VDD', 'V3V3_SENS', ['U1', 'OUT'], ['J5', 'VDD'], { kind: 'trace', r: 0.035 });
+w('W_U1_J6_VDD', 'V3V3_SENS', ['U1', 'OUT'], ['J6', 'VDD'], { kind: 'trace', r: 0.035 });
 
 // --- V3V3_JET logic reference
 w('W_J2_U2_VCCA', 'V3V3_JET', ['J2', '3V3'], ['U2', 'VCCA'], { kind: 'trace' });
 w('W_J2_RPUA_SDA', 'V3V3_JET', ['J2', '3V3'], ['Rpu_SDA_A', '1'], { kind: 'trace' });
 w('W_J2_RPUA_SCL', 'V3V3_JET', ['J2', '3V3'], ['Rpu_SCL_A', '1'], { kind: 'trace' });
-w('W_J2_C14', 'V3V3_JET', ['J2', '3V3'], ['C14', 'p'], { kind: 'trace' });
+w('W_J2_C11', 'V3V3_JET', ['J2', '3V3'], ['C11', 'p'], { kind: 'trace' });
 
 // --- I2C Jetson side
 w('W_J2_U2_SDA', 'SDA_JET', ['J2', 'SDA1'], ['U2', 'SDA_A'], { kind: 'trace' });
@@ -952,16 +800,19 @@ w('W_U2_RS_SCL', 'SCL_B', ['U2', 'SCL_B'], ['Rs_SCL', '1'], { kind: 'trace' });
 w('W_RS_SDA_D2', 'SDA_SENS', ['Rs_SDA', '2'], ['D2', 'p'], { kind: 'trace' });
 w('W_RS_SDA_J3', 'SDA_SENS', ['Rs_SDA', '2'], ['J3', 'SDA'], { kind: 'trace' });
 w('W_RS_SDA_J4', 'SDA_SENS', ['Rs_SDA', '2'], ['J4', 'SDA'], { kind: 'trace' });
+w('W_RS_SDA_J5', 'SDA_SENS', ['Rs_SDA', '2'], ['J5', 'SDA'], { kind: 'trace' });
+w('W_RS_SDA_J6', 'SDA_SENS', ['Rs_SDA', '2'], ['J6', 'SDA'], { kind: 'trace' });
 w('W_RS_SCL_D3', 'SCL_SENS', ['Rs_SCL', '2'], ['D3', 'p'], { kind: 'trace' });
 w('W_RS_SCL_J3', 'SCL_SENS', ['Rs_SCL', '2'], ['J3', 'SCL'], { kind: 'trace' });
 w('W_RS_SCL_J4', 'SCL_SENS', ['Rs_SCL', '2'], ['J4', 'SCL'], { kind: 'trace' });
+w('W_RS_SCL_J5', 'SCL_SENS', ['Rs_SCL', '2'], ['J5', 'SCL'], { kind: 'trace' });
+w('W_RS_SCL_J6', 'SCL_SENS', ['Rs_SCL', '2'], ['J6', 'SCL'], { kind: 'trace' });
 
 // --- GND net (star to GND_REF)
 const gndMembers = [
-  ['D1', 'n'], ['C1', 'n'], ['C2', 'n'], ['C3', 'n'], ['C4', 'n'], ['C5', 'n'], ['C6', 'n'], ['C7', 'n'], ['C8', 'n'], ['C9', 'n'],
-  ['C10', 'n'], ['C11', 'n'], ['C12', 'n'], ['C13', 'n'], ['C14', 'n'],
-  ['U1', 'GND'], ['U2', 'GND'], ['U3', 'GND_IN'], ['U3', 'GND_OUT'], ['U4', 'GND_IN'], ['U4', 'GND_OUT'], ['LED1', 'k'],
-  ['D2', 'n'], ['D3', 'n'], ['J2', 'GND'], ['J3', 'GND'], ['J4', 'GND'], ['J7', 'GND'], ['J8', 'GND'], ['J9', 'GND']
+  ['D1', 'n'], ['C1', 'n'], ['C2', 'n'], ['C3', 'n'], ['C4', 'n'], ['C5', 'n'], ['C6', 'n'], ['C7', 'n'], ['C8', 'n'], ['C9', 'n'], ['C10', 'n'], ['C11', 'n'],
+  ['U1', 'GND'], ['U2', 'GND'], ['U3', 'GND_IN'], ['U3', 'GND_OUT'], ['LED1', 'k'],
+  ['D2', 'n'], ['D3', 'n'], ['J2', 'GND'], ['J3', 'GND'], ['J4', 'GND'], ['J5', 'GND'], ['J6', 'GND'], ['J7', 'GND'], ['J8', 'GND']
 ];
 gndMembers.forEach(([pt, pn], i) => {
   w('W_GND_' + pt + '_' + pn, 'GND', [pt, pn], ['GND_REF', 'g'], { kind: 'gnd', r: 0.028 });
@@ -984,17 +835,11 @@ w('W_DP_HDMI', 'DP', ['JETSON', 'DP'], ['DISP', 'DP'], {
   via: [[7.6, 0.9, -11.2], [13.8, 1.1, -11.0], [19.0, 1.7, -6.8], [20.4, 2.4, -2.6]]
 });
 
-// --- instruments on the Jetson USB-A ports (data + 5 V from Jetson) and BLE
-w('W_USB_MPA', 'USB1_5V', ['JETSON', 'USB1'], ['MPA2', 'USB'], { kind: 'cable', r: 0.09, lift: 1.2, title: 'USB 2.0 cable · Jetson port 1 → MPA 2 (Corneometer CM 825)', kindName: 'USB 2.0 type-B cable' });
-w('W_CM825_PROBE', 'CM825', ['CORNEOMETER', 'PROBE'], ['MPA2', 'PROBE'], { kind: 'lead', r: 0.07, lift: 0.35, title: 'CM 825 probe cord → MPA 2 socket', kindName: 'probe cord (1.3 m)' });
-w('W_USB_RS232', 'USB2_5V', ['JETSON', 'USB2'], ['USBSERIAL', 'USB'], { kind: 'cable', r: 0.09, lift: 1.3, title: 'USB cable · Jetson port 2 → USB-RS232 adapter (pH meter)', kindName: 'USB cable' });
-w('W_RS232_PH', 'RS232', ['USBSERIAL', 'DB9'], ['PHMETER', 'RS232'], { kind: 'lead', r: 0.075, lift: 0.45, title: 'RS232 cable · USB-RS232 adapter → SevenExcellence Data port', kindName: 'RS232 cable (DB9)' });
-w('W_PH_ISM', 'ISM_PH', ['PH_ELECTRODE', 'CABLE'], ['PHMETER', 'IN'], { kind: 'lead', r: 0.07, lift: 0.3, title: 'ISM MultiPin cable · InLab Surface Pro-ISM → SevenExcellence', kindName: 'ISM MultiPin electrode cable' });
-w('W_USB_BLE', 'USB3_5V', ['JETSON', 'USB3'], ['BLEDONGLE', 'USB'], { kind: 'cable', r: 0.085, lift: 1.0, title: 'USB extension lead · Jetson port 3 → BLE dongle', kindName: 'USB-A extension lead', via: [[13.3, 0.9, -3.6], [13.0, 0.9, -0.5], [13.2, 0.6, 0.9]] });
-w('W_BLE_AIR', 'BLE', ['BLEDONGLE', 'AIR'], ['WRISTOX', 'AIR'], { kind: 'wireless', r: 0.05, title: 'Bluetooth LE wireless link · WristOx2 3150 ↔ BLE dongle', kindName: 'Bluetooth LE wireless (no cable)', via: [[18.5, 1.6, 4.0], [22.0, 1.8, 7.6]] });
+// --- pH electrode coax: flat-surface electrode -> EZO-pH BNC socket
+w('W_PH_BNC', 'PH_ELEC', ['PH_PROBE', 'BNC'], ['PH', 'BNC'], { kind: 'lead', r: 0.085, lift: 0.45, title: 'pH electrode coax (BNC) · flat-surface electrode → EZO-pH board', kindName: 'BNC coax cable' });
 
-// --- sensor cables J3/J4 -> sensor boards
-const cableMap = [['J3', 'SHT85', 'SHT'], ['J4', 'MLX90614', 'MLX']];
+// --- sensor cables J3..J6 -> sensor boards
+const cableMap = [['J3', 'SHT85', 'SHT'], ['J4', 'MLX90614', 'MLX'], ['J5', 'PH', 'PH'], ['J6', 'SPO2', 'SPO2']];
 cableMap.forEach(([jid, sid, pre]) => {
   const pins = ['VDD', 'SDA', 'SCL', 'GND'];
   pins.forEach((pn, i) => {
@@ -1281,42 +1126,31 @@ function wireMeta(wd) {
   const nm = {
     V19_JACK: '19 V from the adapter through J1 (before SW1) - the single input',
     V19_SW: '19 V after the power switch SW1 (before F1)',
-    V19_BUS: 'protected 19 V bus after F1 3 A PTC (feeds J7, U3, U4)',
+    V19_BUS: 'protected 19 V bus after F1 3 A PTC (feeds J7 and U3)',
     JET_19V: '19 V from SIB J7 to the Jetson J16 DC jack',
     V5_SYS: '5 V system rail from U3 buck (display J8, U1 LDO, power LED)',
     DISP_5V: '5 V display power from SIB J8 (U3 buck) to the 7 in monitor',
-    V12_SYS: '12 V rail from U4 buck (feeds J9)',
-    V12_PH: '12 V from SIB J9 to the SevenExcellence pH meter 12 V DC IN',
     V3V3_JET: 'Jetson 3.3 V pin 1 → U2 A-side logic reference only',
-    V3V3_SENS: 'dedicated 3.3 V sensor rail from U1 LDO (SHT85, MLX90614)',
+    V3V3_SENS: 'dedicated 3.3 V sensor rail from U1 LDO (4 I2C sensor boards J3-J6)',
     CAM_3V3: '3.3 V camera rail from Jetson J20 CAM0 (0.26 A budget)',
     CSI: 'MIPI CSI-2 camera ribbon (J20 CAM0, 15-pin → 22-pin)',
     DP: 'DisplayPort 1.2 (J8, DP++) → HDMI adapter cable',
+    PH_ELEC: 'pH electrode coax: flat-surface electrode → EZO-pH BNC socket',
     GND: 'common star ground (0 V)',
-    USB1_5V: '5 V from Jetson USB-A port 1 (stack A) to MPA 2 (Corneometer CM 825)',
-    USB2_5V: '5 V from Jetson USB-A port 2 (stack A) to USB-RS232 adapter (pH meter)',
-    USB3_5V: '5 V from Jetson USB-A port 3 (stack B) to BLE dongle (WristOx2 3150)',
-    CM825: 'CM 825 probe cord → MPA 2 probe socket (capacitance probe)',
-    RS232: 'SevenExcellence RS232 Data port → USB-RS232 adapter (9600 baud)',
-    ISM_PH: 'InLab Surface Pro-ISM electrode → SevenExcellence ISM input',
-    BLE: 'Bluetooth LE wireless link (no cable): WristOx2 3150 ↔ BLE dongle',
     SDA_JET: 'Jetson I2C1 SDA (A side)', SCL_JET: 'Jetson I2C1 SCL (A side)', SDA_B: 'translator B side SDA', SCL_B: 'translator B side SCL',
     SDA_SENS: 'sensor bus SDA', SCL_SENS: 'sensor bus SCL'
   };
   m.push(['Meaning', nm[wd.net] || ('sensor connection ' + wd.net)]);
   const volt = {
-    V19_JACK: '18.910 V (single input, 1.804 A total)', V19_SW: '18.874 V', V19_BUS: '18.784 V',
-    JET_19V: '18.744 V · 0.789 A (9-20 V, 4.2 A max)', V5_SYS: '4.955 V · 1.486 A', DISP_5V: '4.897 V · 1.469 A',
-    V12_SYS: '11.975 V · 0.828 A', V12_PH: '11.917 V · 0.828 A (9.86 W)',
-    V3V3_SENS: '3.3000 V', V3V3_JET: '3.3000 V', CAM_3V3: '3.2925 V · 149.7 mA (0.26 A budget)',
+    V19_JACK: '18.938 V (single input, 1.236 A = 23.5 W)', V19_SW: '18.913 V', V19_BUS: '18.852 V',
+    JET_19V: '18.812 V · 0.792 A (9-20 V, 4.2 A max)', V5_SYS: '4.955 V · 1.507 A (2.5 A max)', DISP_5V: '4.896 V · 1.469 A (1.5 A model)',
+    V3V3_SENS: '3.3000 V · 23.50 mA design (24.91 mA worst)', V3V3_JET: '3.3000 V', CAM_3V3: '3.2925 V · 149.7 mA (0.26 A budget)',
     GND: '0 V', SDA_JET: '3.299 V idle', SCL_JET: '3.299 V idle', SDA_SENS: '3.299 V idle', SCL_SENS: '3.299 V idle',
-    CSI: 'J20 CAM0 · 22-pin', DP: 'J8 DisplayPort 1.2 (DP++)',
-    USB1_5V: '4.9875 V · 249.4 mA (0.25 A budget)', USB2_5V: '4.9985 V · 30.0 mA', USB3_5V: '4.9985 V · 30.0 mA',
-    CM825: 'probe signal (to MPA 2)', RS232: 'RS232 9600 baud · 8E1', ISM_PH: 'pH electrode signal', BLE: '2.4 GHz BLE · 30 ms interval'
+    CSI: 'J20 CAM0 · 22-pin', DP: 'J8 DisplayPort 1.2 (DP++)', PH_ELEC: 'pH electrode signal (BNC coax)'
   };
   if (volt[wd.net]) m.push(['Design value', volt[wd.net]]);
   if (wd.kind === 'harness') m.push(['Cable', 'harness wire ' + (wd.idx + 1) + ' of 4 (J2 → Jetson 40-pin)']);
-  if (wd.kind === 'sensorcable') m.push(['Cable', 'sensor cable wire ' + (wd.idx + 1) + ' of 4 (J3/J4 → sensor board)']);
+  if (wd.kind === 'sensorcable') m.push(['Cable', 'sensor cable wire ' + (wd.idx + 1) + ' of 4 (J3-J6 → sensor board)']);
   if (wd.kind === 'trace') m.push(['Type', 'SIB PCB trace']);
   if (wd.kind === 'gnd') m.push(['Type', 'GND return to star point (0 V)']);
   if (wd.kind === 'cable' || wd.kind === 'lead' || wd.kind === 'wireless') m.push(['Type', wd.kindName || wd.kind]);
@@ -1383,13 +1217,12 @@ renderer.domElement.addEventListener('pointerup', (ev) => {
 
 // view buttons
 const VIEWS = {
-  overview: { pos: [2.0, 36.5, 45.5], tgt: [2.5, 0, 1.6] },
-  power: { pos: [-16.0, 19, 13.5], tgt: [-9.0, 0, -2.0] },
+  overview: { pos: [1.0, 35, 44], tgt: [2.0, 0, -0.5] },
+  power: { pos: [-15.5, 19, 13.5], tgt: [-8.8, 0, -2.0] },
   i2c: { pos: [-1, 13, 15], tgt: [-0.8, 0, 1.0] },
   sensors: { pos: [16, 12, 19], tgt: [11, 0, 2.2] },
   jetson: { pos: [5.0, 17, 7.5], tgt: [7.0, 0, -5.2] },
-  media: { pos: [11.5, 30, 37], tgt: [10.0, 0, -3.5] },
-  periph: { pos: [10.0, 30, 38], tgt: [9.5, 0, 6.5] }
+  media: { pos: [11.5, 30, 37], tgt: [10.0, 0, -3.5] }
 };
 document.querySelectorAll('[data-view]').forEach((b) => {
   b.addEventListener('click', () => {

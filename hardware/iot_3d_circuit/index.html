@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>SkinShield · Sensor Interface Board — 3D Reference Circuit v4</title>
+<title>SkinShield · Sensor Interface Board — 3D Reference Circuit v5 (handheld)</title>
 <style>
   :root {
     --bg: #070d16;
@@ -98,8 +98,8 @@
 
 <div id="hdr" class="ui glass">
   <div class="brand">SkinShield · IoT Sensor Wing</div>
-  <h1>Sensor Interface Board — 3D Reference Circuit</h1>
-  <p>Final wiring, ONE 19 V input → SIB → Jetson J16 + display + sensor rails: SHT85 room T/RH · MLX90614 3 V skin T (lesion/peri/contra) · camera IMX219 (J20 CAM0) · 7" display (J8 DP→HDMI) · Corneometer CM 825 via MPA 2 (USB port 1) · SevenExcellence pH + InLab Surface Pro-ISM (12 V from SIB, USB-RS232 port 2) · Nonin WristOx2 3150 BLE (BLE dongle, USB port 3) · body temperature = manual entry. Click any part or wire.</p>
+  <h1>Sensor Interface Board — 3D Reference Circuit (handheld v5)</h1>
+  <p>Final handheld wiring, ONE 19 V input → SIB → Jetson J16 + 7" display + four small I2C skin sensors: SHT85 room T/RH · MLX90614 3 V skin T (lesion/peri/contra) · EZO-pH + flat-surface electrode (skin pH, lesion + normal skin) · MAX30102 (HR + SpO2) · camera IMX219 (J20 CAM0) · body temperature = manual entry. Hydration and lab instruments removed. Click any part or wire.</p>
 </div>
 
 <div id="tools" class="ui">
@@ -109,29 +109,26 @@
   <button class="btn" data-view="sensors">Sensors</button>
   <button class="btn" data-view="jetson">Jetson</button>
   <button class="btn" data-view="media">Camera/Display</button>
-  <button class="btn" data-view="periph">USB</button>
   <button class="btn active" id="btnLabels">Labels</button>
   <button class="btn" id="btnVerify">Design values</button>
 </div>
 
 <div id="verifyCard" class="ui glass">
-  <h3>v4 verification — design values (nodal check)</h3>
-  <div class="sub">Design values from the v4 circuit equations (single 19 V input power tree). The MATLAB run_all is pending: the remote college-PC tunnel is offline as of 2026-12-26. v4 adds the SIB 19 V distribution (U3 5 V buck, U4 12 V buck), removes the separate display adapter and keeps only the sensors for the listed readings.</div>
+  <h3>v5 verification — design values (nodal check)</h3>
+  <div class="sub">Design values from the v5 handheld circuit equations (single 19 V input). The MATLAB run_all is pending: the remote college-PC tunnel is offline as of 2026-12-26. v5 removes hydration, the USB instruments and the bench pH meter; adds the small EZO-pH board + flat electrode and MAX30102 on the I2C sensor bus.</div>
   <table>
-    <tr><td>19 V single input (J1)</td><td>18.910 V · 1.804 A · 34.3 W</td></tr>
-    <tr><td>Jetson J16 (via SIB J7)</td><td>18.744 V · 0.789 A</td></tr>
-    <tr><td>V5_SYS (U3 5 V buck)</td><td>4.955 V · 1.486 A (2.5 A max)</td></tr>
-    <tr><td>Display DISP_5V (SIB J8)</td><td>4.897 V · 1.469 A</td></tr>
-    <tr><td>V12_SYS (U4 12 V buck)</td><td>11.975 V · 0.828 A (2.3 A max)</td></tr>
-    <tr><td>pH meter 12 V (SIB J9)</td><td>11.917 V · 0.828 A (9.86 W)</td></tr>
-    <tr><td>V3V3_SENS (U1 LDO)</td><td>3.3000 V · 3.504 mA</td></tr>
+    <tr><td>19 V single input (J1)</td><td>18.938 V · 1.236 A · 23.5 W</td></tr>
+    <tr><td>Jetson J16 (via SIB J7)</td><td>18.812 V · 0.792 A</td></tr>
+    <tr><td>V5_SYS (U3 5 V buck)</td><td>4.955 V · 1.507 A (2.5 A max)</td></tr>
+    <tr><td>Display DISP_5V (SIB J8)</td><td>4.896 V · 1.469 A</td></tr>
+    <tr><td>V3V3_SENS (U1 LDO)</td><td>3.3000 V · 23.50 mA (worst 24.91 mA)</td></tr>
     <tr><td>SHT85 VDD pin</td><td>3.2999 V (2.15–5.5 V)</td></tr>
     <tr><td>MLX90614 3 V VDD pin</td><td>3.2999 V (2.6–3.6 V)</td></tr>
+    <tr><td>EZO-pH VDD (0x63)</td><td>3.2998 V · pH lesion + normal skin</td></tr>
+    <tr><td>MAX30102 VDD (0x57)</td><td>3.2993 V · HR + SpO2</td></tr>
     <tr><td>I²C idle high (both sides)</td><td>3.299 V ≥ 0.7 VDD</td></tr>
-    <tr><td>Worst-case sensor rail / U1</td><td>4.908 mA / 5.8 mW</td></tr>
+    <tr><td>U1 LDO dissipation</td><td>41.2 mW ≤ 800 mW</td></tr>
     <tr><td>Camera CAM_3V3 (J20 CAM0)</td><td>3.2925 V · 149.7 mA (0.26 A)</td></tr>
-    <tr><td>USB-A stack A (MPA 2 + RS232)</td><td>4.9875 V · 279.4 mA (0.5 A max)</td></tr>
-    <tr><td>USB-A stack B (BLE dongle)</td><td>4.9985 V · 30.0 mA (0.5 A max)</td></tr>
     <tr><td>I²C rise time 4.7 k · 200 pF</td><td>0.788 µs ≤ 1.0 µs</td></tr>
     <tr><td>Data path</td><td>31 packets · all in tolerance</td></tr>
   </table>
@@ -141,8 +138,7 @@
   <div class="lg-title">Net colours</div>
   <div class="row">
     <span class="it"><span class="sw" style="background:#ff5fa2"></span>19 V (single input)</span>
-    <span class="it"><span class="sw" style="background:#e879f9"></span>12 V (pH meter)</span>
-    <span class="it"><span class="sw" style="background:#e5484d"></span>5 V (SYS / display / USB)</span>
+    <span class="it"><span class="sw" style="background:#e5484d"></span>5 V (SYS / display)</span>
     <span class="it"><span class="sw" style="background:#f5a524"></span>3V3_SENS / CAM</span>
     <span class="it"><span class="sw" style="background:#f8c84e"></span>3V3_JET</span>
     <span class="it"><span class="sw" style="background:#4ea8ff"></span>SDA</span>
@@ -150,15 +146,12 @@
     <span class="it"><span class="sw" style="background:#8b98a8"></span>GND</span>
     <span class="it"><span class="sw" style="background:#22d3ee"></span>CSI ribbon</span>
     <span class="it"><span class="sw" style="background:#a78bfa"></span>DP→HDMI</span>
-    <span class="it"><span class="sw" style="background:#7dd3fc"></span>RS232 link</span>
-    <span class="it"><span class="sw" style="background:#fb923c"></span>CM 825 cord</span>
-    <span class="it"><span class="sw" style="background:#fda4af"></span>ISM pH link</span>
-    <span class="it"><span class="sw" style="background:#14b8a6"></span>BLE wireless</span>
+    <span class="it"><span class="sw" style="background:#fda4af"></span>pH electrode</span>
   </div>
 </div>
 
 <div id="hint" class="ui glass"><b>Drag</b> orbit · <b>Scroll</b> zoom · <b>Right-drag</b> pan · <b>Click</b> a part or wire to inspect</div>
-<div id="status" class="ui glass"><span class="dot" style="background:#ffb020"></span>v4 wiring · one 19 V input → Jetson + display + sensors + pH meter · design values (nodal check) · Simulink run pending</div>
+<div id="status" class="ui glass"><span class="dot" style="background:#ffb020"></span>v5 handheld wiring · one 19 V input → Jetson + display + SHT85 · MLX90614 · EZO-pH · MAX30102 · design values · Simulink run pending</div>
 
 <script type="importmap">
 { "imports": { "three": "./vendor/three.module.js" } }
