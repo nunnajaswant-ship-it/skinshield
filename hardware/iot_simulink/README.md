@@ -62,7 +62,7 @@ PS1 19 V 3.42 A (65 W) -> J1 19 V jack -> SW1 switch (0.02) -> F1 PTC 3 A (0.05)
    |-- J7 --(0.05 cable)--> JET_19V -> Jetson J16 DC jack (23.75 ohm = 0.8 A / 15.2 W model)
    +-- U3 19 V -> 5 V buck 2.5 A (D24V22F5, 0.03 ohm) -> V5_SYS
           |-- J8 --(0.04)--> DISP_5V -> 7 in display (3.333 ohm = 1.5 A model)
-          |-- U1 AMS1117-3.3 LDO (Rq 1000, Rpass 68) -> V3V3_SENS
+          |-- U1 AMS1117-3.3 LDO (Rq 1000, Rpass 70.4) -> V3V3_SENS
           |       |-- J3 SHT85 (2200 ohm = 1.5 mA)
           |       |-- J4 MLX90614 (1650 ohm = 2.0 mA)
           |       |-- J5 EZO-pH (660 ohm = 5.0 mA)

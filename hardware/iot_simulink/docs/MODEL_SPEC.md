@@ -39,7 +39,7 @@ SINGLE 19 V INPUT
       |-- J7 --(0.05 cable)--> JET_19V -> Jetson J16 DC jack (board load 23.75 ohm = 0.8 A)
       |-- U3 19 V -> 5 V buck 2.5 A (D24V22F5, 0.03 ohm) -> V5_SYS
               |-- J8 --(0.04)--> DISP_5V -> display (3.333 ohm = 1.5 A model)
-              |-- U1 AMS1117-3.3 LDO (Rq 1000, Rpass 68, 0.05 ohm) -> V3V3_SENS
+              |-- U1 AMS1117-3.3 LDO (Rq 1000, Rpass 70.4, 0.05 ohm) -> V3V3_SENS
               |       |-- C9 22 uF, C10 100 nF, Rpu_SDA_B / Rpu_SCL_B 4.7 k -> SDA_B / SCL_B
               |       |-- U2 VCCB
               |       |-- J3 VDD -> SHT85 (2200 ohm = 1.5 mA)
