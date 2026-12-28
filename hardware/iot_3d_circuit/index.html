@@ -110,27 +110,28 @@
   <button class="btn" data-view="jetson">Jetson</button>
   <button class="btn" data-view="media">Camera/Display</button>
   <button class="btn active" id="btnLabels">Labels</button>
-  <button class="btn" id="btnVerify">Design values</button>
+  <button class="btn" id="btnVerify">Measured values</button>
 </div>
 
 <div id="verifyCard" class="ui glass">
-  <h3>v5 verification — design values (nodal check)</h3>
-  <div class="sub">Design values from the v5 handheld circuit equations (single 19 V input). The MATLAB run_all is pending: the remote college-PC tunnel is offline as of 2026-12-26. v5 removes hydration, the USB instruments and the bench pH meter; adds the small EZO-pH board + flat electrode and MAX30102 on the I2C sensor bus.</div>
+  <h3>v5 verification — measured values (MATLAB R2026a)</h3>
+  <div class="sub">Measured values from the MATLAB R2026a Update 3 run of run_all + snap_model on the college PC (DESKTOP-CKOCKQL, 2026-12-28 10:04): 49/49 checks passed, 3 .slx models rebuilt, results/ regenerated. v5 removes hydration, the USB instruments and the bench pH meter; adds the small EZO-pH board + flat electrode and MAX30102 on the I2C sensor bus.</div>
   <table>
-    <tr><td>19 V single input (J1)</td><td>18.938 V · 1.236 A · 23.5 W</td></tr>
-    <tr><td>Jetson J16 (via SIB J7)</td><td>18.812 V · 0.792 A</td></tr>
-    <tr><td>V5_SYS (U3 5 V buck)</td><td>4.955 V · 1.507 A (2.5 A max)</td></tr>
-    <tr><td>Display DISP_5V (SIB J8)</td><td>4.896 V · 1.469 A</td></tr>
-    <tr><td>V3V3_SENS (U1 LDO)</td><td>3.3000 V · 23.50 mA (worst 24.91 mA)</td></tr>
+    <tr><td>run_all checks</td><td>49 / 49 passed · 2026-12-28 10:04</td></tr>
+    <tr><td>19 V single input (J1)</td><td>18.938 V · 1.232 A · 23.34 W</td></tr>
+    <tr><td>Jetson J16 (via SIB J7)</td><td>18.751 V · 0.7895 A</td></tr>
+    <tr><td>V5_SYS (U3 5 V buck)</td><td>4.9548 V · 1.5062 A (2.5 A max)</td></tr>
+    <tr><td>Display DISP_5V (SIB J8)</td><td>4.8961 V · 1.4688 A</td></tr>
+    <tr><td>V3V3_SENS (U1 LDO)</td><td>3.3000 V · 23.51 mA (worst 24.91 mA)</td></tr>
     <tr><td>SHT85 VDD pin</td><td>3.2999 V (2.15–5.5 V)</td></tr>
     <tr><td>MLX90614 3 V VDD pin</td><td>3.2999 V (2.6–3.6 V)</td></tr>
     <tr><td>EZO-pH VDD (0x63)</td><td>3.2998 V · pH lesion + normal skin</td></tr>
     <tr><td>MAX30102 VDD (0x57)</td><td>3.2993 V · HR + SpO2</td></tr>
-    <tr><td>I²C idle high (both sides)</td><td>3.299 V ≥ 0.7 VDD</td></tr>
-    <tr><td>U1 LDO dissipation</td><td>41.2 mW ≤ 800 mW</td></tr>
-    <tr><td>Camera CAM_3V3 (J20 CAM0)</td><td>3.2925 V · 149.7 mA (0.26 A)</td></tr>
+    <tr><td>I²C idle high (both sides)</td><td>3.2992 V ≥ 0.7 VDD</td></tr>
+    <tr><td>U1 LDO dissipation</td><td>63.45 mW ≤ 800 mW (38.90 pass + 24.55 quiescent)</td></tr>
+    <tr><td>Camera CAM_3V3 (J20 CAM0)</td><td>3.2925 V · 149.66 mA (0.26 A)</td></tr>
     <tr><td>I²C rise time 4.7 k · 200 pF</td><td>0.788 µs ≤ 1.0 µs</td></tr>
-    <tr><td>Data path</td><td>31 packets · all in tolerance</td></tr>
+    <tr><td>Data path</td><td>31 packets · all in tolerance · worst latency 533 ms</td></tr>
   </table>
 </div>
 
@@ -151,7 +152,7 @@
 </div>
 
 <div id="hint" class="ui glass"><b>Drag</b> orbit · <b>Scroll</b> zoom · <b>Right-drag</b> pan · <b>Click</b> a part or wire to inspect</div>
-<div id="status" class="ui glass"><span class="dot" style="background:#ffb020"></span>v5 handheld wiring · one 19 V input → Jetson + display + SHT85 · MLX90614 · EZO-pH · MAX30102 · design values · Simulink run pending</div>
+<div id="status" class="ui glass"><span class="dot" style="background:#3ddc84"></span>v5 handheld wiring · measured values · MATLAB R2026a 49/49 checks passed</div>
 
 <script type="importmap">
 { "imports": { "three": "./vendor/three.module.js" } }

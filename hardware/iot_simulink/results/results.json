@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-23 12:00:37",
+  "generated": "2026-12-28 10:04:37",
   "matlab_version": "26.1.0.3276743 (R2026a) Update 3",
   "computer": "DESKTOP-CKOCKQL",
   "models": [
@@ -8,22 +8,35 @@
     "SkinShield_DataPath"
   ],
   "hardware_circuit": {
-    "v5_adapter": 5,
-    "vbus": 4.8612234823046041,
-    "v33_jetson": 3.2999998176351624,
-    "v33_sens": 3.29999481058313,
-    "v_sda_jet": 3.2991836698695254,
-    "v_scl_jet": 3.2991836698690928,
-    "v_sda_sens": 3.2991714953733426,
-    "v_scl_sens": 3.2991714953729008,
-    "v_sht_vdd": 3.2999198141100097,
-    "v_mlx_vdd": 3.2998948168006241,
-    "v_tmp_vdd": 3.2999946355834244,
-    "v_max_vdd": 3.2999648111757542,
-    "I_5V_A": 1.9825216813627984,
-    "I_3V3_load_mA": 4.1033934008170485,
-    "I_3V3_worstcase_mA": 5.507646511703487,
-    "P_ldo_mW": 6.406335428708263
+    "v_19v_jack": 18.938391455406926,
+    "v_19v_bus": 18.790530948383555,
+    "v_jet19": 18.751055043029808,
+    "v_5v_sys": 4.9548130134928012,
+    "v_disp_5v": 4.8960602842070449,
+    "v33_sens": 3.300000498561535,
+    "v33_jetson": 3.299999817695674,
+    "v_cam_3v3": 3.2925170068027212,
+    "v_sda_jet": 3.2991865139517009,
+    "v_scl_jet": 3.2991865139512035,
+    "v_sda_sens": 3.2991743425033073,
+    "v_scl_sens": 3.2991743425028011,
+    "v_sht_vdd": 3.299925501959148,
+    "v_mlx_vdd": 3.2999005046066765,
+    "v_ph_vdd": 3.2997505363968451,
+    "v_spo2_vdd": 3.2992508392025548,
+    "I_19V_A": 1.232170891861486,
+    "I_5V_src_A": 1.5062328835732923,
+    "I_disp_A": 1.4688182321439367,
+    "I_led_mA": 8.9539788287660649,
+    "I_jet19_A": 0.7895181070749393,
+    "I_cam_mA": 149.65986394557262,
+    "I_3V3_pin_mA": 0.003646086517150593,
+    "I_3V3_sensor_sum_mA": 23.496122585507464,
+    "I_3V3_rail_mA": 23.505859587091848,
+    "I_3V3_quiescent_mA": 4.9548130134928012,
+    "I_3V3_worstcase_mA": 24.910115118394629,
+    "P_ldo_pass_mW": 38.897790618936675,
+    "P_ldo_mW": 63.447962617614287
   },
   "i2c_bus": {
     "rise_time_us": 0.78775966688990184,
@@ -192,8 +205,8 @@
     "i2c_clk_hz": 100000,
     "i2c_bytes_per_cycle": 28,
     "i2c_cycle_ms": 2.52,
-    "i2c_bytes_with_optional": 38,
-    "i2c_cycle_opt_ms": 3.42,
+    "i2c_bytes_with_optional": 28,
+    "i2c_cycle_opt_ms": 3.5100000000000002,
     "i2c_util_pct": 0.252,
     "sht85_conversion_ms": 15,
     "uart_baud": 9600,
@@ -205,106 +218,202 @@
     "worst_packet_latency_ms": 533.145
   },
   "summary": {
-    "n_checks": 37,
-    "n_pass": 37,
+    "n_checks": 49,
+    "n_pass": 49,
     "all_pass": true
   },
   "checks": [
     {
       "id": "HW-1",
-      "description": "5 V bus VBUS_5V at Jetson input within USB 5 V +-5%",
-      "value": 4.8612234823046041,
-      "limit": "4.75..5.25 V",
+      "description": "19 V jack V19_JACK within 9-20 V DC input spec",
+      "value": 18.938391455406926,
+      "limit": "9..20 V",
       "pass": true,
       "unit": "V"
     },
     {
       "id": "HW-2",
-      "description": "3.3 V sensor rail V3V3_SENS (U1 LDO output) within 3.3 V +-2%",
-      "value": 3.29999481058313,
-      "limit": "3.234..3.366 V",
+      "description": "19 V single-input current below 4.2 A jack rating",
+      "value": 1.232170891861486,
+      "limit": "<= 4.2 A",
       "pass": true,
-      "unit": "V"
+      "unit": "A"
     },
     {
-      "id": "HW-3a",
-      "description": "SHT85 VDD pin within datasheet limit 2.15..5.5 V",
-      "value": 3.2999198141100097,
-      "limit": "2.15..5.5 V",
-      "pass": true,
-      "unit": "V"
-    },
-    {
-      "id": "HW-3b",
-      "description": "MLX90614 (3 V medical) VDD pin within 2.6..3.6 V",
-      "value": 3.2998948168006241,
-      "limit": "2.6..3.6 V",
-      "pass": true,
-      "unit": "V"
-    },
-    {
-      "id": "HW-3c",
-      "description": "TMP117 VDD pin within 1.7..5.5 V",
-      "value": 3.2999946355834244,
-      "limit": "1.7..5.5 V",
-      "pass": true,
-      "unit": "V"
-    },
-    {
-      "id": "HW-3d",
-      "description": "MAX30205 VDD pin within 2.7..3.3 V",
-      "value": 3.2999648111757542,
-      "limit": "2.7..3.3 V",
+      "id": "HW-3",
+      "description": "19 V bus V19_BUS above 18.5 V (F1/SW1 drop small)",
+      "value": 18.790530948383555,
+      "limit": ">= 18.5 V",
       "pass": true,
       "unit": "V"
     },
     {
       "id": "HW-4",
+      "description": "19 V input current below F1 PTC 3 A hold",
+      "value": 1.232170891861486,
+      "limit": "<= 3.0 A",
+      "pass": true,
+      "unit": "A"
+    },
+    {
+      "id": "HW-5",
+      "description": "5 V system rail V5_SYS within 5 V +-5%",
+      "value": 4.9548130134928012,
+      "limit": "4.75..5.25 V",
+      "pass": true,
+      "unit": "V"
+    },
+    {
+      "id": "HW-6",
+      "description": "U3 5 V buck load current below 2.5 A module rating",
+      "value": 1.5062328835732923,
+      "limit": "<= 2.5 A",
+      "pass": true,
+      "unit": "A"
+    },
+    {
+      "id": "HW-7",
+      "description": "Display rail DISP_5V within 5 V +-5%",
+      "value": 4.8960602842070449,
+      "limit": "4.75..5.25 V",
+      "pass": true,
+      "unit": "V"
+    },
+    {
+      "id": "HW-8",
+      "description": "Display current within 1.5 A design allocation",
+      "value": 1.4688182321439367,
+      "limit": "<= 1.5 A",
+      "pass": true,
+      "unit": "A"
+    },
+    {
+      "id": "HW-9",
+      "description": "3.3 V sensor rail V3V3_SENS within 3.3 V +-2%",
+      "value": 3.300000498561535,
+      "limit": "3.234..3.366 V",
+      "pass": true,
+      "unit": "V"
+    },
+    {
+      "id": "HW-10",
+      "description": "Jetson 3.3 V reference V3V3_JET within 3.3 V +-2%",
+      "value": 3.299999817695674,
+      "limit": "3.234..3.366 V",
+      "pass": true,
+      "unit": "V"
+    },
+    {
+      "id": "HW-11",
+      "description": "Jetson J16 input JET_19V within 9-20 V spec",
+      "value": 18.751055043029808,
+      "limit": "9..20 V",
+      "pass": true,
+      "unit": "V"
+    },
+    {
+      "id": "HW-12",
+      "description": "Jetson J16 current below 4.2 A DC jack rating",
+      "value": 0.7895181070749393,
+      "limit": "<= 4.2 A",
+      "pass": true,
+      "unit": "A"
+    },
+    {
+      "id": "HW-13a",
+      "description": "SHT85 VDD pin within datasheet limit 2.15..5.5 V",
+      "value": 3.299925501959148,
+      "limit": "2.15..5.5 V",
+      "pass": true,
+      "unit": "V"
+    },
+    {
+      "id": "HW-13b",
+      "description": "MLX90614 (3 V medical) VDD pin within 2.6..3.6 V",
+      "value": 3.2999005046066765,
+      "limit": "2.6..3.6 V",
+      "pass": true,
+      "unit": "V"
+    },
+    {
+      "id": "HW-13c",
+      "description": "EZO-pH VDD pin within 3.0..5.5 V supply range",
+      "value": 3.2997505363968451,
+      "limit": "3.0..5.5 V",
+      "pass": true,
+      "unit": "V"
+    },
+    {
+      "id": "HW-13d",
+      "description": "MAX30102 VDD pin within 3.1..3.6 V module range",
+      "value": 3.2992508392025548,
+      "limit": "3.1..3.6 V",
+      "pass": true,
+      "unit": "V"
+    },
+    {
+      "id": "HW-14",
       "description": "I2C idle high level (both sides) >= 0.7 x VDD",
-      "value": 3.2991714953729008,
+      "value": 3.2991743425028011,
       "limit": ">= 2.31 V",
       "pass": true,
       "unit": "V"
     },
     {
-      "id": "HW-5",
-      "description": "5 V input current below 4 A adapter rating",
-      "value": 1.9825216813627984,
-      "limit": "<= 4 A",
-      "pass": true,
-      "unit": "A"
-    },
-    {
-      "id": "HW-6",
-      "description": "3V3 sensor rail load current below 100 mA design budget",
-      "value": 4.1033934008170485,
+      "id": "HW-15",
+      "description": "3.3 V sensor rail current (U1 output) below 100 mA design budget",
+      "value": 23.505859587091848,
       "limit": "<= 100 mA",
       "pass": true,
       "unit": "mA"
     },
     {
-      "id": "HW-7",
+      "id": "HW-16",
+      "description": "Worst-case sensor rail current (both pull-ups low) below 100 mA",
+      "value": 24.910115118394629,
+      "limit": "<= 100 mA",
+      "pass": true,
+      "unit": "mA"
+    },
+    {
+      "id": "HW-17",
       "description": "U1 LDO dissipation below 800 mW package limit",
-      "value": 6.406335428708263,
+      "value": 63.447962617614287,
       "limit": "<= 800 mW",
       "pass": true,
       "unit": "mW"
     },
     {
-      "id": "HW-8",
-      "description": "Worst-case sensor rail current (both pull-ups low) below 100 mA",
-      "value": 5.507646511703487,
+      "id": "HW-18",
+      "description": "Jetson 40-pin pin1 3.3 V reference current below 0.1 A limit",
+      "value": 0.003646086517150593,
       "limit": "<= 100 mA",
       "pass": true,
       "unit": "mA"
     },
     {
-      "id": "HW-9",
-      "description": "Jetson 3.3 V reference pin (V3V3_JET) within 3.3 V +-2%",
-      "value": 3.2999998176351624,
-      "limit": "3.234..3.366 V",
+      "id": "HW-19",
+      "description": "5 V power LED current below 20 mA",
+      "value": 8.9539788287660649,
+      "limit": "<= 20 mA",
+      "pass": true,
+      "unit": "mA"
+    },
+    {
+      "id": "HW-20",
+      "description": "Camera 3.3 V pin CAM_3V3 within 3.3 V +-5%",
+      "value": 3.2925170068027212,
+      "limit": "3.135..3.465 V",
       "pass": true,
       "unit": "V"
+    },
+    {
+      "id": "HW-21",
+      "description": "Camera connector current below 0.26 A limit",
+      "value": 149.65986394557262,
+      "limit": "<= 260 mA",
+      "pass": true,
+      "unit": "mA"
     },
     {
       "id": "I2C-1",

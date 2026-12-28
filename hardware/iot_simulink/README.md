@@ -1,18 +1,20 @@
 # SkinShield IoT Sensor Wing - FINAL hardware circuit (v5 handheld: single 19 V input, small I2C sensors)
 
-Date: 2026-12-27 (v5)
+Date: 2026-12-27 (v5), MATLAB run 2026-12-28
 Target build: MATLAB R2026a Update 3, Simulink, Simscape, Simscape Electrical on the
 college PC (DESKTOP-CKOCKQL): `cd scripts` then `matlab -batch run_all`.
 
-> **STATUS 2026-12-27 - MATLAB run PENDING.** The remote college-PC OpenCode tunnel is
-> offline and there is no local Simulink install. `scripts/`, the `.slx` models and
-> `results/` still belong to the earlier v3/v1 iterations (49 / 37 checks). The **v5
-> handheld circuit** is implemented and verified where it can be: the interactive 3D
-> circuit `../3d_circuit/index.html` (Playwright validated, 46 parts / 103 wires), the
-> BOM `../BOM/SkinShield_Build_of_Materials.xlsx` (51 items, 1:1 with the circuit), and
-> these docs/CSVs. All v5 numbers are design values from the circuit equations (nodal
-> check). When MATLAB is back: sync the Simulink builder to this spec, run `run_all`,
-> regenerate `results/` and the schematic PNG.
+> **STATUS 2026-12-28 - MATLAB run COMPLETE (v5).** The v5 builder
+> `scripts/build_hardware_circuit_model.m`, `scripts/run_all.m` and `scripts/snap_model.m`
+> were synced to the college PC (DESKTOP-CKOCKQL) and run on MATLAB R2026a Update 3:
+> `matlab -batch "run_all; snap_model"` -> **RUN_ALL_OK 49/49 checks passed**
+> (2026-12-28 10:04). The three `.slx` models were rebuilt from the scripts,
+> `results/results.json`, `results/summary.md`, the 4 figures and
+> `results/model_hardware_circuit.png` were regenerated, and every value below is a
+> measured value from that run. The interactive 3D circuit `../3d_circuit/index.html`
+> (Playwright validated, 46 parts / 103 wires) and the BOM
+> `../BOM/SkinShield_Build_of_Materials.xlsx` (51 items, 1:1 with the circuit) carry the
+> same measured values.
 
 ## What changed in v5 (2026-12-27) - handheld, small sensors only
 
@@ -48,7 +50,7 @@ v5 makes the device handheld and keeps only the sensors for the SkinShield readi
 | 4 | Skin surface pH - lesion and normal skin | EZO-pH board (16 x 28 mm, I2C 0x63) + flat-surface pH electrode (BNC, pen-size) | J5 -> U2 -> Jetson I2C1 | V3V3_SENS 3.2998 V, 5 mA |
 | 5 | Heart rate + SpO2 | MAX30102 breakout (I2C 0x57, red 660 nm + IR 880 nm) | J6 -> U2 -> Jetson I2C1 | V3V3_SENS 3.2993 V, 15 mA avg |
 | 6 | Image (lesion photo) | Raspberry Pi Camera Module v2 (IMX219 8 MP) | 15->22-pin CSI ribbon -> Jetson J20 CAM0 | Jetson J20 3.3 V, 149.7 mA (0.26 A budget) |
-| - | UI display | 7-inch 1024x600 HDMI monitor | Jetson J8 DisplayPort 1.2 (DP++) -> DP-to-HDMI adapter | SIB J8, DISP_5V 4.896 V @ 1.469 A design |
+| - | UI display | 7-inch 1024x600 HDMI monitor | Jetson J8 DisplayPort 1.2 (DP++) -> DP-to-HDMI adapter | SIB J8, DISP_5V 4.896 V @ 1.469 A measured |
 
 I2C addresses: 0x44, 0x5A, 0x57, 0x63 - no conflicts. USB-A ports: all four free.
 
@@ -71,27 +73,34 @@ Jetson 40-pin J2 harness (4 wires): pin 1 3.3 V -> V3V3_JET (U2 VCCA ref only, 3
 pin 3 SDA1 -> SDA_JET; pin 5 SCL1 -> SCL_JET; pin 6 GND. Pin 2 5 V NOT used.
 ```
 
-Design values (nodal check of the v5 netlist; MATLAB run pending):
-- 19 V single input 18.938 V @ 1.236 A = 23.5 W (65 W adapter, 36 %); V19_BUS 18.852 V.
-- Jetson J16 18.812 V @ 0.792 A. V5_SYS 4.955 V @ 1.507 A (2.5 A max); DISP_5V 4.896 V @
-  1.469 A; U1 input 29.3 mA; LED 9.0 mA.
-- V3V3_SENS 3.3000 V, load 23.50 mA (worst case 24.91 mA); SHT85 3.2999 V; MLX90614
-  3.2999 V; EZO-pH 3.2998 V; MAX30102 3.2993 V; U1 dissipation 41.2 mW.
-- I2C idle high 3.299 V both sides; rise time 0.788 us (unchanged I2C bus model).
-- Camera CAM_3V3 3.2925 V @ 149.7 mA (0.26 A budget).
-- Data path (unchanged model): 31 packets, 16 skinshield.iot.v1 fields, all in tolerance;
-  worst-case packet latency 533 ms per 1 s cycle.
+Measured values (MATLAB R2026a Update 3 run on DESKTOP-CKOCKQL, 2026-12-28 10:04; 49/49 checks):
+- 19 V single input J1: 18.938 V @ 1.2322 A = 23.34 W (65 W adapter, 36 %); V19_BUS
+  18.790 V (drop 0.148 V over J1 0.05 + SW1 0.02 + F1 0.05 ohm; F1 drop 0.062 V).
+- Jetson J16 (J7 + 19 V cable 0.05 ohm): 18.751 V @ 0.7895 A (14.80 W; 0.8 A / 15.2 W
+  board-load model). V5_SYS 4.9548 V @ 1.5062 A (2.5 A max; 7.46 W out, 8.32 W in,
+  89.7 % model efficiency); DISP_5V 4.8961 V @ 1.4688 A; U1 input 28.46 mA; LED 8.95 mA.
+- V3V3_SENS 3.3000 V, rail current 23.506 mA (sensor boards 23.496 mA + pull-up/U2
+  0.010 mA); worst case both I2C lines low 24.910 mA; SHT85 3.2999 V; MLX90614 3.2999 V;
+  EZO-pH 3.2998 V; MAX30102 3.2993 V; U1 dissipation 63.45 mW (pass 38.90 mW +
+  quiescent 24.55 mW at 4.955 mA); V3V3_JET 3.3000 V @ 3.6 uA.
+- I2C idle high 3.2992 V both sides; rise time 0.788 us (formula 0.796 us, 1.09 %
+  difference; limit 1.0 us).
+- Camera CAM_3V3 3.2925 V @ 149.66 mA (0.26 A budget).
+- Data path (unchanged model): 31 packets, 16 skinshield.iot.v1 fields, all in tolerance
+  (max errors: roomT 0.1 C, RH 0.75 %, bodyT 0.1 C, lesion 0.2 C, peri/contra 0.18 C,
+  pH 0.02, HR 2 bpm, SpO2 1 %); I2C utilisation 0.252 %; worst-case packet latency
+  533.1 ms per 1 s cycle.
 
 ## Jetson Orin Nano Developer Kit compatibility matrix (every component checked)
 
-| Component / link | Jetson resource / limit | v5 design value | Verdict |
+| Component / link | Jetson resource / limit | v5 measured value | Verdict |
 |---|---|---|---|
-| PS1 19 V -> SIB J1 -> J7 -> J16 DC jack | J16 9-20 V, 4.2 A max | 18.812 V @ 0.792 A | OK |
+| PS1 19 V -> SIB J1 -> J7 -> J16 DC jack | J16 9-20 V, 4.2 A max | 18.751 V @ 0.7895 A | OK |
 | 40-pin pin 2 (VDD_5V_SYS, 0.5 A max) | not connected | - | n/a |
 | 40-pin pin 1 (VDD_3V3_SYS, 0.1 A max) | U2 VCCA logic reference only | 3.3000 V @ 3.6 uA | OK |
-| 40-pin pin 3 / pin 5 / pin 6 | I2C1 + GND | idle 3.299 V, rise 0.788 us | OK |
+| 40-pin pin 3 / pin 5 / pin 6 | I2C1 + GND | idle 3.2992 V, rise 0.788 us | OK |
 | U2 TXS0108E | VCCA 1.65-3.6 V, VCCB 2.3-5.5 V | 3.300 V / 3.300 V | OK |
-| Camera IMX219 on CSI J20 CAM0 | camera connector 3.3 V, 0.26 A max | 3.2925 V @ 149.7 mA | OK |
+| Camera IMX219 on CSI J20 CAM0 | camera connector 3.3 V, 0.26 A max | 3.2925 V @ 149.66 mA | OK |
 | 7 in HDMI display on J8 DisplayPort | 1x DP 1.2 (DP++), no native HDMI, no panel power | DP-to-HDMI adapter; power from SIB J8 | OK |
 | USB-A (4 ports) | 0.5 A per stacked connector | all four free (0 mA) | OK |
 | USB-C port | data/device/recovery only - NOT a power input | not used | n/a |
@@ -100,15 +109,15 @@ Design values (nodal check of the v5 netlist; MATLAB run pending):
 
 ```
 README.md                  this file
-docs/MODEL_SPEC.md         v5 design spec: architecture, component values, design values, limits
+docs/MODEL_SPEC.md         v5 spec: architecture, component values, measured values, limits
 data/port_map.csv          net -> connected pins (final v5 wiring list)
 data/sensor_specs.csv      device, interface, supply/current limits, source
 ../3d_circuit/index.html   interactive 3D reference circuit (46 parts, 103 wires; Playwright validated)
 ../3d_circuit/README.md    3D controls, reading coverage, wiring checklist
 ../BOM/SkinShield_Build_of_Materials.xlsx   complete BOM (51 items, S.No / Component name / What it is used for)
-scripts/build_*.m, run_all.m                Simulink builders/runner (v3 scripts - v5 sync pending MATLAB)
-results/                   last MATLAB results (v1, 2026-12-23) - regenerate with run_all
-SkinShield_*.slx           last built models (v3 / v1) - rebuild with the scripts
+scripts/build_*.m, run_all.m, snap_model.m  Simulink builders, runner and schematic snapshot (v5)
+results/                   MATLAB R2026a run 2026-12-28 10:04: results.json, summary.md, 4 figures, model_hardware_circuit.png
+SkinShield_*.slx           v5 models rebuilt from the scripts by that run
 ```
 
 ## Libraries and assumptions

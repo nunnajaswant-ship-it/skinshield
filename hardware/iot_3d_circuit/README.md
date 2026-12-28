@@ -24,10 +24,11 @@ Then open <http://127.0.0.1:8123/index.html> in a browser, or double-click
   specs and a pin table (pin -> net -> connected to). Connected wires stay bright,
   all other wires are dimmed.
 - Click a **wire**: the wire and both endpoint parts are highlighted, animated dots
-  flow from FROM -> TO, and the panel shows FROM / TO, net, design value and wire type.
+  flow from FROM -> TO, and the panel shows FROM / TO, net, measured value and wire type.
 - **Esc** or the X clears the selection.
 - Toolbar views: Overview, Power, I2C bus, Sensors, Jetson, **Camera/Display**;
-  Labels toggle; **Design values** opens the v5 design values and the pending Simulink note.
+  Labels toggle; **Measured values** opens the v5 measured values (MATLAB R2026a run
+  2026-12-28, 49/49 checks).
 - Labels: major parts always labelled; small passives are labelled when zoomed in
   (camera distance < 24) or on hover/selection. Overlapping labels are auto-hidden.
 
@@ -41,7 +42,7 @@ Then open <http://127.0.0.1:8123/index.html> in a browser, or double-click
 | Heart rate + SpO2 | **MAX30102** breakout (I2C 0x57), fingertip/forehead on the optical window | J6 -> U2 -> Jetson I2C1 | V3V3_SENS 3.2993 V, 15 mA avg |
 | Image (lesion photo) | **Raspberry Pi Camera v2** (IMX219, 8 MP) | 15->22-pin CSI ribbon -> Jetson J20 CAM0 | Jetson J20 3.3 V, 149.7 mA (0.26 A budget) |
 | Body temperature | **manual entry** (user's own thermometer) - no device component, no wire | - | - |
-| UI display | **7-inch 1024x600 HDMI monitor** (0.75x diagram scale) | Jetson J8 DisplayPort 1.2 (DP++) -> DP-to-HDMI adapter | SIB J8, DISP_5V 4.896 V @ 1.469 A design |
+| UI display | **7-inch 1024x600 HDMI monitor** (0.75x diagram scale) | Jetson J8 DisplayPort 1.2 (DP++) -> DP-to-HDMI adapter | SIB J8, DISP_5V 4.896 V @ 1.469 A measured |
 
 Removed from v4: hydration (optional, by request), Corneometer CM 825 + MPA 2,
 SevenExcellence bench pH meter + InLab electrode, USB-RS232 adapter, Nonin
@@ -53,20 +54,22 @@ The device is now all small boards: SIB + Jetson + 4 sensor boards + camera + di
 ```
 PS1 19 V 3.42 A (65 W) -> J1 19 V jack -> SW1 switch -> F1 PTC 3 A -> 19 V bus
    |-- D1 TVS SMBJ18A, C1 100 uF/35 V, C2 100 nF
-   |-- J7 -> 19 V cable -> Jetson J16 DC jack     JET_19V  18.812 V @ 0.792 A (15.2 W model)
-   +-- U3 19 V -> 5 V buck 2.5 A (D24V22F5) -> V5_SYS 4.955 V @ 1.507 A
+   |-- J7 -> 19 V cable -> Jetson J16 DC jack     JET_19V  18.751 V @ 0.7895 A (15.2 W model)
+   +-- U3 19 V -> 5 V buck 2.5 A (D24V22F5) -> V5_SYS 4.955 V @ 1.506 A
           |-- J8 -> 5 V lead -> display            DISP_5V  4.896 V @ 1.469 A (1.5 A model)
-          |-- U1 AMS1117-3.3 LDO -> V3V3_SENS 3.3000 V @ 23.50 mA (worst 24.91 mA)
+          |-- U1 AMS1117-3.3 LDO -> V3V3_SENS 3.3000 V @ 23.51 mA (worst 24.91 mA)
           |       +-- J3 SHT85 (1.5 mA) · J4 MLX90614 (2.0 mA) · J5 EZO-pH (5 mA) · J6 MAX30102 (15 mA)
           +-- R_LED 330 ohm + LED1
 Jetson 40-pin: pin 1 3.3 V -> V3V3_JET (U2 VCCA logic reference only, 3.6 uA); pin 3 SDA1; pin 5 SCL1; pin 6 GND. Pin 2 5 V NOT used.
 ```
 
-Design values (nodal check of the v5 netlist; MATLAB run_all pending): 19 V single
-input 18.938 V @ 1.236 A (23.5 W); V19_BUS 18.852 V; Jetson J16 18.812 V @ 0.792 A;
-V5_SYS 4.955 V @ 1.507 A; display 4.896 V @ 1.469 A; V3V3_SENS 3.3000 V; sensor pins
-3.2999 / 3.2999 / 3.2998 / 3.2993 V; worst-case sensor rail 24.91 mA; U1 41.2 mW;
-I2C idle 3.299 V; rise 0.788 us (unchanged I2C bus model); CAM_3V3 3.2925 V @ 149.7 mA.
+Measured values (MATLAB R2026a Update 3 run of run_all + snap_model on DESKTOP-CKOCKQL,
+2026-12-28 10:04; 49/49 checks passed; see ../simulink/results/summary.md):
+19 V single input 18.938 V @ 1.232 A (23.34 W); V19_BUS 18.790 V; Jetson J16 18.751 V @
+0.7895 A; V5_SYS 4.9548 V @ 1.5062 A; display 4.8961 V @ 1.4688 A; V3V3_SENS 3.3000 V
+(rail 23.51 mA, worst 24.91 mA); sensor pins 3.2999 / 3.2999 / 3.2998 / 3.2993 V; U1
+dissipation 63.45 mW (38.90 pass + 24.55 quiescent); I2C idle 3.2992 V; rise 0.788 us;
+CAM_3V3 3.2925 V @ 149.66 mA; U1 input 28.46 mA; LED 8.95 mA.
 
 ## What is in the scene (46 parts, 103 wires)
 

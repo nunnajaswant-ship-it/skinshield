@@ -9,7 +9,8 @@ import { OrbitControls } from '../vendor/OrbitControls.js';
 // (skin T), EZO-pH + flat-surface electrode (skin pH, lesion + normal skin),
 // MAX30102 (HR + SpO2). Camera IMX219 on CSI J20 CAM0; 7" HDMI display on
 // DisplayPort J8. Hydration, TMP117/MAX30205, Exergen and USB instruments
-// removed. Design values: nodal check (see ../simulink/data/port_map.csv).
+// removed. Measured values: MATLAB R2026a run_all 2026-12-28, 49/49 checks
+// (see ../simulink/results/results.json and ../simulink/data/port_map.csv).
 // Units: 1 unit = 1 cm. Y is up.
 // =====================================================================
 
@@ -179,7 +180,7 @@ box(sib, 15.4, 0.012, 0.05, M.white, 0, 0.168, 5.15);
   addPart('SW1', {
     name: 'SW1 · power rocker switch (ON/OFF)', type: 'SWITCH',
     short: 'SW1 · power switch',
-    desc: 'Rocker switch in the 19 V input line between J1 and F1. It switches the whole device on/off with one press (Jetson, display, sensor rail). Rated 19 V DC, 3 A (design current 1.236 A). 0.02 ohm contact resistance is included in the model.',
+    desc: 'Rocker switch in the 19 V input line between J1 and F1. It switches the whole device on/off with one press (Jetson, display, sensor rail). Rated 19 V DC, 3 A (measured input current 1.232 A). 0.02 ohm contact resistance is included in the model.',
     specs: [['Rating', '19 V DC · 3 A'], ['Between', 'J1 P (V19_JACK) → F1 pin 1 (V19_SW)'], ['Contact', '0.02 Ω (model)'], ['Use', 'Master ON/OFF for the whole device']]
   }, g, { 1: new THREE.Vector3(-0.7, 0.3, 0), 2: new THREE.Vector3(0.7, 0.3, 0) }, new THREE.Vector3(0, 1.0, 0));
 }
@@ -193,8 +194,8 @@ box(sib, 15.4, 0.012, 0.05, M.white, 0, 0.168, 5.15);
   addPart('F1', {
     name: 'F1 · PTC resettable fuse 3 A (19 V bus)', type: 'FUSE',
     short: 'F1 · PTC fuse 3 A',
-    desc: 'PTC resettable fuse, 3 A hold (30 V class), in series with the single 19 V input. Protects the 19 V bus, the buck converter and the wiring if any load or cable shorts. Design input current 1.236 A at 19 V (23.5 W total), so F1 never trips in normal use. 0.05 ohm cold resistance is modelled.',
-    specs: [['Hold current', '3 A (30 V class)'], ['Cold resistance', '0.05 Ω (model)'], ['Between', 'V19_SW → V19_BUS'], ['Design current', '1.236 A @ 19 V (23.5 W total)']]
+    desc: 'PTC resettable fuse, 3 A hold (30 V class), in series with the single 19 V input. Protects the 19 V bus, the buck converter and the wiring if any load or cable shorts. Measured input current 1.232 A at 19 V (23.34 W total), so F1 never trips in normal use (drop 0.062 V). 0.05 ohm cold resistance is modelled.',
+    specs: [['Hold current', '3 A (30 V class)'], ['Cold resistance', '0.05 Ω (model)'], ['Between', 'V19_SW → V19_BUS'], ['Measured current', '1.232 A @ 19 V (23.34 W total)']]
   }, g, { 1: new THREE.Vector3(-0.55, 0.34, 0), 2: new THREE.Vector3(0.55, 0.34, 0) }, new THREE.Vector3(0, 0.95, 0));
 }
 
@@ -250,7 +251,7 @@ box(sib, 15.4, 0.012, 0.05, M.white, 0, 0.168, 5.15);
     name: 'U3 · 19 V → 5 V buck converter (2.5 A)', type: 'REGULATOR',
     short: 'U3 · 5 V buck 2.5 A',
     desc: 'Step-down (buck) regulator module Pololu D24V22F5: 6.5-36 V input, 5 V 2.5 A output. It makes the device 5 V rail V5_SYS from the 19 V bus - the 7-inch display (through J8) and the 3.3 V sensor LDO (U1) run from it. This is why the screen and the sensors need no adapter of their own: one 19 V input feeds everything.',
-    specs: [['Input', '19 V bus (6.5-36 V)'], ['Output', '5.0 V · 2.5 A max'], ['Design load', '1.507 A = display 1.469 A + U1 29.3 mA + LED 9 mA'], ['Efficiency', '~90 % (model)'], ['Design V5_SYS', '4.955 V']]
+    specs: [['Input', '19 V bus (6.5-36 V)'], ['Output', '5.0 V · 2.5 A max'], ['Measured load', '1.506 A = display 1.469 A + U1 28.5 mA + LED 9.0 mA'], ['Efficiency', '89.7 % (model)'], ['Measured V5_SYS', '4.955 V']]
   }, g, { IN: new THREE.Vector3(-1.1, 0.36, -0.5), GND_IN: new THREE.Vector3(-1.1, 0.36, 0.5), OUT: new THREE.Vector3(1.1, 0.36, -0.5), GND_OUT: new THREE.Vector3(1.1, 0.36, 0.5) }, new THREE.Vector3(0, 1.15, 0));
 }
 
@@ -264,8 +265,8 @@ box(sib, 15.4, 0.012, 0.05, M.white, 0, 0.168, 5.15);
   addPart('U1', {
     name: 'U1 · AMS1117-3.3 LDO regulator (sensor rail)', type: 'REGULATOR',
     short: 'U1 · AMS1117-3.3 LDO',
-    desc: 'Dedicated 3.3 V low-dropout regulator (AMS1117-3.3, 800 mA). Input V5_SYS from the U3 buck, output the separate sensor rail V3V3_SENS. This is the ONLY supply for the four sensor VDD pins - sensors never run from a Jetson 3V3 pin. Design load 23.50 mA (SHT85 1.5 mA + MLX90614 2.0 mA + EZO-pH 5 mA + MAX30102 15 mA + I2C pull-ups); worst case 24.91 mA; input current 29.3 mA; dissipation 41.2 mW.',
-    specs: [['Output', '3.3 V · 800 mA'], ['Dropout', '~1.1 V @ 1 A'], ['Input', 'V5_SYS 4.955 V (U3 buck)'], ['Design load', '23.50 mA → V3V3_SENS 3.3000 V (worst 24.91 mA)'], ['Dissipation', '41.2 mW (design)'], ['Decoupling', 'C7 10 µF + C8 100 nF in, C9 22 µF out']]
+    desc: 'Dedicated 3.3 V low-dropout regulator (AMS1117-3.3, 800 mA). Input V5_SYS from the U3 buck, output the separate sensor rail V3V3_SENS. This is the ONLY supply for the four sensor VDD pins - sensors never run from a Jetson 3V3 pin. Measured rail current 23.51 mA (sensor boards 23.50 mA: SHT85 1.5 mA + MLX90614 2.0 mA + EZO-pH 5 mA + MAX30102 15 mA, + pull-up/U2 0.01 mA); worst case 24.91 mA; input current 28.5 mA; dissipation 63.4 mW (38.9 mW pass + 24.6 mW quiescent).',
+    specs: [['Output', '3.3 V · 800 mA'], ['Dropout', '~1.1 V @ 1 A'], ['Input', 'V5_SYS 4.955 V (U3 buck)'], ['Measured load', '23.51 mA → V3V3_SENS 3.3000 V (worst 24.91 mA)'], ['Dissipation', '63.4 mW measured (38.9 pass + 24.6 quiescent)'], ['Decoupling', 'C7 10 µF + C8 100 nF in, C9 22 µF out']]
   }, g, { IN: new THREE.Vector3(-0.65, 0.3, 0), OUT: new THREE.Vector3(0.65, 0.3, 0), GND: new THREE.Vector3(0, 0.3, 0.5) }, new THREE.Vector3(0, 0.95, 0));
 }
 
@@ -288,7 +289,7 @@ smallCap('C8', 1.7, -1.3, '100 nF (U1 in)', 'High-frequency input decoupling at 
 smallCap('C9', 2.6, -1.3, '22 µF 10 V (U1 out)', 'Output capacitor on V3V3_SENS at U1 (22 µF; required by the AMS1117 for stability and helps the MAX30102 LED pulses). Documented, not in the DC model.', [['Value', '22 µF'], ['Voltage', '10 V'], ['Net', 'V3V3_SENS → GND'], ['Placement', 'U1 output']]);
 
 // ------------------------------- 5 V power LED ----------------------------
-chipResistor('R_LED', 3.6, 0.0, '330 Ω LED resistor', 'Series resistor for the 5 V power indicator LED, from V5_SYS to LED1 anode. Current ~9 mA at 4.955 V (design).', [['Value', '330 Ω'], ['Net', 'V5_SYS → LED1 anode'], ['Current', '~9 mA (design)']]);
+chipResistor('R_LED', 3.6, 0.0, '330 Ω LED resistor', 'Series resistor for the 5 V power indicator LED, from V5_SYS to LED1 anode. Current 8.95 mA at 4.955 V (measured).', [['Value', '330 Ω'], ['Net', 'V5_SYS → LED1 anode'], ['Current', '8.95 mA (measured)']]);
 {
   const g = grp(sib, 4.5, 0.16, 0.0);
   box(g, 0.34, 0.24, 0.24, M.led, 0, 0.3, 0);
@@ -297,7 +298,7 @@ chipResistor('R_LED', 3.6, 0.0, '330 Ω LED resistor', 'Series resistor for the 
     name: 'LED1 · 5 V power-on indicator LED', type: 'LED',
     short: 'LED1 · 5 V power LED',
     desc: 'Green indicator LED on the 5 V rail V5_SYS (through R_LED 330 Ω). It lights as soon as the single 19 V input is switched on and the U3 5 V buck is running - a quick check that the SIB and the display rail are alive before the Jetson boots.',
-    specs: [['Colour', 'green'], ['Net', 'V5_SYS → R_LED → LED1 → GND'], ['Current', '~9 mA (design)'], ['Meaning', '5 V rail present']]
+    specs: [['Colour', 'green'], ['Net', 'V5_SYS → R_LED → LED1 → GND'], ['Current', '8.95 mA (measured)'], ['Meaning', '5 V rail present']]
   }, g, { a: new THREE.Vector3(-0.28, 0.3, 0), k: new THREE.Vector3(0.28, 0.3, 0) }, new THREE.Vector3(0, 0.9, 0));
 }
 
@@ -407,11 +408,11 @@ function outPlug(id, x, title, pinP, pinN, descText, specs) {
   addPart(id, { name: id + ' · ' + title, type: 'CONNECTOR', short: id + ' · ' + title.split(' →')[0], desc: descText, specs }, g, pins, new THREE.Vector3(0, 1.0, 0));
 }
 outPlug('J7', 1.7, '19 V OUT → Jetson J16 DC jack', '19V', 'GND',
-  '2-pin output connector on the SIB 19 V bus. The 19 V cable from J7 goes to the Jetson Orin Nano J16 DC jack (9-20 V, 4.2 A max; design 18.812 V at 0.792 A = 0.8 A board-load model). This is the only supply the Jetson needs.',
-  [['Output', '19 V bus (V19_BUS 18.852 V)'], ['Load', 'Jetson J16 · 0.792 A design'], ['Cable', 'J7 → J16 2-wire 19 V cable'], ['Polarity', '19V (+) · GND (-)']]);
+  '2-pin output connector on the SIB 19 V bus. The 19 V cable from J7 goes to the Jetson Orin Nano J16 DC jack (9-20 V, 4.2 A max; measured 18.751 V at 0.7895 A = 0.8 A / 15.2 W board-load model). This is the only supply the Jetson needs.',
+  [['Output', '19 V bus (V19_BUS 18.790 V)'], ['Load', 'Jetson J16 · 0.7895 A measured'], ['Cable', 'J7 → J16 2-wire 19 V cable'], ['Polarity', '19V (+) · GND (-)']]);
 outPlug('J8', 2.7, '5 V OUT → 7 in display', '5V', 'GND',
-  '2-pin output connector for the 7-inch HDMI monitor power. It taps the U3 buck 5 V rail V5_SYS; the design value at the display is 4.896 V at 1.469 A (1.5 A model) - the display is powered from the same single 19 V input, not from its own adapter and never from the Jetson 40-pin header.',
-  [['Output', '5 V rail (V5_SYS 4.955 V)'], ['Load', '7 in display · 1.469 A design (1.5 A model)'], ['Cable', 'J8 → display 5 V lead'], ['Polarity', '5V (+) · GND (-)']]);
+  '2-pin output connector for the 7-inch HDMI monitor power. It taps the U3 buck 5 V rail V5_SYS; the measured value at the display is 4.896 V at 1.469 A (1.5 A model) - the display is powered from the same single 19 V input, not from its own adapter and never from the Jetson 40-pin header.',
+  [['Output', '5 V rail (V5_SYS 4.955 V)'], ['Load', '7 in display · 1.469 A measured (1.5 A model)'], ['Cable', 'J8 → display 5 V lead'], ['Polarity', '5V (+) · GND (-)']]);
 
 // ------------------------------- GND star point ---------------------------
 {
@@ -512,7 +513,7 @@ scene.add(jetson);
     name: 'Jetson Orin Nano Developer Kit', type: 'BOARD',
     short: 'Jetson Orin Nano Dev Kit',
     desc: 'Main compute board. Power enters ONLY through J16 DC jack (barrel, 9-20 V, 4.2 A max) from the SIB 19 V cable (J7), fed by the single 19 V adapter - the USB-C port is data/device/recovery only and cannot power the board. 40-pin header: pin 1 = 3.3 V logic reference for the SIB U2 (0.1 A budget; 3.6 uA drawn), pin 3 = I2C1 SDA1, pin 5 = I2C1 SCL1, pin 6 = GND; pin 2 (5 V) is NOT used - the SIB makes its own 5 V and 3.3 V rails from the 19 V input. Camera: CSI J20 CAM0 (22-pin) supplies 3.3 V (0.26 A budget) to the IMX219 module. Display: J8 DisplayPort 1.2 (DP++) drives the 7 in HDMI monitor through a DP-to-HDMI adapter. USB-A host ports (0.5 A per stacked connector): all four free (keyboard, mouse or storage); no USB instrument is used in v5.',
-    specs: [['Power input', 'J16 DC jack 9-20 V · 18.744 V @ 0.789 A design · 4.2 A max'], ['Board load (model)', '0.8 A @ 19 V = 15.2 W'], ['40-pin pin 1', '3.3 V out 0.1 A max → U2 logic ref only'], ['40-pin pin 2', '5 V out - NOT USED (SIB makes its own 5 V)'], ['I2C1', 'pin 3 SDA1 · pin 5 SCL1 · pin 6 GND'], ['Camera', 'J20 CAM0 22-pin · 3.3 V 0.26 A · IMX219'], ['Display', 'J8 DisplayPort 1.2 (DP++) · no HDMI port'], ['USB-A', '4x 3.2 Gen2 · all 4 free (0.5 A/stack)'], ['USB-C', 'data / device / recovery only - not a power input']]
+    specs: [['Power input', 'J16 DC jack 9-20 V · 18.751 V @ 0.7895 A measured · 4.2 A max'], ['Board load (model)', '0.8 A @ 19 V = 15.2 W'], ['40-pin pin 1', '3.3 V out 0.1 A max → U2 logic ref only'], ['40-pin pin 2', '5 V out - NOT USED (SIB makes its own 5 V)'], ['I2C1', 'pin 3 SDA1 · pin 5 SCL1 · pin 6 GND'], ['Camera', 'J20 CAM0 22-pin · 3.3 V 0.26 A · IMX219'], ['Display', 'J8 DisplayPort 1.2 (DP++) · no HDMI port'], ['USB-A', '4x 3.2 Gen2 · all 4 free (0.5 A/stack)'], ['USB-C', 'data / device / recovery only - not a power input']]
   }, jetson, pins, new THREE.Vector3(0, 2.2, 0.4));
 }
 
@@ -527,20 +528,20 @@ const SENSORS = [
 ];
 const sensorDesc = {
   SHT85: {
-    desc: 'Sensirion SHT85 temperature + relative humidity sensor on a breakout board - the room temperature and room humidity reading. I2C address 0x44 (fixed). VDD 2.15-5.5 V, max measurement current 1.5 mA (600 µA typ), accuracy ±1.5 %RH / ±0.1 °C typ, 0.01 resolution. Chip pins: 1 SCL, 2 VDD, 3 VSS, 4 SDA. Supplied from V3V3_SENS (3.2999 V design at the pin) via J3.',
-    specs: [['Reads', 'Room temperature + room humidity'], ['I2C address', '0x44'], ['VDD limit', '2.15 → 5.5 V'], ['Pin voltage', '3.2999 V (design)'], ['Current', '1.5 mA max'], ['Chip pins', '1 SCL · 2 VDD · 3 VSS · 4 SDA']]
+    desc: 'Sensirion SHT85 temperature + relative humidity sensor on a breakout board - the room temperature and room humidity reading. I2C address 0x44 (fixed). VDD 2.15-5.5 V, max measurement current 1.5 mA (600 µA typ), accuracy ±1.5 %RH / ±0.1 °C typ, 0.01 resolution. Chip pins: 1 SCL, 2 VDD, 3 VSS, 4 SDA. Supplied from V3V3_SENS (3.2999 V measured at the pin) via J3.',
+    specs: [['Reads', 'Room temperature + room humidity'], ['I2C address', '0x44'], ['VDD limit', '2.15 → 5.5 V'], ['Pin voltage', '3.2999 V (measured)'], ['Current', '1.5 mA max'], ['Chip pins', '1 SCL · 2 VDD · 3 VSS · 4 SDA']]
   },
   MLX90614: {
-    desc: 'Melexis MLX90614 3 V medical-accuracy (D) infrared thermometer on a breakout board, TO-39 metal can - the non-contact skin temperature reading. One sensor is repositioned over the lesion, the perilesional skin and the contralateral site (three spot readings per cycle). I2C/SMBus address 0x5A. VDD 2.6-3.6 V only (the 3 V medical version; never fit the 5 V "A" version), max supply current 2.0 mA, ±0.2 °C medical accuracy in the body range. TO-39 pins: 1 SCL/Vz, 2 SDA/PWM, 3 VDD, 4 VSS. Supplied from V3V3_SENS (3.2999 V design) via J4.',
-    specs: [['Reads', 'Lesion / perilesional / contralateral skin temperature'], ['I2C address', '0x5A'], ['VDD limit', '2.6 → 3.6 V (3 V medical version only)'], ['Pin voltage', '3.2999 V (design)'], ['Current', '2.0 mA max'], ['Chip pins', '1 SCL · 2 SDA · 3 VDD · 4 VSS'], ['Accuracy', '±0.2 °C medical (body range)']]
+    desc: 'Melexis MLX90614 3 V medical-accuracy (D) infrared thermometer on a breakout board, TO-39 metal can - the non-contact skin temperature reading. One sensor is repositioned over the lesion, the perilesional skin and the contralateral site (three spot readings per cycle). I2C/SMBus address 0x5A. VDD 2.6-3.6 V only (the 3 V medical version; never fit the 5 V "A" version), max supply current 2.0 mA, ±0.2 °C medical accuracy in the body range. TO-39 pins: 1 SCL/Vz, 2 SDA/PWM, 3 VDD, 4 VSS. Supplied from V3V3_SENS (3.2999 V measured) via J4.',
+    specs: [['Reads', 'Lesion / perilesional / contralateral skin temperature'], ['I2C address', '0x5A'], ['VDD limit', '2.6 → 3.6 V (3 V medical version only)'], ['Pin voltage', '3.2999 V (measured)'], ['Current', '2.0 mA max'], ['Chip pins', '1 SCL · 2 SDA · 3 VDD · 4 VSS'], ['Accuracy', '±0.2 °C medical (body range)']]
   },
   PH: {
-    desc: 'Atlas Scientific EZO-pH circuit (tiny 16 x 28 mm I2C pH interface, address 0x63) on a sensor breakout board with a BNC socket for a flat-surface combination pH electrode - the skin surface pH reading on the lesion and on normal reference skin. Range 0-14 pH, resolution 0.001 pH, accuracy ±0.002 pH; 3.3 V supply, about 5 mA; I2C 3.3 V; temperature compensation set from the MLX90614 skin temperature. One electrode is used sequentially at the two sites (rinse with distilled water between). Supplied from V3V3_SENS (3.2998 V design at the pin) via J5. Calibration: 2-point with pH 4.01 and 7.00 buffers.',
-    specs: [['Reads', 'Skin surface pH - lesion and normal skin'], ['I2C address', '0x63 (EZO-pH)'], ['VDD limit', '3.3 → 5.0 V (EZO-pH)'], ['Pin voltage', '3.2998 V (design)'], ['Current', '5 mA design (10 mA budget)'], ['Range / accuracy', '0-14 pH · 0.001 res · ±0.002 pH'], ['Electrode', 'flat-surface combination pH, BNC']]
+    desc: 'Atlas Scientific EZO-pH circuit (tiny 16 x 28 mm I2C pH interface, address 0x63) on a sensor breakout board with a BNC socket for a flat-surface combination pH electrode - the skin surface pH reading on the lesion and on normal reference skin. Range 0-14 pH, resolution 0.001 pH, accuracy ±0.002 pH; 3.3 V supply, about 5 mA; I2C 3.3 V; temperature compensation set from the MLX90614 skin temperature. One electrode is used sequentially at the two sites (rinse with distilled water between). Supplied from V3V3_SENS (3.2998 V measured at the pin) via J5. Calibration: 2-point with pH 4.01 and 7.00 buffers.',
+    specs: [['Reads', 'Skin surface pH - lesion and normal skin'], ['I2C address', '0x63 (EZO-pH)'], ['VDD limit', '3.3 → 5.0 V (EZO-pH)'], ['Pin voltage', '3.2998 V (measured)'], ['Current', '5 mA (10 mA budget)'], ['Range / accuracy', '0-14 pH · 0.001 res · ±0.002 pH'], ['Electrode', 'flat-surface combination pH, BNC']]
   },
   SPO2: {
-    desc: 'MAX30102 pulse oximeter and heart-rate sensor breakout (e.g., SparkFun Qwiic / MH-ET LIVE MAX30102 module) - the heart rate + SpO2 reading. The fingertip (or forehead) rests on the optical window; integrated 660 nm red and 880 nm IR LEDs and a photodetector capture a reflective PPG. I2C address 0x57; the module carries its own 1.8 V core regulator and works from 3.3 V with 3.3 V I2C. Average current ~15 mA design (LED pulses up to 50 mA, covered by U1 800 mA + C9 22 µF). Raw red/IR samples go to the Jetson, which computes HR and SpO2 (ratio-of-ratios); this is a research/prototype optical sensor, not a certified medical oximeter. Supplied from V3V3_SENS (3.2993 V design at the pin) via J6.',
-    specs: [['Reads', 'Heart rate + SpO2 (reflective PPG)'], ['I2C address', '0x57 (MAX30102)'], ['VDD limit', '3.3 V module (1.8 V core on board)'], ['Pin voltage', '3.2993 V (design)'], ['Current', '15 mA avg design; ≤50 mA LED pulses'], ['LEDs', '660 nm red + 880 nm IR'], ['Note', 'raw optical sensor - algorithm on Jetson; not a medical-grade oximeter']]
+    desc: 'MAX30102 pulse oximeter and heart-rate sensor breakout (e.g., SparkFun Qwiic / MH-ET LIVE MAX30102 module) - the heart rate + SpO2 reading. The fingertip (or forehead) rests on the optical window; integrated 660 nm red and 880 nm IR LEDs and a photodetector capture a reflective PPG. I2C address 0x57; the module carries its own 1.8 V core regulator and works from 3.3 V with 3.3 V I2C. Average current ~15 mA (LED pulses up to 50 mA, covered by U1 800 mA + C9 22 µF). Raw red/IR samples go to the Jetson, which computes HR and SpO2 (ratio-of-ratios); this is a research/prototype optical sensor, not a certified medical oximeter. Supplied from V3V3_SENS (3.2993 V measured at the pin) via J6.',
+    specs: [['Reads', 'Heart rate + SpO2 (reflective PPG)'], ['I2C address', '0x57 (MAX30102)'], ['VDD limit', '3.3 V module (1.8 V core on board)'], ['Pin voltage', '3.2993 V (measured)'], ['Current', '15 mA avg (model); ≤50 mA LED pulses'], ['LEDs', '660 nm red + 880 nm IR'], ['Note', 'raw optical sensor - algorithm on Jetson; not a medical-grade oximeter']]
   }
 };
 
@@ -624,8 +625,8 @@ scene.add(psu);
   addPart('PS1', {
     name: 'PS1 · 19 V 65 W DC adapter (single input)', type: 'POWER SOURCE',
     short: 'PS1 · 19 V DC adapter (single input)',
-    desc: 'External 19 V DC power adapter (19 V 3.42 A, 65 W, 5.5 x 2.1 mm barrel) - the ONE power input of the whole handheld SkinShield device. Its barrel plug goes into J1 on the SIB; the SIB then feeds the Jetson J16 through J7, and makes the 5 V rail (U3 buck) for the 7-inch display (J8) and the 3.3 V sensor LDO U1 (SHT85, MLX90614, EZO-pH, MAX30102). The Jetson USB-C port is data/device/recovery only and cannot power the board. Design input 1.236 A at 19 V (23.5 W total).',
-    specs: [['Output', '19 V DC · 3.42 A (65 W)'], ['Design input', '1.236 A @ 19 V = 23.5 W total'], ['Connector', '5.5 x 2.1 mm barrel → SIB J1'], ['Loads', 'Jetson 15.2 W + display 7.3 W + sensors 0.08 W + SIB ≈ 0.9 W'], ['Single input', 'YES - feeds screen, sensors and board']]
+    desc: 'External 19 V DC power adapter (19 V 3.42 A, 65 W, 5.5 x 2.1 mm barrel) - the ONE power input of the whole handheld SkinShield device. Its barrel plug goes into J1 on the SIB; the SIB then feeds the Jetson J16 through J7, and makes the 5 V rail (U3 buck) for the 7-inch display (J8) and the 3.3 V sensor LDO U1 (SHT85, MLX90614, EZO-pH, MAX30102). The Jetson USB-C port is data/device/recovery only and cannot power the board. Measured input 1.232 A at 19 V (23.34 W total, MATLAB run 2026-12-28).',
+    specs: [['Output', '19 V DC · 3.42 A (65 W)'], ['Measured input', '1.232 A @ 19 V = 23.34 W total'], ['Connector', '5.5 x 2.1 mm barrel → SIB J1'], ['Loads', 'Jetson 14.80 W + display 7.19 W + sensor rail 0.08 W + LED 0.04 W + conversion loss ~0.9 W'], ['Single input', 'YES - feeds screen, sensors and board']]
   }, psu, { out: new THREE.Vector3(2.76, 0.78, 0) }, new THREE.Vector3(0, 2.9, 0));
 }
 
@@ -647,7 +648,7 @@ scene.add(cameraMod);
     name: 'CAM · Raspberry Pi Camera Module v2 (IMX219)', type: 'CAMERA',
     short: 'CAM · IMX219 camera (J20 CAM0)',
     desc: 'Raspberry Pi Camera Module v2 (Sony IMX219, 8 MP) for lesion imaging. The module has a 15-pin FFC connector and plugs into the Jetson 22-pin CSI-2 connector J20 (CAM0) through the 15-pin to 22-pin CSI adapter cable (shown as the ribbon). It draws 3.3 V from the J20 camera connector rail CAM_3V3 (camera connector budget 0.26 A; IMX219 ~0.15 A) - the Jetson makes that 3.3 V from the same single 19 V input. JetPack 6.x includes the IMX219 driver; enable CAM0 with jetson-io.py if needed. J21 (CAM1) stays free.',
-    specs: [['Sensor', 'Sony IMX219, 8 MP'], ['Link', '15-pin FFC → 22-pin J20 CAM0'], ['Supply', '3.3 V from J20 · 0.26 A budget'], ['Model load', '22 Ω → 0.150 A'], ['Design CAM_3V3', '3.2925 V @ 149.7 mA'], ['Driver', 'in JetPack 6.x (IMX219)']]
+    specs: [['Sensor', 'Sony IMX219, 8 MP'], ['Link', '15-pin FFC → 22-pin J20 CAM0'], ['Supply', '3.3 V from J20 · 0.26 A budget'], ['Model load', '22 Ω → 0.150 A'], ['Measured CAM_3V3', '3.2925 V @ 149.66 mA'], ['Driver', 'in JetPack 6.x (IMX219)']]
   }, cameraMod, {
     VDD: new THREE.Vector3(-1.25, 0.42, 0.95),
     GND: new THREE.Vector3(-1.25, 0.42, 0.5),
@@ -678,8 +679,8 @@ scene.add(display);
   addPart('DISP', {
     name: 'DISP · 7 in HDMI monitor 1024x600', type: 'DISPLAY',
     short: 'DISP · 7" HDMI display (1024x600)',
-    desc: '7-inch 1024x600 IPS monitor used to show the SkinShield UI. Video comes from Jetson DisplayPort J8 (DisplayPort 1.2, DP++) through a DP-to-HDMI adapter cable - the Orin Nano dev kit has no native HDMI port. Power comes from the SIB 5 V rail through J8 (net DISP_5V, 4.896 V at 1.469 A design, 1.5 A model): the display is fed from the same single 19 V input as the Jetson and the sensors, never from the Jetson 40-pin header.',
-    specs: [['Panel', '7 in · 1024 x 600'], ['Video in', 'HDMI ← DP 1.2 (DP++) adapter'], ['Power', '5 V from SIB J8 (U3 buck) · 1.469 A design'], ['Design DISP_5V', '4.896 V @ 1.469 A'], ['Jetson port', 'J8 DisplayPort 1.2 (no HDMI)'], ['Diagram scale', '0.75× (real panel 15.5 x 8.6 cm)']]
+    desc: '7-inch 1024x600 IPS monitor used to show the SkinShield UI. Video comes from Jetson DisplayPort J8 (DisplayPort 1.2, DP++) through a DP-to-HDMI adapter cable - the Orin Nano dev kit has no native HDMI port. Power comes from the SIB 5 V rail through J8 (net DISP_5V, 4.896 V at 1.469 A measured, 1.5 A model): the display is fed from the same single 19 V input as the Jetson and the sensors, never from the Jetson 40-pin header.',
+    specs: [['Panel', '7 in · 1024 x 600'], ['Video in', 'HDMI ← DP 1.2 (DP++) adapter'], ['Power', '5 V from SIB J8 (U3 buck) · 1.469 A measured'], ['Measured DISP_5V', '4.896 V @ 1.469 A'], ['Jetson port', 'J8 DisplayPort 1.2 (no HDMI)'], ['Diagram scale', '0.75× (real panel 15.5 x 8.6 cm)']]
   }, display, {
     V5: new THREE.Vector3(-7.9, 3.8, -0.6),
     GND: new THREE.Vector3(-7.9, 3.1, -0.6),
@@ -1142,13 +1143,14 @@ function wireMeta(wd) {
   };
   m.push(['Meaning', nm[wd.net] || ('sensor connection ' + wd.net)]);
   const volt = {
-    V19_JACK: '18.938 V (single input, 1.236 A = 23.5 W)', V19_SW: '18.913 V', V19_BUS: '18.852 V',
-    JET_19V: '18.812 V · 0.792 A (9-20 V, 4.2 A max)', V5_SYS: '4.955 V · 1.507 A (2.5 A max)', DISP_5V: '4.896 V · 1.469 A (1.5 A model)',
-    V3V3_SENS: '3.3000 V · 23.50 mA design (24.91 mA worst)', V3V3_JET: '3.3000 V', CAM_3V3: '3.2925 V · 149.7 mA (0.26 A budget)',
+    V19_JACK: '18.938 V (single input, 1.232 A = 23.34 W)', V19_SW: '18.852 V', V19_BUS: '18.790 V',
+    JET_19V: '18.751 V · 0.7895 A (9-20 V, 4.2 A max)', V5_SYS: '4.955 V · 1.506 A (2.5 A max)', DISP_5V: '4.896 V · 1.469 A (1.5 A model)',
+    V3V3_SENS: '3.3000 V · 23.51 mA measured (24.91 mA worst)', V3V3_JET: '3.3000 V', CAM_3V3: '3.2925 V · 149.7 mA (0.26 A budget)',
     GND: '0 V', SDA_JET: '3.299 V idle', SCL_JET: '3.299 V idle', SDA_SENS: '3.299 V idle', SCL_SENS: '3.299 V idle',
-    CSI: 'J20 CAM0 · 22-pin', DP: 'J8 DisplayPort 1.2 (DP++)', PH_ELEC: 'pH electrode signal (BNC coax)'
+    CSI: 'J20 CAM0 · 22-pin', DP: 'J8 DisplayPort 1.2 (DP++)', PH_ELEC: 'pH electrode signal (BNC coax)',
+    SHT_VDD: '3.2999 V', MLX_VDD: '3.2999 V', PH_VDD: '3.2998 V', SPO2_VDD: '3.2993 V', LED_A: '2.0 V (LED1 forward-drop model)'
   };
-  if (volt[wd.net]) m.push(['Design value', volt[wd.net]]);
+  if (volt[wd.net]) m.push(['Measured value', volt[wd.net]]);
   if (wd.kind === 'harness') m.push(['Cable', 'harness wire ' + (wd.idx + 1) + ' of 4 (J2 → Jetson 40-pin)']);
   if (wd.kind === 'sensorcable') m.push(['Cable', 'sensor cable wire ' + (wd.idx + 1) + ' of 4 (J3-J6 → sensor board)']);
   if (wd.kind === 'trace') m.push(['Type', 'SIB PCB trace']);

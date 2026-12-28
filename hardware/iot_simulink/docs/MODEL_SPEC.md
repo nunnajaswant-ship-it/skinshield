@@ -1,14 +1,14 @@
 # SkinShield IoT Sensor Wing - Model Specification (v5 handheld: single 19 V input, small I2C sensors)
 
-Date: 2026-12-27
-Tools: MATLAB R2026a Update 3, Simulink, Simscape, Simscape Electrical (target build host:
+Date: 2026-12-27 (v5), MATLAB run 2026-12-28
+Tools: MATLAB R2026a Update 3, Simulink, Simscape, Simscape Electrical (build host:
 DESKTOP-CKOCKQL). Run scripts in `scripts/`, results in `results/`.
 
-> STATUS 2026-12-27: v5 design complete in the 3D circuit, BOM and these docs. The MATLAB
-> tunnel to the college PC is offline, so `scripts/` / `.slx` still implement v3 and
-> `results/` still holds the v1 run. Values in section 4 are nodal-check design values of
-> the v5 netlist. When MATLAB is back: sync the Simulink builder to this spec, run
-> `run_all`, regenerate `results/` and the schematic PNG.
+> STATUS 2026-12-28: v5 is synced and simulated. `scripts/build_hardware_circuit_model.m`
+> and `scripts/run_all.m` implement this spec; `matlab -batch "run_all; snap_model"` on
+> DESKTOP-CKOCKQL finished with RUN_ALL_OK 49/49 checks (2026-12-28 10:04), rebuilt the
+> three `.slx` models and regenerated `results/` (results.json, summary.md, figures,
+> model_hardware_circuit.png). Values in section 4 are measured values from that run.
 
 ## 1. Scope
 
@@ -78,7 +78,7 @@ JETSON HOST PORTS
 | Jetson board load | resistor | 23.75 ohm | 0.8 A at 19 V = 15.2 W |
 | J8 + display lead | resistor | 0.04 ohm | to DISP_5V |
 | DISP | resistor | 3.333333 ohm | 1.5 A at 5 V |
-| U1 LDO | subsystem | 3.3 V source + 0.05 ohm; Rq 1000 ohm IN-GND; Rpass 68 ohm IN-OUT | load 23.5 mA, input 29.3 mA |
+| U1 LDO | subsystem | 3.3 V source + 0.05 ohm; Rq 1000 ohm IN-GND; Rpass 70.4 ohm IN-OUT | pass 70.4 ohm = (V5_SYS - 3.3 V) / 23.5 mA; rail 23.51 mA, input 28.46 mA |
 | R_LED + LED1 | resistor + diode | 330 ohm + 2.0 V drop | ~9 mA |
 | Rpu_* | resistor | 4700 ohm | 4 I2C pull-ups (A and B side, SDA and SCL) |
 | Rs_* | resistor | 33 ohm | series protection SDA/SCL |
@@ -91,49 +91,58 @@ JETSON HOST PORTS
 | MAX30102 | subsystem | 220 ohm | 15 mA average at 3.3 V (LED pulses <=50 mA not modelled separately) |
 | CAM | subsystem | 22 ohm | 0.150 A at 3.3 V from Jetson J20 |
 
-## 4. Design values (nodal check of the v5 netlist)
+## 4. Measured values (MATLAB R2026a Update 3 run, 2026-12-28 10:04, 49/49 checks)
 
-- 19 V single input: V19_JACK 18.938 V, V19_SW 18.913 V, V19_BUS 18.852 V; I = 1.236 A
-  (23.5 W total). F1 drop 0.062 V (1.236 A < 3 A hold).
-- Jetson JET_19V 18.812 V @ 0.792 A (15.2 W model).
-- V5_SYS 4.955 V @ 1.507 A source current (7.54 W out, 8.37 W in, 0.444 A at 19 V);
-  DISP_5V 4.896 V @ 1.469 A; LED 9.0 mA; U1 input 29.3 mA.
-- V3V3_SENS 3.3000 V; load 23.50 mA (SHT85 1.5 + MLX90614 2.0 + EZO-pH 5.0 + MAX30102
-  15.0 mA + pull-ups/leaks); worst case 24.91 mA (both I2C lines low); U1 dissipation
-  41.2 mW; V3V3_JET 3.3000 V (3.6 uA).
+- 19 V single input: V19_JACK 18.9384 V, V19_BUS 18.7905 V; I = 1.2322 A (23.34 W
+  total). Drop J1+SW1+F1 = 0.1479 V; F1 drop 0.0616 V (1.2322 A < 3 A hold).
+- Jetson JET_19V 18.7511 V @ 0.7895 A (14.80 W; 0.8 A / 15.2 W board-load model).
+- V5_SYS 4.9548 V @ 1.5062 A source current (7.46 W out, 8.32 W in, 0.4427 A at 19 V,
+  89.7 % model efficiency); DISP_5V 4.8961 V @ 1.4688 A; LED 8.95 mA; U1 input 28.46 mA
+  (pass 23.51 mA + quiescent 4.955 mA).
+- V3V3_SENS 3.3000 V; rail current 23.506 mA (sensor boards 23.496 mA: SHT85 1.5 +
+  MLX90614 2.0 + EZO-pH 5.0 + MAX30102 15.0 mA, plus pull-up/U2 0.010 mA); worst case
+  24.910 mA (both I2C lines low); U1 dissipation 63.45 mW total (pass 38.90 mW +
+  quiescent 24.55 mW); V3V3_JET 3.3000 V (3.6 uA).
 - Sensor VDD pins: SHT85 3.2999 V, MLX90614 3.2999 V, EZO-pH 3.2998 V, MAX30102 3.2993 V.
 - I2C idle high: SDA_JET 3.2992 V, SCL_JET 3.2992 V, SDA_SENS 3.2992 V, SCL_SENS 3.2992 V;
-  rise time 0.788 us (4.7 k / 200 pF, limit 1.0 us).
-- Camera CAM_3V3 3.2925 V @ 149.7 mA (0.26 A camera-connector budget).
+  rise time 0.7878 us (formula 0.7965 us, 1.09 % difference; 4.7 k / 200 pF, limit 1.0 us).
+- Camera CAM_3V3 3.2925 V @ 149.66 mA (0.26 A camera-connector budget).
+- Data path: 31 packets; max errors in the stable windows roomT 0.1 C, roomRH 0.75 %,
+  bodyT 0.1 C, lesionT 0.2 C, perilesional/contralateral 0.18 C, delta T 0.24/0.32 C,
+  pH 0.02, delta pH 0.03, HR 2 bpm, SpO2 1 %; all valid from t >= 2 s; delta fields exact;
+  I2C utilisation 0.252 %; worst-case packet latency 533.1 ms.
 
 ## 5. Limits checked
 
-| Limit | Source | Check |
+| Limit | Source | Check (measured) |
 |---|---|---|
-| Jetson J16 9-20 V, 4.2 A max | NVIDIA carrier board spec | 18.812 V @ 0.792 A |
+| Jetson J16 9-20 V, 4.2 A max | NVIDIA carrier board spec | 18.751 V @ 0.7895 A |
 | Jetson 40-pin pin 2 5 V 0.5 A max | NVIDIA Table 5-3 | not connected |
 | Jetson 40-pin pin 1 3.3 V 0.1 A max | NVIDIA Table 5-3 | 3.6 uA |
-| Camera connector 3.3 V 0.26 A max | NVIDIA Table 5-3 | 149.7 mA |
+| Camera connector 3.3 V 0.26 A max | NVIDIA Table 5-3 | 149.66 mA |
 | USB-A 0.5 A per stacked connector | NVIDIA Table 5-3 | all four free |
-| Display 5 V +-5 % | 7 in monitor 5 V input | 4.896 V (2.1 % low) |
-| U3 5 V 2.5 A max | D24V22F5 | 1.507 A (60 %) |
-| F1 3 A hold | PTC 30 V class | 1.236 A (41 %) |
+| Display 5 V +-5 % | 7 in monitor 5 V input | 4.8961 V (2.1 % low) |
+| U3 5 V 2.5 A max | D24V22F5 | 1.5062 A (60 %) |
+| F1 3 A hold | PTC 30 V class | 1.2322 A (41 %) |
 | SHT85 VDD 2.15-5.5 V, 1.5 mA max | datasheet | 3.2999 V, 1.5 mA |
 | MLX90614 3 V VDD 2.6-3.6 V, 2.0 mA max | datasheet | 3.2999 V, 2.0 mA |
-| EZO-pH VDD 3.3-5.0 V, 10 mA budget | EZO-pH documentation | 3.2998 V, 5 mA design |
+| EZO-pH VDD 3.3-5.0 V, 10 mA budget | EZO-pH documentation | 3.2998 V, 5.0 mA |
 | MAX30102 3.3 V module, LED pulses <=50 mA | MAX30102 module documentation | 3.2993 V; 15 mA avg, C7 10 uF + C9 22 uF + 800 mA LDO cover pulses |
 | I2C rise time <= 1.0 us | 100 kHz Standard-mode | 0.788 us |
 | I2C addresses unique | - | 0x44, 0x5A, 0x57, 0x63 |
 
-## 6. Data path and protocol budget (unchanged)
+## 6. Data path and protocol budget (model unchanged; re-run and passing 2026-12-28)
 
 - `SkinShield_DataPath.slx`: Ts 0.25 s, 30 s, baseline -> cellulitis; 31 packets of 16
-  skinshield.iot.v1 fields + 6 status; all fields in tolerance in the stable windows;
-  exact delta propagation. Body temperature is a manual-entry channel (operator's own
-  thermometer); pH comes from the EZO-pH at ~1-2 Hz; SHT85/MLX90614/MAX30102 at 1 Hz.
+  skinshield.iot.v1 fields + 6 status; all 16 fields inside tolerance in the stable
+  windows (max |error| values in section 4); exact delta propagation; valid from t >= 2 s.
+  Body temperature is a manual-entry channel (operator's own thermometer); pH comes from
+  the EZO-pH at ~1-2 Hz; SHT85/MLX90614/MAX30102 at 1 Hz. Hydration fields (14-16) remain
+  in the unchanged 16-field packet schema/model as optional channels; the hydration
+  sensor itself was removed from the device in v5 and these fields are unused.
 - Protocol: I2C 100 kHz, SHT85 10 bytes + MLX90614 3x6 bytes = 252 bits = 2.52 ms/cycle
   (0.252 %); UART 9600 8N1 15-byte line = 15.6 ms at 2 Hz; BLE interval 30 ms; worst
-  packet latency 533 ms < 1 s.
+  packet latency 533.1 ms < 1 s (PB-1, PB-2 pass).
 
 ## 7. Assumptions
 
