@@ -83,6 +83,39 @@ Header orientation: pin 1 is the 3.3 V pin at the corner of the 40-pin header ma
 white dot / square pad on the carrier board; odd pins (1, 3, 5, ...) run along one row and
 even pins (2, 4, 6, ...) along the other. Count from pin 1 - do not guess.
 
+### 3.0 The 4 pull-up resistors - one rule for all four
+
+![resistor placement](resistor_placement.png)
+
+*(picture: `resistor_placement.png` - breadboard anatomy, a worked example with R_DHT, and
+the table below)*
+
+A pull-up resistor connects a **signal column** to the **+ rail (3V3)**. Every one of the
+four resistors follows the same rule:
+
+> **Leg 1** -> any free hole in the **same column strip as the sensor's data leg** (rows
+> A-E of that column; the guide uses **row D**, the sensor leg is in row E of the same
+> column). **Leg 2** -> any free hole of the **+ rail** (the red-line strip; the column in
+> the table is just a tidy spot next to the resistor). A resistor has **no polarity** -
+> either leg can go either way. **No wire from the resistor to the sensor is needed**: the
+> 5 holes of a column strip are already joined inside the breadboard, and the whole rail
+> strip is one net.
+
+| Resistor | Value (colour bands) | Sensor data leg it pulls up (row E) | **Leg 1 -> same column strip (use row D)** | **Leg 2 -> + rail hole** |
+|---|---|---|---|---|
+| **R_DHT** | 10 kΩ (brown-black-orange-gold) | DHT11 **DATA** - col 7 (row E) | **col 7, row D** | **+ rail col 9** |
+| **R_SDA** | 4.7 kΩ (yellow-violet-red-gold) | MAX30100 **SDA** - col 28 (row E) | **col 28, row D** | **+ rail col 30** |
+| **R_SCL** | 4.7 kΩ (yellow-violet-red-gold) | MAX30100 **SCL** - col 27 (row E) | **col 27, row D** | **+ rail col 32** |
+| **R_DQ** | 4.7 kΩ (yellow-violet-red-gold) | DS18B20 **DQ** - col 40 (row E) | **col 40, row D** | **+ rail col 43** |
+
+- Columns count 1 ... 63 from the **left end** of the breadboard (same numbering as the 3D
+  scene: click the breadboard or any resistor there, or press the **Pull-ups** view).
+- 1/2 W resistors: body is about 9-10 mm long - bend the long legs down; the body sits
+  above the board. Do **not** put both legs in the same column strip (that shorts the
+  resistor), leg 2 into a column strip (must be the + rail), or leg 1 into the - rail.
+- In the 3D, click a resistor: the panel's **Legs** line reads e.g. `col 7 row D → + rail
+  col 9` and the pin table shows `1 DHT_DATA → DHT11.DATA` and `2 V3V3 → BB.P9`.
+
 ### 3.1 Breadboard rails (top of the board)
 
 - Breadboard top **+ rail** (red line) = 3V3. Top **- rail** (blue line) = GND.
@@ -181,10 +214,11 @@ build keep the idle level at 2.56 V (>= 2.31 V Jetson VIH) - do not omit them.
 ```
 POC_SPEC.md                      design spec: pin map, wire list, breadboard placement, model
 README.md                        this file (wiring guide + measured results)
-BOM/SkinShield_POC_Build_of_Materials.xlsx   18 BOM items + Readings, Power Budget, Jetson 40-pin, Wire List, Circuit Map
-3d_circuit/index.html            interactive 3D reference circuit (16 parts, 33 wires, measured-values card)
+resistor_placement.png           annotated diagram: how to plug the 4 pull-up resistors (rule + table)
+BOM/SkinShield_POC_Build_of_Materials.xlsx   18 BOM items + Readings, Power Budget, Jetson 40-pin, Wire List, Circuit Map, Substitutions
+3d_circuit/index.html            interactive 3D reference circuit (16 parts, 33 wires, measured-values card; "Pull-ups" view)
 3d_circuit/src/main.js           three.js scene
-3d_circuit/screenshots/          18 Playwright screenshots
+3d_circuit/screenshots/          23 Playwright screenshots (incl. pullups.png and r_dht / r_sda / r_scl / r_dq close-ups)
 simulink/scripts/                build_poc_circuit_model.m, build_poc_i2c_model.m, build_poc_datapath_model.m, run_all_poc.m, snap_poc_model.m
 simulink/results/                results.json, summary.md, 4 figures, model_poc_circuit.png
 simulink/data/                   port_map.csv, sensor_specs.csv

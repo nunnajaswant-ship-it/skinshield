@@ -25,8 +25,10 @@ Then open <http://127.0.0.1:8124/index.html> in a browser, or double-click
 - Click a **wire**: the wire and both endpoint parts are highlighted, animated dots flow
   from FROM -> TO, and the panel shows FROM / TO, net, measured value and wire type.
 - **Esc** or the X clears the selection.
-- Toolbar views: Overview, Power, DHT11, I²C MAX30100, DS18B20, Jetson, Display;
-  Labels toggle; **Measured values** opens the measured-values card (MATLAB run).
+- Toolbar views: Overview, Power, DHT11, I²C MAX30100, DS18B20, **Pull-ups**, Jetson,
+  Display; Labels toggle; **Measured values** opens the measured-values card (MATLAB run).
+  The **Pull-ups** view frames all four pull-up resistors; click each resistor to see its
+  "Legs" line (e.g. `col 7 row D -> + rail col 9`) and pin table.
 - Labels: major parts always labelled; resistors/caps labelled when zoomed in or on
   hover/selection. Overlapping labels are auto-hidden.
 
@@ -88,9 +90,10 @@ index.html            page, UI, CSS, import map
 start_3d_viewer.bat   one-click local server + browser
 src/main.js           three.js scene: geometry, pins, wires, labels, picking, panels
 vendor/               three.module.js (r170) + OrbitControls.js
-screenshots/          18 Playwright captures: overview, power, dht, i2c, ds, jetson, media,
-                      max_selected, dht_selected, ds_selected, jetson_selected, bb_selected,
-                      wire_3v3, wire_sda, wire_dq, wire_hdmi, wire_ps5v, verify
+screenshots/          23 Playwright captures: overview, power, dht, i2c, ds, pullups, jetson,
+                      media, max_selected, dht_selected, ds_selected, jetson_selected,
+                      bb_selected, wire_3v3, wire_sda, wire_dq, wire_hdmi, wire_ps5v,
+                      verify, r_dht, r_sda, r_scl, r_dq (resistor close-ups with panels)
 ```
 
 ## Limits
