@@ -1,0 +1,165 @@
+# SkinShield POC v1 - bench proof of concept on the Jetson Nano (parts in hand)
+
+Date: 2026-12-29. Proof-of-concept build that wires the parts on the bench end to end:
+**Jetson Nano** + **DHT11** + **MAX30100** + **DS18B20** + breadboard, jumpers, resistors and
+capacitors, with the **college PC monitor** as the screen and the **Jetson's own 5 V 4 A
+adapter** as the only power input. Every connection is in the 3D circuit
+(`3d_circuit/index.html`), in the BOM (`BOM/SkinShield_POC_Build_of_Materials.xlsx`) and in
+the Simulink models (`simulink/`).
+
+STATUS 2026-12-29: **MATLAB R2026a verification PASSED - run_all_poc 35/35 checks** on
+DESKTOP-CKOCKQL (3 .slx rebuilt, results + schematic PNG regenerated). 3D circuit validated
+with Playwright (16 parts, 33 wires, 0 errors, no UI overlaps at 1366x768 / 1600x1000 /
+1920x1080, 18 screenshots).
+
+## 1. What the POC proves
+
+| Reading (SkinShield list) | POC part in hand | Jetson Nano 40-pin pin | Measured (Simulink) |
+|---|---|---|---|
+| Room temperature + room humidity | DHT11 module (VCC col 6, DATA col 7, GND col 8) | pin 7 = GPIO9 (tegra-gpio line 216) | VDD 3.2994 V, 2.50 mA; DATA idle 3.2995 V |
+| Skin temperature - lesion, perilesional, contralateral | DS18B20 (GND col 39, DQ col 40, VDD col 41) - one contact probe moved over the 3 spots | pin 11 = GPIO (tegra-gpio line 50) | VDD 3.2995 V, 1.50 mA; DQ idle 3.2995 V |
+| Heart rate + SpO2 | MAX30100 module (VIN 25, GND 26, SCL 27, SDA 28; INT 29 nc) | pin 3 = I2C1 SDA, pin 5 = I2C1 SCL (`/dev/i2c-1`, addr 0x57) | VIN 3.2993 V, 5.00 mA avg; SDA/SCL idle 2.558 V; I2C rise 0.596 us |
+| Body temperature | manual entry (your own thermometer) - no device part | - | data-path channel, valid from t = 1 s |
+| UI display | college PC monitor (HDMI; own mains power) | HDMI port | 31 packets, 1 Hz, all in tolerance |
+| Power | Jetson 5 V 4 A adapter -> DC barrel jack (J48 fitted) | pin 1 = 3V3 out, pin 6 = GND | 3V3 rail 3.2995 V at 9.31 mA |
+
+Not in this POC (they stay in the full v5 handheld design): skin surface pH (EZO-pH board +
+flat electrode), lesion image (IMX219 camera on CSI), dedicated 7-inch display. The parts
+for those are not on the bench.
+
+## 2. Parts (18 BOM items - see BOM/SkinShield_POC_Build_of_Materials.xlsx)
+
+Jetson Nano Dev Kit (JETSON) · 5 V 4 A adapter (PS5V) · college PC monitor (MON) · mains
+socket (SOCKET, reference) · breadboard 830 (BB) · DHT11 module · MAX30100 module · DS18B20
+· R_DHT 10 k · R_SDA 4.7 k · R_SCL 4.7 k · R_DQ 4.7 k · C1 100 uF/10 V electrolytic · C2,
+C3, C4 100 nF ceramic · HDMI cable (W_HDMI) · jumper wires, M-M, 30 pieces (W_JUMPERS).
+
+## 3. Wiring guide (follow in this order)
+
+Safety first: the Jetson 40-pin header is **3.3 V logic and NOT 5 V tolerant** - never feed
+5 V into pins 3, 5, 7 or 11. The sensors are powered from pin 1 (3.3 V), not from 5 V.
+Make all jumper connections with the Jetson **powered off and unplugged**. The monitor
+keeps its own mains cord; unplug the college PC video cable from the monitor first.
+
+Header orientation: pin 1 is the 3.3 V pin at the corner of the 40-pin header marked with a
+white dot / square pad on the carrier board; odd pins (1, 3, 5, ...) run along one row and
+even pins (2, 4, 6, ...) along the other. Count from pin 1 - do not guess.
+
+### 3.1 Breadboard rails (top of the board)
+
+- Breadboard top **+ rail** (red line) = 3V3. Top **- rail** (blue line) = GND.
+- Jumper: Jetson **pin 1 (3V3)** -> **+ rail hole column 3** (red wire).
+- Jumper: Jetson **pin 6 (GND)** -> **- rail hole column 3** (black/grey wire).
+- Rail bridge jumpers: **+ rail col 31 -> col 33** and **- rail col 31 -> col 33** (needed on
+  boards whose rails are split in the middle; harmless on continuous rails).
+
+### 3.2 DHT11 module (columns 6, 7, 8 - row E)
+
+Legs (row E): **VCC -> col 6**, **DATA -> col 7**, **GND -> col 8**.
+- Jumper: VCC (col 6 strip, row A) -> **+ rail col 6**.
+- Jumper: GND (col 8 strip) -> **- rail col 8**.
+- Jumper: Jetson **pin 7** -> **col 7 row A** (DHT11 DATA strip).
+- **R_DHT 10 k**: leg 1 -> **col 7 row D**; leg 2 -> **+ rail col 9**.
+- **C3 100 nF**: + leg -> **+ rail col 10**; - leg -> **- rail col 10**.
+
+### 3.3 MAX30100 module (columns 25-29 - row E)
+
+Legs (row E): **VIN -> col 25**, **GND -> col 26**, **SCL -> col 27**, **SDA -> col 28**,
+**INT -> col 29 (leave unconnected)**.
+- Jumper: VIN (col 25 strip) -> **+ rail col 25**.
+- Jumper: GND (col 26 strip) -> **- rail col 26**.
+- Jumper: Jetson **pin 3 (I2C1 SDA)** -> **col 28 row A** (MAX30100 SDA strip).
+- Jumper: Jetson **pin 5 (I2C1 SCL)** -> **col 27 row A** (MAX30100 SCL strip).
+- **R_SDA 4.7 k**: leg 1 -> **col 28 row D**; leg 2 -> **+ rail col 30**.
+- **R_SCL 4.7 k**: leg 1 -> **col 27 row D**; leg 2 -> **+ rail col 32**.
+- **C2 100 nF**: + leg -> **+ rail col 34**; - leg -> **- rail col 34**.
+
+### 3.4 DS18B20 (columns 39, 40, 41 - row E)
+
+Legs (row E, TO-92 flat side facing you, legs down: 1 GND, 2 DQ, 3 VDD - or the waterproof
+probe: black GND, yellow DQ, red VDD): **GND -> col 39**, **DQ -> col 40**, **VDD -> col 41**.
+- Jumper: GND (col 39 strip) -> **- rail col 39**.
+- Jumper: VDD (col 41 strip) -> **+ rail col 41**.
+- Jumper: Jetson **pin 11** -> **col 40 row A** (DS18B20 DQ strip).
+- **R_DQ 4.7 k**: leg 1 -> **col 40 row D**; leg 2 -> **+ rail col 43**.
+- **C4 100 nF**: + leg -> **+ rail col 45**; - leg -> **- rail col 45**.
+
+### 3.5 Bulk capacitor and power
+
+- **C1 100 uF / 10 V**: **+ leg -> + rail col 50**, **- leg (striped side) -> - rail col 50**.
+- 5 V 4 A adapter barrel plug -> Jetson **DC barrel jack**, with the **J48 jumper fitted**
+  (barrel jack selected; do not also connect micro-USB power).
+
+### 3.6 Display
+
+- HDMI cable: Jetson **HDMI** -> college PC monitor HDMI input. Monitor mains cord stays in
+  the wall socket.
+
+All 33 wires with exact from/to pin names: BOM sheet **Wire List** and
+`simulink/data/port_map.csv`.
+
+## 4. Bring-up checks (after wiring, power off first)
+
+1. Visual: + rail to GND must NOT be a short. C1 polarity: striped leg to the - rail.
+2. Power on the Jetson (adapter). Measure with a multimeter if available: **3V3 rail ~3.3 V**
+   (pin 1), **SDA/SCL idle ~2.5-3.3 V**, **DHT_DATA and DQ idle ~3.3 V**.
+3. I2C: `sudo i2cdetect -y -r 1` -> the MAX30100 answers at **0x57** (if `i2cdetect` is
+   missing: `sudo apt install i2c-tools`).
+4. DHT11: data on GPIO9 (Jetson pin 7) - sysfs gpio **216** / Jetson.GPIO BCM 4.
+5. DS18B20: 1-Wire data on pin 11 - sysfs gpio **50** / Jetson.GPIO BCM 17 (w1-gpio or a
+   bit-banged 1-Wire driver; 4.7 k pull-up already fitted).
+6. Monitor: shows the Jetson desktop / POC UI on the college PC monitor.
+
+If the MAX30100 does not answer: check SDA/SCL are not swapped (pin 3 = SDA, pin 5 = SCL),
+VIN/GND on cols 25/26 and the module LED. On GY-MAX30100 boards the on-board SDA/SCL
+pull-ups go to the module's 1.8 V rail; the external R_SDA / R_SCL 4.7 k to 3V3 in this
+build keep the idle level at 2.56 V (>= 2.31 V Jetson VIH) - do not omit them.
+
+## 5. Measured results (MATLAB R2026a Update 3, DESKTOP-CKOCKQL, 2026-12-29 10:46)
+
+`matlab -batch "run_all_poc; snap_poc_model"` -> **RUN_ALL_POC_OK 35/35 checks passed**.
+
+- 3V3 rail V3V3 (Jetson pin 1): **3.2995 V, 9.313 mA** total - design budget 50 mA.
+  DHT11 VDD 3.2994 V / 2.500 mA; MAX30100 VIN 3.2993 V / 4.999 mA avg; DS18B20 VDD
+  3.2995 V / 1.500 mA; pull-ups 0.316 mA (SDA 0.158 + SCL 0.158).
+- Idle highs: SDA 2.558 V, SCL 2.558 V (>= 2.31 V Jetson VIH) - worst case with the
+  GY-MAX30100 1.8 V internal pull-ups; DHT_DATA 3.2995 V; DQ 3.2995 V.
+- GND rail shift (pin 6 return) 0.466 mV; 50 mA MAX30100 LED pulse droop 5.00 mV;
+  I2C pull-up low sink 0.702 mA (<= 3 mA IOL).
+- I2C rise time (4.7 k, 150 pF): **0.596 us** <= 1.0 us (100 kHz Standard-mode). 400 kHz
+  Fast-mode (0.3 us) is NOT met -> run the bus at **100 kHz**.
+- 1 s cycle: DS18B20 750 ms + DHT11 read 25 ms + FIFO read 2 ms = 777 ms; I2C load for
+  MAX30100 FIFO streaming (100 sps, poll 10 Hz) 3.78 % of the 100 kHz bus.
+- Data path: 31 packets (1 Hz, 30 s, baseline -> cellulitis); max errors roomT 1 C,
+  RH 1 %, bodyT 0.1 C, skin T 0.14-0.18 C, dT 0.26-0.31 C, HR 2 bpm, SpO2 1 %;
+  all packets valid (allOk=1) from t >= 2 s; delta fields exact.
+
+## 6. Files
+
+```
+POC_SPEC.md                      design spec: pin map, wire list, breadboard placement, model
+README.md                        this file (wiring guide + measured results)
+BOM/SkinShield_POC_Build_of_Materials.xlsx   18 BOM items + Readings, Power Budget, Jetson 40-pin, Wire List, Circuit Map
+3d_circuit/index.html            interactive 3D reference circuit (16 parts, 33 wires, measured-values card)
+3d_circuit/src/main.js           three.js scene
+3d_circuit/screenshots/          18 Playwright screenshots
+simulink/scripts/                build_poc_circuit_model.m, build_poc_i2c_model.m, build_poc_datapath_model.m, run_all_poc.m, snap_poc_model.m
+simulink/results/                results.json, summary.md, 4 figures, model_poc_circuit.png
+simulink/data/                   port_map.csv, sensor_specs.csv
+simulink/docs/MODEL_SPEC.md      POC model specification (architecture, values, measured results, limits)
+simulink/SkinShield_POC_*.slx    the 3 models rebuilt by the run
+```
+
+## 7. Notes and limits
+
+- DHT11 is a hobby-grade sensor (+-2 C, +-5 %RH, 1 C / 1 %RH resolution, 1 Hz) - good enough
+  to prove room temperature / humidity acquisition, not a reference instrument.
+- MAX30100 + the Jetson algorithm is a prototype optical HR/SpO2 path, not a certified
+  oximeter. The red/IR LEDs pulse at up to 50 mA; the 3V3 rail droop during a 50 mA pulse
+  is 5 mV (C1 100 uF covers it at the breadboard).
+- DS18B20 is a contact thermometer (skin contact, flat side / probe tip): it measures skin
+  surface temperature where it touches, one spot at a time (move it lesion -> perilesional
+  -> contralateral).
+- The 3D scene and the Simulink model use the same net names, wire IDs and breadboard
+  columns (see port_map.csv). If the wiring changes, update port_map.csv, the BOM and
+  `3d_circuit/src/main.js` together.

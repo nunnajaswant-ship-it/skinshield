@@ -2,6 +2,11 @@
 
 SkinShield runs on a commodity edge board with a camera, a microphone and four skin/environment sensors.
 
+> **Bench POC v1 (2026-12-29)** - proof of concept with the parts in hand: Jetson Nano Dev Kit
+> (own 5 V 4 A adapter, J48 fitted) + DHT11 (room T/RH) + MAX30100 (HR + SpO2, I2C) + DS18B20
+> (skin T, 1-Wire) on a breadboard + college PC monitor on HDMI; Simulink run 35/35 checks.
+> See [poc/README.md](poc/README.md) (wiring guide, 3D circuit, BOM, Simulink).
+
 ## Board
 
 | Item | Specification |

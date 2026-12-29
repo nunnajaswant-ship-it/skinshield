@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SkinShield · POC v1 — 3D Bench Circuit on the Jetson Nano</title>
+<style>
+  :root {
+    --bg: #070d16;
+    --panel: rgba(10, 18, 30, 0.86);
+    --panel-solid: #0b1624;
+    --line: rgba(140, 170, 205, 0.22);
+    --text: #e8eef7;
+    --muted: #93a4ba;
+    --accent: #ffb020;
+    --accent-2: #4ea8ff;
+    --ok: #46d39a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif; }
+  #app { position: fixed; inset: 0; }
+  #app canvas { display: block; outline: none; }
+
+  .ui { position: fixed; z-index: 20; }
+  .glass { background: var(--panel); backdrop-filter: blur(9px); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 12px 40px rgba(0,0,0,0.45); }
+
+  /* header */
+  #hdr { top: 14px; left: 16px; padding: 12px 16px; max-width: 660px; }
+  #hdr .brand { font-size: 12px; letter-spacing: 0.16em; color: var(--accent); font-weight: 700; text-transform: uppercase; }
+  #hdr h1 { margin: 3px 0 2px; font-size: 20px; font-weight: 650; letter-spacing: 0.2px; }
+  #hdr p { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+
+  /* toolbar */
+  #tools { top: 14px; right: 16px; display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; max-width: 640px; }
+  .btn { appearance: none; border: 1px solid var(--line); background: rgba(14, 24, 38, 0.8); color: var(--text); padding: 7px 10px; border-radius: 9px; font-size: 12px; cursor: pointer; white-space: nowrap; }
+  .btn:hover { border-color: rgba(255,176,32,0.6); color: #fff; }
+  .btn.active { border-color: var(--accent); background: rgba(255,176,32,0.14); }
+
+  /* side panel */
+  #panel { top: 78px; right: 16px; width: 340px; max-height: calc(100vh - 100px); overflow: auto; padding: 14px 15px; display: none; }
+  #panel.open { display: block; }
+  #panel .badge { display: inline-block; font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; background: rgba(255,176,32,0.16); color: var(--accent); border: 1px solid rgba(255,176,32,0.35); font-weight: 700; }
+  #panel .badge.wire { background: rgba(78,168,255,0.15); color: var(--accent-2); border-color: rgba(78,168,255,0.35); }
+  #panel h2 { margin: 8px 0 4px; font-size: 17px; line-height: 1.25; }
+  #panel p.desc { margin: 6px 0 10px; color: #c6d3e3; font-size: 13px; line-height: 1.5; }
+  #panel .sub { color: var(--muted); font-size: 12px; margin: 0 0 8px; }
+  #panel table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 4px; }
+  #panel th { text-align: left; color: var(--muted); font-weight: 600; padding: 5px 6px; border-bottom: 1px solid var(--line); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; }
+  #panel td { padding: 5px 6px; border-bottom: 1px solid rgba(140,170,205,0.10); vertical-align: top; }
+  #panel td.k { color: var(--muted); white-space: nowrap; }
+  #panel .net-pill { display: inline-block; padding: 1px 6px; border-radius: 5px; background: rgba(255,255,255,0.05); font-family: Consolas, monospace; font-size: 11.5px; }
+  #panel .wire-end { font-size: 13px; margin: 4px 0; }
+  #panel .wire-end b { color: var(--accent); }
+  #panel .close { float: right; cursor: pointer; color: var(--muted); border: none; background: none; font-size: 16px; line-height: 1; padding: 2px 4px; }
+  #panel .close:hover { color: #fff; }
+
+  /* legend */
+  #legend { left: 16px; bottom: 16px; padding: 10px 12px; font-size: 11px; max-width: 430px; }
+  #legend .lg-title { color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; font-size: 10px; margin-bottom: 6px; font-weight: 700; }
+  #legend .row { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+  #legend .it { display: inline-flex; align-items: center; gap: 5px; color: #c6d3e3; }
+  #legend .sw { width: 14px; height: 4px; border-radius: 2px; display: inline-block; }
+
+  /* hint + status */
+  #hint { left: 50%; bottom: 16px; transform: translateX(-50%); padding: 7px 14px; font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+  #hint b { color: #d8e3f0; font-weight: 600; }
+  #status { right: 16px; bottom: 16px; padding: 7px 12px; font-size: 11.5px; }
+  #status .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); margin-right: 6px; }
+
+  /* labels */
+  #labels { position: fixed; inset: 0; pointer-events: none; z-index: 10; overflow: hidden; }
+  .lab { position: absolute; left: 0; top: 0; transform: translate(-50%, -100%); font-size: 11px; color: #dfe9f5; background: rgba(6, 13, 22, 0.74); border: 1px solid rgba(130, 160, 195, 0.28); border-radius: 6px; padding: 2px 6px; white-space: nowrap; pointer-events: none; letter-spacing: 0.01em; will-change: transform; }
+  .lab.small { font-size: 10px; opacity: 0.9; color: #c7d4e4; }
+  .lab.hidden { display: none; }
+  .lab.hl { border-color: var(--accent); color: #fff; background: rgba(40, 30, 5, 0.9); }
+
+  /* verification card */
+  #verifyCard { left: 16px; top: 190px; padding: 12px 14px; width: 380px; display: none; max-height: calc(100vh - 280px); overflow: auto; }
+  #verifyCard.open { display: block; }
+  #verifyCard h3 { margin: 0 0 4px; font-size: 13px; color: var(--accent); }
+  #verifyCard .sub { color: var(--muted); font-size: 11.5px; margin-bottom: 8px; }
+  #verifyCard table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+  #verifyCard td { padding: 3px 4px; border-bottom: 1px solid rgba(140,170,205,0.10); }
+  #verifyCard td:last-child { text-align: right; color: #d7e3f0; font-family: Consolas, monospace; }
+
+  @media (max-width: 900px) {
+    #panel { width: min(340px, calc(100vw - 32px)); }
+    #legend { display: none; }
+    #hint { display: none; }
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="labels"></div>
+
+<div id="hdr" class="ui glass">
+  <div class="brand">SkinShield · Proof of Concept v1</div>
+  <h1>Bench POC — 3D wiring on the Jetson Nano 40-pin header</h1>
+  <p>Parts in hand, wired end to end: <b>Jetson Nano</b> (own 5 V 4 A adapter, J48 fitted) → breadboard <b>3V3 rail</b> from pin 1, GND pin 6 → <b>DHT11</b> room T/RH (pin 7) · <b>MAX30100</b> HR + SpO2 (I²C pins 3/5, 0x57) · <b>DS18B20</b> skin T (1-Wire, pin 11) · 4 pull-ups + 4 capacitors · college PC monitor on HDMI (own mains power). Body temperature = manual entry. Click any part or wire.</p>
+</div>
+
+<div id="tools" class="ui">
+  <button class="btn" data-view="overview">Overview</button>
+  <button class="btn" data-view="power">Power</button>
+  <button class="btn" data-view="dht">DHT11</button>
+  <button class="btn" data-view="i2c">I²C MAX30100</button>
+  <button class="btn" data-view="ds">DS18B20</button>
+  <button class="btn" data-view="jetson">Jetson</button>
+  <button class="btn" data-view="media">Display</button>
+  <button class="btn active" id="btnLabels">Labels</button>
+  <button class="btn" id="btnVerify">Measured values</button>
+</div>
+
+<div id="verifyCard" class="ui glass">
+  <h3>POC v1 — measured (MATLAB R2026a)</h3>
+  <div class="sub">Measured values from the MATLAB R2026a Update 3 run of run_all_poc + snap_poc_model on the college PC (DESKTOP-CKOCKQL, 2026-12-29 10:46): 35/35 checks passed, 3 .slx models rebuilt, results/ regenerated.</div>
+  <table>
+    <tr><td>run_all_poc checks</td><td>35 / 35 passed</td></tr>
+    <tr><td>3V3 rail V3V3 (Jetson pin 1)</td><td>3.2995 V · 9.31 mA</td></tr>
+    <tr><td>DHT11 VDD pin</td><td>3.2994 V · 2.50 mA</td></tr>
+    <tr><td>MAX30100 VIN pin (avg)</td><td>3.2993 V · 5.00 mA</td></tr>
+    <tr><td>DS18B20 VDD pin</td><td>3.2995 V · 1.50 mA</td></tr>
+    <tr><td>I²C idle high SDA / SCL</td><td>2.558 V ≥ 2.31 V VIH</td></tr>
+    <tr><td>DHT_DATA / DQ idle high</td><td>3.2995 V ≥ 2.31 V VIH</td></tr>
+    <tr><td>GND rail shift (pin 6)</td><td>0.47 mV ≤ 5 mV</td></tr>
+    <tr><td>50 mA LED pulse droop</td><td>5.0 mV ≤ 20 mV</td></tr>
+    <tr><td>I²C pull-up sink (line low)</td><td>0.70 mA ≤ 3 mA</td></tr>
+    <tr><td>I²C rise 4.7 k · 150 pF</td><td>0.596 µs ≤ 1.0 µs</td></tr>
+    <tr><td>1 s cycle / I²C load</td><td>777 ms · 3.78 %</td></tr>
+    <tr><td>Data path</td><td>31 packets · all in tolerance</td></tr>
+  </table>
+</div>
+
+<div id="legend" class="ui glass">
+  <div class="lg-title">Net colours</div>
+  <div class="row">
+    <span class="it"><span class="sw" style="background:#ff5a4d"></span>3V3 rail</span>
+    <span class="it"><span class="sw" style="background:#8b98a8"></span>GND rail</span>
+    <span class="it"><span class="sw" style="background:#4ea8ff"></span>SDA (I²C)</span>
+    <span class="it"><span class="sw" style="background:#3ddc84"></span>SCL (I²C)</span>
+    <span class="it"><span class="sw" style="background:#22d3ee"></span>DHT_DATA</span>
+    <span class="it"><span class="sw" style="background:#f8c84e"></span>DQ (1-Wire)</span>
+    <span class="it"><span class="sw" style="background:#ff5fa2"></span>5 V adapter</span>
+    <span class="it"><span class="sw" style="background:#a78bfa"></span>HDMI</span>
+    <span class="it"><span class="sw" style="background:#64748b"></span>mains (monitor)</span>
+  </div>
+</div>
+
+<div id="hint" class="ui glass"><b>Drag</b> orbit · <b>Scroll</b> zoom · <b>Right-drag</b> pan · <b>Click</b> a part or wire to inspect</div>
+<div id="status" class="ui glass"><span class="dot" style="background:#3ddc84"></span>POC v1 · measured values · MATLAB R2026a 35/35 checks passed</div>
+
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.js" } }
+</script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
