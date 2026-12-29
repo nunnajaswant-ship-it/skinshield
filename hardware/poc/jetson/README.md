@@ -9,6 +9,7 @@ body-temperature entry.
 jetson/
   README.md            this file: step-by-step bring-up
   selftest.py          checks MAX30100, DHT11, DS18B20 one by one (PASS/FAIL + hints)
+  diag.py              diagnostic report: i2c scan for 0x57 on every bus, PART_ID, GPIO pin state, errors
   poc_app.py           live dashboard: sensor threads + web page on http://127.0.0.1:8080
   start_poc.sh         starts poc_app.py + Chromium kiosk on the HDMI monitor
   skinlib/
@@ -204,9 +205,19 @@ rails - or a missing `sudo`.
 5. **Contacts:** the two feed wires must sit in the rail hole rows (along the
    red/blue lines), pushed in fully; try fresh jumpers; fit the col 31 <-> 33 rail
    bridges on both rails.
-6. **Still 0 / 3 with 3.3 V on the rails?** Paste the three FAIL lines from
-   `selftest.py` - each one names the cause (`Remote I/O error` = I2C not answering;
-   `stuck low` / `stuck high` = DHT DATA line state; permission error = run with sudo).
+6. **Still 0 / 3 with 3.3 V on the rails?** Run the diagnostic report and paste it:
+   ```bash
+   sudo python3 diag.py
+   sudo i2cdetect -y -r 1
+   ```
+   `diag.py` scans every `/dev/i2c-N` for 0x57, prints PART_ID (0x11 = MAX30100,
+   0x15 = MAX30102), the idle level of pin 7 and the full error texts.
+   - 0x57 ACKs on bus 1 -> the MAX30100 is alive: the problem is the selftest side
+     (sudo / python3 / permission) or PART_ID is 0x15 (MAX30102 chip).
+   - no 0x57 anywhere -> SDA/SCL wiring: pin 3 -> the column strip that has SDA, pin 5
+     -> the strip that has SCL; module pins matched by its own silkscreen (VIN, GND,
+     SCL, SDA); R_SDA / R_SCL 4.7 k in the SDA / SCL strips to + rail. Measure SDA and
+     SCL (col 28 / col 27) to GND: expect 2.5-3.3 V idle (0 V = shorted).
 
 ### Other problems
 
