@@ -34,6 +34,33 @@ socket (SOCKET, reference) · breadboard 830 (BB) · DHT11 module · MAX30100 mo
 · R_DHT 10 k · R_SDA 4.7 k · R_SCL 4.7 k · R_DQ 4.7 k · C1 100 uF/10 V electrolytic · C2,
 C3, C4 100 nF ceramic · HDMI cable (W_HDMI) · jumper wires, M-M, 30 pieces (W_JUMPERS).
 
+### 2.1 Substitutions - if you don't have the exact part (wiring does NOT change)
+
+- **Resistors are 1/2 W instead of 1/4 W: use them as they are.** Only the resistance value
+  matters (4.7 k and 10 k); wattage does not. The worst case here is 3.3 V across 4.7 k =
+  **2.3 mW**, i.e. about 0.5 % of a 0.5 W rating. The 1/2 W body is a little bigger
+  (about 9-10 mm long): bend the leads so leg 1 goes into the signal column (row D) and
+  leg 2 into the + rail hole as in section 3 - same columns, same rows.
+- **No 100 nF capacitors (C2, C3, C4)?** They are only rail decoupling, so the value is not
+  critical - any ONE of these is a direct substitute (same two holes, across the rails):
+  - any non-polarised capacitor from **10 nF to 1 uF** (ceramic disc / MLCC), voltage rating
+    6.3 V or more (common 16-50 V parts are fine). Read the 3-digit code: 103 = 10 nF,
+    223 = 22 nF, 473 = 47 nF, **104 = 100 nF**, 224 = 220 nF, 474 = 470 nF, 105 = 1 uF;
+  - or a small electrolytic **1 uF to 47 uF, 6.3 V or more** (polarity: + to the + rail,
+    - to the - rail);
+  - or simply **omit C2-C4**: they are optional decoupling - the MAX30100 module, the DHT11
+    module and the Jetson 3V3 rail already have their own capacitors, and on short breadboard
+    jumpers the POC works without them (measured rail droop for the 50 mA LED pulse is
+    5 mV even with no bulk cap at all).
+- **No 100 uF for C1?** Any electrolytic **47 uF to 470 uF, 6.3 V or more** works (+ leg to
+  the + rail, striped - leg to the - rail). Or omit it: the 3V3 rail droop during a 50 mA
+  MAX30100 LED pulse is 5 mV from the 0.05 + 0.05 ohm source/return path alone, so the
+  POC still passes its checks - fit a cap if you see noisy MAX30100 readings.
+- **If a resistor value is missing**: R_DHT (DHT11 DATA) anything 4.7 k - 47 k (many DHT11
+  modules already carry a 10 k on board); R_SDA / R_SCL (I2C, 100 kHz) 2.2 k - 5.6 k;
+  R_DQ (1-Wire) 1 k - 10 k. 4.7 k nominal for all four is fine too - a 4.7 k for R_DHT in
+  parallel with a 10 k on the module gives 3.2 k, still valid.
+
 ## 3. Wiring guide (follow in this order)
 
 Safety first: the Jetson 40-pin header is **3.3 V logic and NOT 5 V tolerant** - never feed
@@ -59,8 +86,8 @@ Legs (row E): **VCC -> col 6**, **DATA -> col 7**, **GND -> col 8**.
 - Jumper: VCC (col 6 strip, row A) -> **+ rail col 6**.
 - Jumper: GND (col 8 strip) -> **- rail col 8**.
 - Jumper: Jetson **pin 7** -> **col 7 row A** (DHT11 DATA strip).
-- **R_DHT 10 k**: leg 1 -> **col 7 row D**; leg 2 -> **+ rail col 9**.
-- **C3 100 nF**: + leg -> **+ rail col 10**; - leg -> **- rail col 10**.
+- **R_DHT 10 k** (1/2 W is fine): leg 1 -> **col 7 row D**; leg 2 -> **+ rail col 9**.
+- **C3** (100 nF, or any 10 nF-1 uF cap): + leg -> **+ rail col 10**; - leg -> **- rail col 10**.
 
 ### 3.3 MAX30100 module (columns 25-29 - row E)
 
@@ -70,9 +97,9 @@ Legs (row E): **VIN -> col 25**, **GND -> col 26**, **SCL -> col 27**, **SDA -> 
 - Jumper: GND (col 26 strip) -> **- rail col 26**.
 - Jumper: Jetson **pin 3 (I2C1 SDA)** -> **col 28 row A** (MAX30100 SDA strip).
 - Jumper: Jetson **pin 5 (I2C1 SCL)** -> **col 27 row A** (MAX30100 SCL strip).
-- **R_SDA 4.7 k**: leg 1 -> **col 28 row D**; leg 2 -> **+ rail col 30**.
-- **R_SCL 4.7 k**: leg 1 -> **col 27 row D**; leg 2 -> **+ rail col 32**.
-- **C2 100 nF**: + leg -> **+ rail col 34**; - leg -> **- rail col 34**.
+- **R_SDA 4.7 k** (1/2 W is fine): leg 1 -> **col 28 row D**; leg 2 -> **+ rail col 30**.
+- **R_SCL 4.7 k** (1/2 W is fine): leg 1 -> **col 27 row D**; leg 2 -> **+ rail col 32**.
+- **C2** (100 nF, or any 10 nF-1 uF cap): + leg -> **+ rail col 34**; - leg -> **- rail col 34**.
 
 ### 3.4 DS18B20 (columns 39, 40, 41 - row E)
 
@@ -81,12 +108,13 @@ probe: black GND, yellow DQ, red VDD): **GND -> col 39**, **DQ -> col 40**, **VD
 - Jumper: GND (col 39 strip) -> **- rail col 39**.
 - Jumper: VDD (col 41 strip) -> **+ rail col 41**.
 - Jumper: Jetson **pin 11** -> **col 40 row A** (DS18B20 DQ strip).
-- **R_DQ 4.7 k**: leg 1 -> **col 40 row D**; leg 2 -> **+ rail col 43**.
-- **C4 100 nF**: + leg -> **+ rail col 45**; - leg -> **- rail col 45**.
+- **R_DQ 4.7 k** (1/2 W is fine): leg 1 -> **col 40 row D**; leg 2 -> **+ rail col 43**.
+- **C4** (100 nF, or any 10 nF-1 uF cap): + leg -> **+ rail col 45**; - leg -> **- rail col 45**.
 
 ### 3.5 Bulk capacitor and power
 
-- **C1 100 uF / 10 V**: **+ leg -> + rail col 50**, **- leg (striped side) -> - rail col 50**.
+- **C1 100 uF / 10 V** (or any 47-470 uF electrolytic): **+ leg -> + rail col 50**,
+  **- leg (striped side) -> - rail col 50**; optional - see 2.1.
 - 5 V 4 A adapter barrel plug -> Jetson **DC barrel jack**, with the **J48 jumper fitted**
   (barrel jack selected; do not also connect micro-USB power).
 

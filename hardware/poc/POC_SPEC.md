@@ -30,14 +30,14 @@ electrode), lesion image (IMX219 camera on CSI), dedicated 7 in display.
 | MAX30100 | MAX30100 pulse oximeter / heart-rate module (VIN, GND, SCL, SDA, INT) | 1 | I2C 0x57, 3.3 V VIN, red 660 nm + IR 880 nm |
 | DS18B20 | DS18B20 1-Wire digital thermometer (TO-92 or waterproof probe) | 1 | 3.0-5.5 V, 12-bit 0.0625 C, 750 ms |
 | BB | Solderless breadboard, 830 tie points (2 power rails top + bottom) | 1 | |
-| R_DQ | 4.7 kOhm resistor | 1 | DS18B20 DQ pull-up to 3V3 |
-| R_SDA | 4.7 kOhm resistor | 1 | I2C SDA pull-up to 3V3 |
-| R_SCL | 4.7 kOhm resistor | 1 | I2C SCL pull-up to 3V3 |
-| R_DHT | 10 kOhm resistor | 1 | DHT11 DATA pull-up to 3V3 |
-| C1 | 100 uF / 10 V electrolytic capacitor | 1 | bulk on 3V3 rail (+ to 3V3, - to GND) |
-| C2 | 100 nF ceramic capacitor | 1 | decoupling at MAX30100 VIN |
-| C3 | 100 nF ceramic capacitor | 1 | decoupling at DHT11 VCC |
-| C4 | 100 nF ceramic capacitor | 1 | decoupling at DS18B20 VDD |
+| R_DQ | 4.7 kOhm resistor (1/4 W or 1/2 W) | 1 | DS18B20 DQ pull-up to 3V3; 1/2 W is fine (< 3 mW) |
+| R_SDA | 4.7 kOhm resistor (1/4 W or 1/2 W) | 1 | I2C SDA pull-up to 3V3 |
+| R_SCL | 4.7 kOhm resistor (1/4 W or 1/2 W) | 1 | I2C SCL pull-up to 3V3 |
+| R_DHT | 10 kOhm resistor (1/4 W or 1/2 W) | 1 | DHT11 DATA pull-up to 3V3 |
+| C1 | 100 uF / 10 V electrolytic capacitor (any 47-470 uF >= 6.3 V; optional) | 1 | bulk on 3V3 rail (+ to 3V3, - to GND) |
+| C2 | 100 nF ceramic capacitor (any 10 nF-1 uF non-polarised, or 1-47 uF electrolytic, or omit) | 1 | decoupling at MAX30100 VIN |
+| C3 | 100 nF ceramic capacitor (same alternatives as C2) | 1 | decoupling at DHT11 VCC |
+| C4 | 100 nF ceramic capacitor (same alternatives as C2) | 1 | decoupling at DS18B20 VDD |
 | WIRES | Jumper wires (M-M), ~25 + HDMI cable + 5 V adapter lead | - | |
 
 ## 3. Jetson Nano 40-pin header (J41) - pins used

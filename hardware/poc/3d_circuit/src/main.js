@@ -285,17 +285,17 @@ function axialResistor(id, colA, rowA, colB, zB, bands, labelText, desc, specs) 
   }, g, { '1': new THREE.Vector3(x1 - mx, Y_TOP, z1 - mz), '2': new THREE.Vector3(x2 - mx, Y_TOP, z2 - mz) }, new THREE.Vector3(0, 1.35, 0));
 }
 axialResistor('R_DHT', 7, 'D', 9, RAIL_P, [M.bandBrn, M.bandBlk, M.bandOrg, M.bandGold], '10 kΩ pull-up (DHT11 DATA)',
-  'R_DHT 10 kΩ pull-up for the DHT11 DATA line. Leg 1 in column 7 row D (DHT11 DATA strip), leg 2 in the + rail hole column 9 (3V3). Keeps the single-wire data line high (idle 3.2995 V) when the DHT11 and the Jetson pin are not driving it. If the DHT11 module already carries a 10 k on-board, this one is simply in parallel (5 k - still fine).',
-  [['Value', '10 kΩ'], ['Net', 'V3V3 → DHT_DATA'], ['Legs', 'col 7 row D → + rail col 9'], ['Bands', 'brown-black-orange-gold']]);
+  'R_DHT 10 kΩ pull-up for the DHT11 DATA line. Leg 1 in column 7 row D (DHT11 DATA strip), leg 2 in the + rail hole column 9 (3V3). Keeps the single-wire data line high (idle 3.2995 V) when the DHT11 and the Jetson pin are not driving it. If the DHT11 module already carries a 10 k on-board, this one is simply in parallel (5 k - still fine). 1/2 W resistors are fine here (worst case 2.3 mW vs 500 mW rating) - the bigger body just needs its leads bent to the same holes; if 10 k is missing anything 4.7 k-47 k works.',
+  [['Value', '10 kΩ'], ['Wattage', '1/4 W or 1/2 W (either works)'], ['Net', 'V3V3 → DHT_DATA'], ['Legs', 'col 7 row D → + rail col 9'], ['Bands', 'brown-black-orange-gold']]);
 axialResistor('R_SDA', 28, 'D', 30, RAIL_P, [M.bandYel, M.bandVio, M.bandRed, M.bandGold], '4.7 kΩ pull-up (I²C SDA)',
   'R_SDA 4.7 kΩ I²C pull-up on SDA. Leg 1 in column 28 row D (MAX30100 SDA strip), leg 2 in the + rail hole column 30 (3V3). Needed because GY-MAX30100 boards pull SDA to their internal 1.8 V rail; with this 4.7 k to 3V3 the idle level is 2.558 V (Jetson VIH = 2.31 V). With a 4.7 k on-board pull-up the idle level rises to 3.3 V.',
-  [['Value', '4.7 kΩ'], ['Net', 'V3V3 → SDA'], ['Legs', 'col 28 row D → + rail col 30'], ['Bands', 'yellow-violet-red-gold']]);
+  [['Value', '4.7 kΩ'], ['Wattage', '1/4 W or 1/2 W (either works)'], ['Net', 'V3V3 → SDA'], ['Legs', 'col 28 row D → + rail col 30'], ['Bands', 'yellow-violet-red-gold'], ['Substitute', '2.2 k - 5.6 k at 100 kHz']]);
 axialResistor('R_SCL', 27, 'D', 32, RAIL_P, [M.bandYel, M.bandVio, M.bandRed, M.bandGold], '4.7 kΩ pull-up (I²C SCL)',
   'R_SCL 4.7 kΩ I²C pull-up on SCL. Leg 1 in column 27 row D (MAX30100 SCL strip), leg 2 in the + rail hole column 32 (3V3). Same worst-case idle level 2.558 V as SDA.',
-  [['Value', '4.7 kΩ'], ['Net', 'V3V3 → SCL'], ['Legs', 'col 27 row D → + rail col 32'], ['Bands', 'yellow-violet-red-gold']]);
+  [['Value', '4.7 kΩ'], ['Wattage', '1/4 W or 1/2 W (either works)'], ['Net', 'V3V3 → SCL'], ['Legs', 'col 27 row D → + rail col 32'], ['Bands', 'yellow-violet-red-gold'], ['Substitute', '2.2 k - 5.6 k at 100 kHz']]);
 axialResistor('R_DQ', 40, 'D', 43, RAIL_P, [M.bandYel, M.bandVio, M.bandRed, M.bandGold], '4.7 kΩ pull-up (DQ 1-Wire)',
   'R_DQ 4.7 kΩ 1-Wire pull-up for the DS18B20 DQ line. Leg 1 in column 40 row D (DS18B20 DQ strip), leg 2 in the + rail hole column 43 (3V3). Required by 1-Wire: idle 3.2995 V; when the bus is low the pull-up sinks 0.70 mA.',
-  [['Value', '4.7 kΩ'], ['Net', 'V3V3 → DQ'], ['Legs', 'col 40 row D → + rail col 43'], ['Bands', 'yellow-violet-red-gold']]);
+  [['Value', '4.7 kΩ'], ['Wattage', '1/4 W or 1/2 W (either works)'], ['Net', 'V3V3 → DQ'], ['Legs', 'col 40 row D → + rail col 43'], ['Bands', 'yellow-violet-red-gold'], ['Substitute', '1 k - 10 k']]);
 
 // =====================================================================
 // CAPACITORS (across the two rails at one column)
@@ -323,17 +323,17 @@ function railCap(id, col, kind, labelText, desc, specs) {
   }, g, { p: new THREE.Vector3(0, Y_TOP, zP), n: new THREE.Vector3(0, Y_TOP, zN) }, new THREE.Vector3(0, 1.75, 0));
 }
 railCap('C1', 50, 'elec', '100 µF 10 V (bulk on 3V3)',
-  'C1 100 µF / 10 V electrolytic bulk capacitor across the 3V3 rail (leg + in the + rail hole col 50, leg - in the - rail hole col 50). Covers the MAX30100 LED pulses and steadies the rail when the sensors switch. Polarity matters: the striped side is the - leg (to GND).',
-  [['Value', '100 µF'], ['Voltage', '10 V'], ['Net', 'V3V3 (+) → GND (-)'], ['Legs', '+ rail col 50 / - rail col 50'], ['Decoupling model', 'not in the DC model - sized for 50 mA x 1.6 ms pulses']]);
+  'C1 100 µF / 10 V electrolytic bulk capacitor across the 3V3 rail (leg + in the + rail hole col 50, leg - in the - rail hole col 50). Covers the MAX30100 LED pulses and steadies the rail when the sensors switch. Polarity matters: the striped side is the - leg (to GND). No 100 µF? Any electrolytic 47-470 µF (6.3 V or more) works - or omit it: the 50 mA LED pulse droop is 5 mV even without a bulk cap.',
+  [['Value', '100 µF'], ['Voltage', '10 V'], ['Substitute', '47-470 µF electrolytic, or omit'], ['Net', 'V3V3 (+) → GND (-)'], ['Legs', '+ rail col 50 / - rail col 50'], ['Decoupling model', 'not in the DC model - sized for 50 mA x 1.6 ms pulses']]);
 railCap('C2', 34, 'cer', '100 nF (MAX30100 VIN)',
-  'C2 100 nF ceramic decoupling across the 3V3 rail next to the MAX30100 supply entry (columns 34). Shunts the fast LED-switching edges at the module VIN pin.',
-  [['Value', '100 nF'], ['Net', 'V3V3 → GND'], ['Legs', '+ rail col 34 / - rail col 34'], ['Decoupling model', 'not in the DC model']]);
+  'C2 100 nF ceramic decoupling across the 3V3 rail next to the MAX30100 supply entry (columns 34). Shunts the fast LED-switching edges at the module VIN pin. No 100 nF? Any 10 nF-1 µF non-polarised capacitor works (103/104/105...), or a 1-47 µF electrolytic (+ to the + rail), or omit it.',
+  [['Value', '100 nF'], ['Substitute', '10 nF-1 µF ceramic, or omit'], ['Net', 'V3V3 → GND'], ['Legs', '+ rail col 34 / - rail col 34'], ['Decoupling model', 'not in the DC model']]);
 railCap('C3', 10, 'cer', '100 nF (DHT11 VCC)',
-  'C3 100 nF ceramic decoupling across the 3V3 rail next to the DHT11 supply jumper (column 10). Keeps the DHT11 supply clean during its 2.5 mA measurement bursts.',
-  [['Value', '100 nF'], ['Net', 'V3V3 → GND'], ['Legs', '+ rail col 10 / - rail col 10'], ['Decoupling model', 'not in the DC model']]);
+  'C3 100 nF ceramic decoupling across the 3V3 rail next to the DHT11 supply jumper (column 10). Keeps the DHT11 supply clean during its 2.5 mA measurement bursts. No 100 nF? Any 10 nF-1 µF ceramic works, or a 1-47 µF electrolytic, or omit it.',
+  [['Value', '100 nF'], ['Substitute', '10 nF-1 µF ceramic, or omit'], ['Net', 'V3V3 → GND'], ['Legs', '+ rail col 10 / - rail col 10'], ['Decoupling model', 'not in the DC model']]);
 railCap('C4', 45, 'cer', '100 nF (DS18B20 VDD)',
-  'C4 100 nF ceramic decoupling across the 3V3 rail next to the DS18B20 supply jumper (column 45).',
-  [['Value', '100 nF'], ['Net', 'V3V3 → GND'], ['Legs', '+ rail col 45 / - rail col 45'], ['Decoupling model', 'not in the DC model']]);
+  'C4 100 nF ceramic decoupling across the 3V3 rail next to the DS18B20 supply jumper (column 45). No 100 nF? Any 10 nF-1 µF ceramic works, or omit it.',
+  [['Value', '100 nF'], ['Substitute', '10 nF-1 µF ceramic, or omit'], ['Net', 'V3V3 → GND'], ['Legs', '+ rail col 45 / - rail col 45'], ['Decoupling model', 'not in the DC model']]);
 
 // =====================================================================
 // JETSON NANO DEVELOPER KIT (carrier board + module heatsink + 40-pin header)
