@@ -116,10 +116,16 @@ def test_max30100():
             raise RuntimeError('no device ACKs at 0x57 on any i2c bus')
 
         pid, rev = found
-        print('      MAX30100 found on /dev/i2c-%d   PART_ID = 0x%02X  REV_ID = 0x%02X' % (found_bus, pid, rev))
+        print('      0x57 found on /dev/i2c-%d   PART_ID = 0x%02X  REV_ID = 0x%02X' % (found_bus, pid, rev))
         if pid == 0x15:
-            raise RuntimeError('PART_ID 0x15 = MAX30102 chip (register map differs) - tell me and I will send the MAX30102 driver')
-        s = MAX30100(bus=found_bus)
+            from skinlib.max30102 import MAX30102
+            chip = 'MAX30102'
+            s = MAX30102(bus=found_bus)
+        elif pid == 0x11:
+            chip = 'MAX30100'
+            s = MAX30100(bus=found_bus)
+        else:
+            raise RuntimeError('PART_ID 0x%02X is unknown (expected 0x11 = MAX30100 or 0x15 = MAX30102)' % pid)
         s.configure(sample_rate=50)
         time.sleep(0.2)
         t0 = time.time()
@@ -131,16 +137,16 @@ def test_max30100():
                 n += len(smp)
                 last = smp[-1]
             time.sleep(0.04)
-        print('      FIFO: %d samples in 2 s (%.0f sps)' % (n, n / 2.0))
+        print('      chip: %s   FIFO: %d samples in 2 s (%.0f sps)' % (chip, n, n / 2.0))
         if last:
             print('      last sample: IR = %d, RED = %d   (no finger: small values; fingertip on the window: IR jumps to thousands)' % last)
         if n < 30:
             raise RuntimeError('FIFO nearly empty - check the module / re-run')
-        print('      MAX30100: PASS  (bus /dev/i2c-%d)' % found_bus)
+        print('      %s: PASS  (bus /dev/i2c-%d)' % (chip, found_bus))
         return found_bus
     except Exception as e:      # noqa: BLE001
         msg = str(e)
-        print('      MAX30100: FAIL - %s' % msg)
+        print('      MAX30100/2: FAIL - %s' % msg)
         if 'Permission' in msg or 'Errno 13' in msg:
             print('      -> PERMISSION problem: run the selftest with sudo:   sudo python3 selftest.py')
         elif 'no device ACKs' in msg or 'no chip answered' in msg:
@@ -257,7 +263,7 @@ def main():
     pin = test_dht11()
     c = test_ds18b20()
     n = int(bus is not None) + int(pin is not None) + int(c)
-    print('\nSummary: %d / 3 sensors ready  (MAX30100 %s, DHT11 %s, DS18B20 %s)' % (
+    print('\nSummary: %d / 3 sensors ready  (MAX30100/2 %s, DHT11 %s, DS18B20 %s)' % (
         n,
         ('PASS bus %d' % bus) if bus is not None else 'FAIL',
         ('PASS pin %d' % pin) if pin is not None else 'FAIL',

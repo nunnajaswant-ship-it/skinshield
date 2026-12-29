@@ -42,6 +42,12 @@ def main():
         app_cmd.append('--demo')
         os.execv(sys.executable, app_cmd)
 
+    # I2C (/dev/i2c-*) and Jetson.GPIO (/dev/gpiochip0) need root: re-run with sudo.
+    if hasattr(os, 'geteuid') and os.geteuid() != 0:
+        print('Root is needed for I2C + GPIO - re-running with sudo ...')
+        sys.stdout.flush()
+        os.execvp('sudo', ['sudo', sys.executable] + sys.argv)
+
     from selftest import test_max30100, test_dht11, test_ds18b20
     print('SkinShield POC v1 - autopilot')
     bus = args.i2c_bus if args.i2c_bus is not None else test_max30100()

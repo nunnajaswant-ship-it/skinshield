@@ -5,6 +5,15 @@
 #   bash start_poc.sh --demo          simulated sensors (no hardware, no sudo)
 #   sudo bash start_poc.sh --detect-only   scan the sensors and exit
 cd "$(dirname "$0")" || exit 1
+DEMO=0
+for a in "$@"; do
+  if [ "$a" = "--demo" ]; then
+    DEMO=1
+  fi
+done
+if [ "$(id -u)" -ne 0 ] && [ "$DEMO" -eq 0 ]; then
+  exec sudo bash "$0" "$@"
+fi
 for a in "$@"; do
   if [ "$a" = "--detect-only" ]; then
     exec python3 autopilot.py "$@"

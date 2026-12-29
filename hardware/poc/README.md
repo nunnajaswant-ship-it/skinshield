@@ -236,7 +236,7 @@ jetson/selftest.py               sensor selftest - scans all I2C buses for 0x57 
 jetson/autopilot.py              auto-detect the sensor bus/pin, then start the dashboard on them
 jetson/diag.py                   diagnostic report (i2cdetect scan, PART_ID, pin levels, errors)
 jetson/start_poc.sh              runs autopilot.py + Chromium kiosk on the HDMI monitor
-jetson/skinlib/                  max30100.py, hr_spo2.py, dht11.py, ds18b20.py, sim.py
+jetson/skinlib/                  max30100.py, max30102.py (auto-selected by PART_ID), hr_spo2.py, dht11.py, ds18b20.py, sim.py
 jetson/dashboard_demo.png        screenshot of the dashboard (demo mode)
 ```
 

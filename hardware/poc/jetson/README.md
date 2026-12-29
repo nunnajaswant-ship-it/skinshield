@@ -14,7 +14,8 @@ jetson/
   poc_app.py           live dashboard: sensor threads + web page on http://127.0.0.1:8080
   start_poc.sh         runs autopilot.py + Chromium kiosk on the HDMI monitor
   skinlib/
-    max30100.py        MAX30100 I2C driver (smbus, 0x57 on /dev/i2c-1, FIFO read)
+    max30100.py        MAX30100 I2C driver (smbus, 0x57, PART_ID 0x11)
+    max30102.py        MAX30102 I2C driver (same boards with the newer chip, PART_ID 0x15)
     hr_spo2.py         HR + SpO2 estimator from the raw PPG (prototype, not a medical device)
     dht11.py           DHT11 single-wire reader (Jetson.GPIO, BCM 4 = pin 7)
     ds18b20.py         DS18B20 backends: w1 sysfs or pydigitemp UART
@@ -98,8 +99,10 @@ If the DHT11 answers on another pin (for example pin 13 = BCM 27) the selftest
 prints the BCM number and `autopilot.py` starts the dashboard on that pin.
 
 Notes:
-- If MAX30100 prints `PART_ID = 0x15`, your module carries a MAX30102 chip (not a
-  MAX30100): the register map differs - tell me and I send the MAX30102 driver.
+- **MAX30100 and MAX30102 are both supported automatically**: `PART_ID 0x11` uses
+  `max30100.py`, `PART_ID 0x15` uses `max30102.py` (same 0x57 address, 6-byte FIFO
+  sample; the selftest, autopilot and dashboard pick the driver from the chip ID).
+  Many GY-MAX30100 boards actually carry the MAX30102 chip.
 - DHT11 needs ~1-2 s between reads; the selftest waits for it.
 - DS18B20: see section 6 (needs a 1-Wire master; everything else works without it).
 
@@ -239,9 +242,11 @@ rails - or a missing `sudo`.
    sudo i2cdetect -y -r 1
    ```
    `diag.py` scans every `/dev/i2c-N` for 0x57, prints PART_ID (0x11 = MAX30100,
-   0x15 = MAX30102), the idle level of pin 7 and the full error texts.
-   - 0x57 ACKs on bus 1 -> the MAX30100 is alive: the problem is the selftest side
-     (sudo / python3 / permission) or PART_ID is 0x15 (MAX30102 chip).
+   0x15 = MAX30102 - both drivers included), the idle level of pin 7 and the full
+   error texts.
+   - 0x57 ACKs on bus 1 -> the chip is alive; the selftest/dashboard pick the
+     MAX30100 (0x11) or MAX30102 (0x15) driver automatically. If it still fails,
+     the problem is software/permission (run with `sudo python3`).
    - no 0x57 anywhere -> SDA/SCL wiring: pin 3 -> the column strip that has SDA, pin 5
      -> the strip that has SCL; module pins matched by its own silkscreen (VIN, GND,
      SCL, SDA); R_SDA / R_SCL 4.7 k in the SDA / SCL strips to + rail. Measure SDA and
@@ -286,7 +291,7 @@ in this order:
 | Symptom | Check |
 |---|---|
 | `i2cdetect -y -r 1` shows no 57 | SDA = pin 3, SCL = pin 5; VIN = col 25, GND = col 26; R_SDA/R_SCL 4.7 k to + rail; 3V3 on the rail; breadboard contacts |
-| MAX30100 `PART_ID 0x15` | module has MAX30102 chip - different register map (ask for the MAX30102 driver) |
+| MAX30100 `PART_ID 0x15` | module has the MAX30102 chip - supported automatically since `max30102.py` (same dashboard, pill says MAX30102) |
 | MAX30100 FIFO empty / no LED glow | mode register write failed - re-run `selftest.py`; make sure VIN is on the 3V3 rail (not 5 V) |
 | DHT11 FAIL "no response" | DATA in col 7; R_DHT leg 1 col 7 row D, leg 2 + rail col 9; jumper pin 7 -> col 7 row A; run with sudo; wait 2 s after power |
 | DHT11 checksum mismatch | loose jumper; short wires; retry (selftest retries 5x) |

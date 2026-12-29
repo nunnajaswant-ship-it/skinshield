@@ -52,7 +52,7 @@ class Hub(object):
             'ts': time.time(),
             'demo': demo,
             'max30100': {'ok': False, 'error': 'starting', 'finger': False, 'hr': None, 'spo2': None,
-                         'quality': 0.0, 'ir': None, 'red': None, 'bus': None},
+                         'quality': 0.0, 'ir': None, 'red': None, 'bus': None, 'chip': None},
             'dht11': {'ok': False, 'error': 'starting', 'temp_c': None, 'rh': None, 'ts': None},
             'ds18b20': {'ok': False, 'error': 'starting' if use_ds else 'disabled', 'temp_c': None,
                         'ts': None, 'backend': None},
@@ -73,6 +73,7 @@ class Hub(object):
         to two equal valid PART_ID reads.
         """
         from skinlib.max30100 import MAX30100
+        from skinlib.max30102 import MAX30102
         all_buses = _i2c_buses()
         if self.bus is not None:
             buses = [self.bus]
@@ -98,21 +99,18 @@ class Hub(object):
                     raise RuntimeError('no device ACKs at 0x57 on any i2c bus '
                                        '(i2cdetect) - check SDA/SCL and the module pin labels')
         last = None
-        saw_30102 = None
         for b in buses:
             try:
-                dev = MAX30100(bus=b)
-                p1 = dev.part_id() & 0xFF
-                p2 = dev.part_id() & 0xFF
+                probe = MAX30100(bus=b)
+                p1 = probe.part_id() & 0xFF
+                p2 = probe.part_id() & 0xFF
                 if p1 == p2 and p1 == 0x11:
-                    return dev, b
+                    return probe, b, 'MAX30100'
                 if p1 == p2 and p1 == 0x15:
-                    saw_30102 = b
+                    return MAX30102(bus=b), b, 'MAX30102'
             except Exception as e:      # noqa: BLE001
                 last = e
-        if saw_30102 is not None:
-            raise RuntimeError('MAX30102 chip on /dev/i2c-%d (PART_ID 0x15) - needs the MAX30102 driver' % saw_30102)
-        raise RuntimeError('no MAX30100 answered at 0x57 on any i2c bus (%s)' % last)
+        raise RuntimeError('no MAX30100/2 answered at 0x57 on any i2c bus (%s)' % last)
 
     def _set(self, key, **kw):
         with self.lock:
@@ -136,15 +134,16 @@ class Hub(object):
                     from skinlib.sim import SimMAX30100 as _Dev
                     dev = _Dev()
                     bus = None
+                    chip = 'simulated'
                 else:
-                    dev, bus = self._open_max30100()
+                    dev, bus, chip = self._open_max30100()
                 dev.configure(sample_rate=50)
             except Exception as e:      # noqa: BLE001
                 self._set_error('max30100', e)
-                self._set('max30100', bus=None, finger=False, hr=None, spo2=None, quality=0.0)
+                self._set('max30100', bus=None, chip=None, finger=False, hr=None, spo2=None, quality=0.0)
                 time.sleep(3.0)         # keep retrying: wiring can be fixed while the app runs
                 continue
-            self._set('max30100', ok=True, error=None, bus=bus)
+            self._set('max30100', ok=True, error=None, bus=bus, chip=chip)
             est = PpgEstimator(fs=fs)
             while True:
                 try:
@@ -296,9 +295,9 @@ function ago(ts){ if (!ts) return '…'; var s = Math.max(0, Date.now()/1000 - t
 function pills(d){
   var m = d.max30100, h = d.dht11, s = d.ds18b20;
   function p(name, ok){ return '<span class="pill ' + (ok ? 'on' : 'off') + '">' + name + (ok ? ' ✓' : ' ✗') + '</span>'; }
-  var html = p('MAX30100', m.ok) + p('DHT11', h.ok) + p('DS18B20', s.ok);
+  var html = p(m.chip || 'MAX30100', m.ok) + p('DHT11', h.ok) + p('DS18B20', s.ok);
   if (d.demo) html += '<span class="pill on">DEMO MODE — simulated sensors</span>';
-  if (m.error && !m.ok) html += ' · <b>MAX30100:</b> ' + m.error;
+  if (m.error && !m.ok) html += ' · <b>' + (m.chip || 'MAX30100/2') + ':</b> ' + m.error;
   if (h.error && !h.ok) html += ' · <b>DHT11:</b> ' + h.error;
   if (s.error && !s.ok) html += ' · <b>DS18B20:</b> ' + s.error + ' — see README (DS18B20 section)';
   return html;
