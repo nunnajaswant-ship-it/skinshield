@@ -142,6 +142,10 @@ Legs (row E): **VIN -> col 25**, **GND -> col 26**, **SCL -> col 27**, **SDA -> 
 - Jumper: GND (col 26 strip) -> **- rail col 26**.
 - Jumper: Jetson **pin 3 (I2C1 SDA)** -> **col 28 row A** (MAX30100 SDA strip).
 - Jumper: Jetson **pin 5 (I2C1 SCL)** -> **col 27 row A** (MAX30100 SCL strip).
+- MAX30100 extra pins: **INT, IRD, RD -> leave all three unconnected** (INT = interrupt
+  output, not used - the app polls the FIFO; IRD / RD = IR / red LED driver pins - the
+  on-board LEDs are already wired; some silkscreens print them so small they read like
+  "IRO" / "AO"). Do not connect them to 3V3 or GND.
 - **R_SDA 4.7 k** (1/2 W is fine): leg 1 -> **col 28 row D**; leg 2 -> **+ rail col 30**.
 - **R_SCL 4.7 k** (1/2 W is fine): leg 1 -> **col 27 row D**; leg 2 -> **+ rail col 32**.
 - **C2 47 uF electrolytic** (4.7-47 uF electrolytic / 10 nF-1 uF ceramic are equivalent):
@@ -181,9 +185,11 @@ All 33 wires with exact from/to pin names: BOM sheet **Wire List** and
 3. I2C: `sudo i2cdetect -y -r 1` -> the MAX30100 answers at **0x57** (if `i2cdetect` is
    missing: `sudo apt install i2c-tools`).
 4. DHT11: data on GPIO9 (Jetson pin 7) - sysfs gpio **216** / Jetson.GPIO BCM 4.
-5. DS18B20: 1-Wire data on pin 11 - sysfs gpio **50** / Jetson.GPIO BCM 17 (w1-gpio or a
-   bit-banged 1-Wire driver; 4.7 k pull-up already fitted).
-6. Monitor: shows the Jetson desktop / POC UI on the college PC monitor.
+5. DS18B20: 1-Wire data on pin 11 (tegra-gpio line 50) - the software needs a real 1-Wire
+   master on the Jetson Nano (see section 7 and `jetson/README.md` section 6: UART route
+   via pins 8 + 10 with pydigitemp, or a kernel w1-gpio overlay).
+6. Monitor: shows the Jetson desktop / POC UI on the college PC monitor. Then run the
+   bring-up software (section 7).
 
 If the MAX30100 does not answer: check SDA/SCL are not swapped (pin 3 = SDA, pin 5 = SCL),
 VIN/GND on cols 25/26 and the module LED. On GY-MAX30100 boards the on-board SDA/SCL
@@ -224,9 +230,40 @@ simulink/results/                results.json, summary.md, 4 figures, model_poc_
 simulink/data/                   port_map.csv, sensor_specs.csv
 simulink/docs/MODEL_SPEC.md      POC model specification (architecture, values, measured results, limits)
 simulink/SkinShield_POC_*.slx    the 3 models rebuilt by the run
+jetson/README.md                 bring-up software guide (install, i2cdetect, selftest, dashboard, DS18B20)
+jetson/poc_app.py                live dashboard app (http://127.0.0.1:8080; --demo mode works anywhere)
+jetson/selftest.py               sensor selftest (MAX30100, DHT11, DS18B20) with PASS/FAIL + hints
+jetson/start_poc.sh              starts poc_app.py + Chromium kiosk on the HDMI monitor
+jetson/skinlib/                  max30100.py, hr_spo2.py, dht11.py, ds18b20.py, sim.py
+jetson/dashboard_demo.png        screenshot of the dashboard (demo mode)
 ```
 
-## 7. Notes and limits
+## 7. Bring the POC to life (software on the Jetson Nano)
+
+The bring-up software is in `jetson/` - full step-by-step in **`jetson/README.md`**.
+Quick version (terminal on the Jetson):
+
+1. Power the Jetson (5 V 4 A adapter, J48 fitted), HDMI cable to the college PC monitor ->
+   the JetPack desktop appears on the monitor.
+2. `sudo apt install -y i2c-tools python3-smbus` -> `sudo i2cdetect -y -r 1` must show
+   **57** (the MAX30100).
+3. Copy the `jetson/` folder to the Jetson; `cd jetson && sudo python3 selftest.py` ->
+   MAX30100 PASS, DHT11 PASS (DS18B20: see the note below).
+4. `sudo bash start_poc.sh` -> the dashboard opens full-screen on the monitor:
+   room T + humidity (DHT11), heart rate + SpO2 (MAX30100 - fingertip on the optical
+   window for 10-15 s), skin temperature (DS18B20 + "Capture current skin T" buttons for
+   lesion / perilesional / contralateral), manual body-temperature entry, live PPG wave.
+5. No hardware at hand? `python3 poc_app.py --demo` shows the same dashboard with
+   simulated sensors on any PC.
+
+**DS18B20 on the Jetson Nano**: the Nano needs a real 1-Wire master - user-space GPIO
+bit-bang cannot meet 1-Wire timing and JetPack 4.6 has no active w1-gpio driver. Follow
+route A in `jetson/README.md` section 6: move DS18B20 **DQ from pin 11 to pins 8 (TXD) +
+10 (RXD) joined** (R_DQ stays), disable nvgetty, `sudo pip3 install pydigitemp` -> the app
+picks it up automatically. (Route B: kernel w1-gpio device-tree overlay.) DHT11 +
+MAX30100 + the dashboard work without it.
+
+## 8. Notes and limits
 
 - DHT11 is a hobby-grade sensor (+-2 C, +-5 %RH, 1 C / 1 %RH resolution, 1 Hz) - good enough
   to prove room temperature / humidity acquisition, not a reference instrument.

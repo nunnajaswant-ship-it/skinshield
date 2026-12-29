@@ -96,7 +96,7 @@ SCL (pin 5 -> MAX30100 SCL), DHT_DATA (pin 7 -> DHT11 DATA), DQ (pin 11 -> DS18B
 | 32 | W_C1_P | V3V3 | C1.p | BB.P50 | C1 + leg in + rail col 50 |
 | 33 | W_C1_N | GND | C1.n | BB.N50 | C1 - leg in - rail col 50 |
 
-MAX30100 INT pin: not connected (FIFO polling; optional later).
+MAX30100 INT pin: not connected (FIFO polling). Module extra pins IRD (IR LED driver) and RD (red LED driver), if brought out: not connected either (LEDs are wired on-board).
 
 ## 5. Breadboard placement (columns 1..63, rows A-E top half, F-J bottom half)
 
