@@ -56,6 +56,14 @@ C3, C4 100 nF ceramic · HDMI cable (W_HDMI) · jumper wires, M-M, 30 pieces (W_
   the + rail, striped - leg to the - rail). Or omit it: the 3V3 rail droop during a 50 mA
   MAX30100 LED pulse is 5 mV from the 0.05 + 0.05 ohm source/return path alone, so the
   POC still passes its checks - fit a cap if you see noisy MAX30100 readings.
+- **If your stock is electrolytics only (4.7 uF, 10 uF, 47 uF, 100 uF, 470 uF, 1000 uF):**
+  use **C1 = 100 uF** (or 470 uF) at col 50; **C2 = 10 uF** at col 34, **C3 = 10 uF** at
+  col 10, **C4 = 10 uF** at col 45 (4.7 uF or 47 uF are equally fine - mixing is OK);
+  the 1000 uF can stays in the box. All electrolytics are polarised: **+ leg (longer lead,
+  side opposite the stripe) to the + rail (3V3)**, striped / shorter leg to the - rail
+  (GND). The rails are 2.54 mm apart, so bend the legs to fit. If the "10 mF / 4.7 mF"
+  parts are really milliFarad cans (10 000 / 4 700 uF), leave them aside and use 47 uF or
+  100 uF instead.
 - **If a resistor value is missing**: R_DHT (DHT11 DATA) anything 4.7 k - 47 k (many DHT11
   modules already carry a 10 k on board); R_SDA / R_SCL (I2C, 100 kHz) 2.2 k - 5.6 k;
   R_DQ (1-Wire) 1 k - 10 k. 4.7 k nominal for all four is fine too - a 4.7 k for R_DHT in

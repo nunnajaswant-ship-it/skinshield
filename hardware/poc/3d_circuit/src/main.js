@@ -327,13 +327,13 @@ railCap('C1', 50, 'elec', '100 µF 10 V (bulk on 3V3)',
   [['Value', '100 µF'], ['Voltage', '10 V'], ['Substitute', '47-470 µF electrolytic, or omit'], ['Net', 'V3V3 (+) → GND (-)'], ['Legs', '+ rail col 50 / - rail col 50'], ['Decoupling model', 'not in the DC model - sized for 50 mA x 1.6 ms pulses']]);
 railCap('C2', 34, 'cer', '100 nF (MAX30100 VIN)',
   'C2 100 nF ceramic decoupling across the 3V3 rail next to the MAX30100 supply entry (columns 34). Shunts the fast LED-switching edges at the module VIN pin. No 100 nF? Any 10 nF-1 µF non-polarised capacitor works (103/104/105...), or a 1-47 µF electrolytic (+ to the + rail), or omit it.',
-  [['Value', '100 nF'], ['Substitute', '10 nF-1 µF ceramic, or omit'], ['Net', 'V3V3 → GND'], ['Legs', '+ rail col 34 / - rail col 34'], ['Decoupling model', 'not in the DC model']]);
+  [['Value', '100 nF'], ['Substitute', '10 nF-1 µF ceramic, or 4.7-47 µF electrolytic, or omit'], ['Net', 'V3V3 → GND'], ['Legs', '+ rail col 34 / - rail col 34'], ['Decoupling model', 'not in the DC model']]);
 railCap('C3', 10, 'cer', '100 nF (DHT11 VCC)',
   'C3 100 nF ceramic decoupling across the 3V3 rail next to the DHT11 supply jumper (column 10). Keeps the DHT11 supply clean during its 2.5 mA measurement bursts. No 100 nF? Any 10 nF-1 µF ceramic works, or a 1-47 µF electrolytic, or omit it.',
-  [['Value', '100 nF'], ['Substitute', '10 nF-1 µF ceramic, or omit'], ['Net', 'V3V3 → GND'], ['Legs', '+ rail col 10 / - rail col 10'], ['Decoupling model', 'not in the DC model']]);
+  [['Value', '100 nF'], ['Substitute', '10 nF-1 µF ceramic, or 4.7-47 µF electrolytic, or omit'], ['Net', 'V3V3 → GND'], ['Legs', '+ rail col 10 / - rail col 10'], ['Decoupling model', 'not in the DC model']]);
 railCap('C4', 45, 'cer', '100 nF (DS18B20 VDD)',
   'C4 100 nF ceramic decoupling across the 3V3 rail next to the DS18B20 supply jumper (column 45). No 100 nF? Any 10 nF-1 µF ceramic works, or omit it.',
-  [['Value', '100 nF'], ['Substitute', '10 nF-1 µF ceramic, or omit'], ['Net', 'V3V3 → GND'], ['Legs', '+ rail col 45 / - rail col 45'], ['Decoupling model', 'not in the DC model']]);
+  [['Value', '100 nF'], ['Substitute', '10 nF-1 µF ceramic, or 4.7-47 µF electrolytic, or omit'], ['Net', 'V3V3 → GND'], ['Legs', '+ rail col 45 / - rail col 45'], ['Decoupling model', 'not in the DC model']]);
 
 // =====================================================================
 // JETSON NANO DEVELOPER KIT (carrier board + module heatsink + 40-pin header)
