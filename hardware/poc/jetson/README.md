@@ -286,10 +286,34 @@ in this order:
    this Jetson's python smbus returns junk instead of raising on a NACK.
    `i2cdetect` is authoritative.
 
+### Selftest looks stuck at `[1/3] MAX30100 on I2C`
+
+That is the I2C scan, not the code hanging. After rewiring, SDA and/or SCL is usually
+**shorted to GND, shorted to each other, or tied to a rail**, so the kernel I2C
+transfer blocks. The current `selftest.py` puts a 3 s timeout on every bus and prints
+`TIMEOUT - bus held low or shorted!`; older copies had no timeout.
+
+1. `Ctrl+C`, then:
+   ```bash
+   sudo timeout 5 i2cdetect -y -r 1 ; echo "exit=$?"
+   ```
+   `exit=124` or no table = bus stuck.
+2. Power off. Check the two signal columns:
+   - **SDA and SCL must be two separate columns** - never the same 5-hole strip.
+   - `SDA <-> SCL`, `SDA <-> GND`, `SCL <-> GND` must NOT read 0 ohm / beep.
+   - SDA/SCL touch the + rail **only through their 4.7 k resistors**; only VIN and
+     GND wires sit directly on the rails.
+3. Power on, measure SDA-to-GND and SCL-to-GND at the columns: **2.5-3.3 V** each.
+   `0 V` = the line is shorted/low; `~1.8 V` = the external 4.7 k pull-up is not in
+   that column.
+4. Check the MAX module: VIN leg to GND leg = **+3.3 V**; no wire from SDA/SCL/INT to
+   a rail; the GND pin on a 7-pin board is wired.
+
 ### Other problems
 
 | Symptom | Check |
 |---|---|
+| `selftest.py` hangs at `[1/3]` / `i2cdetect` TIMEOUT | bus held low: SDA/SCL shorted to GND, to each other, or to a rail. Ctrl+C; `sudo timeout 5 i2cdetect -y -r 1`; power off and check separate columns, no 0 ohm shorts, only VIN/GND on rails; power on SDA-GND and SCL-GND = 2.5-3.3 V |
 | `i2cdetect -y -r 1` shows no 57 | SDA = pin 3, SCL = pin 5; VIN = col 25, GND = col 26; R_SDA/R_SCL 4.7 k to + rail; 3V3 on the rail; breadboard contacts |
 | MAX30100 `PART_ID 0x15` | module has the MAX30102 chip - supported automatically since `max30102.py` (same dashboard, pill says MAX30102) |
 | MAX30100 FIFO empty / no LED glow | mode register write failed - re-run `selftest.py`; make sure VIN is on the 3V3 rail (not 5 V) |

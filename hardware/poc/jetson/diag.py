@@ -23,7 +23,9 @@ sys.path.insert(0, HERE)
 def i2cdetect_scan(bus):
     """Return (set_of_addresses, raw_output) or (None, error_text)."""
     try:
-        out = subprocess.check_output(['i2cdetect', '-y', '-r', str(bus)], stderr=subprocess.STDOUT)
+        out = subprocess.check_output(['i2cdetect', '-y', '-r', str(bus)], stderr=subprocess.STDOUT, timeout=3.0)
+    except subprocess.TimeoutExpired:
+        return None, 'TIMEOUT (bus held low or shorted)'
     except Exception as e:      # noqa: BLE001
         return None, str(e)
     text = out.decode('utf-8', 'replace')
@@ -72,6 +74,9 @@ def main():
         found, text = i2cdetect_scan(num)
         if found is None:
             print('  /dev/i2c-%d: i2cdetect failed (%s)' % (num, text.splitlines()[0] if text else '?'))
+            if num == 1 and 'TIMEOUT' in text:
+                print('              header I2C bus is stuck (SDA/SCL shorted or held low) - stopping scan')
+                break
             continue
         addrs = ','.join('0x%02X' % a for a in sorted(found)) or 'none'
         flag = '  <-- 0x57 HERE' if 0x57 in found else ''
@@ -82,7 +87,7 @@ def main():
                 b = smbus.SMBus(num)
                 pid = b.read_byte_data(0x57, 0xFF) & 0xFF
                 rev = b.read_byte_data(0x57, 0xFE) & 0xFF
-                tag = '(MAX30100)' if pid == 0x11 else ('(MAX30102!)' if pid == 0x15 else '')
+                tag = '(MAX30100)' if pid == 0x11 else ('(MAX30102)' if pid == 0x15 else '')
                 print('              PART_ID=0x%02X REV_ID=0x%02X %s' % (pid, rev, tag))
             except Exception as e:      # noqa: BLE001
                 print('              PART_ID read failed: %s' % e)

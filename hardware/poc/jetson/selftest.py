@@ -36,12 +36,24 @@ def i2c_buses():
     return sorted(out)
 
 
-def i2cdetect_addrs(bus):
-    """Set of addresses ACKing on /dev/i2c-<bus>, or None if i2cdetect is unavailable."""
+def i2cdetect_addrs(bus, timeout=3.0):
+    """Scan /dev/i2c-<bus> for ACKing addresses.
+
+    Returns (addresses, status):
+      addresses = set of ints (empty on timeout/error)
+      status    = 'ok' | 'timeout' | 'missing' (i2cdetect not installed) | 'error: ...'
+    A hard timeout is required: if SDA/SCL are shorted or held low, the kernel
+    transfer can block for a long time and the old code looked frozen.
+    """
     try:
-        out = subprocess.check_output(['i2cdetect', '-y', '-r', str(bus)], stderr=subprocess.STDOUT)
-    except Exception:       # noqa: BLE001
-        return None
+        out = subprocess.check_output(['i2cdetect', '-y', '-r', str(bus)],
+                                      stderr=subprocess.STDOUT, timeout=timeout)
+    except FileNotFoundError:
+        return None, 'missing'
+    except subprocess.TimeoutExpired:
+        return None, 'timeout'
+    except Exception as e:      # noqa: BLE001
+        return None, 'error: %s' % e
     found = set()
     for line in out.decode('utf-8', 'replace').splitlines():
         if ':' not in line:
@@ -56,7 +68,7 @@ def i2cdetect_addrs(bus):
                 found.add(base + i)
             elif cl == 'uu':
                 found.add(base + i)
-    return found
+    return found, 'ok'
 
 
 def probe_max30100(bus):
@@ -85,17 +97,37 @@ def test_max30100():
         print('      i2c buses: %s' % (', '.join('/dev/i2c-%d' % n for n in buses) or 'none'))
         order = ([1] + [n for n in buses if n != 1]) if 1 in buses else list(buses)
 
-        # 1) authoritative scan with i2cdetect when it is installed
+        # 1) authoritative scan with i2cdetect when it is installed.
+        #    Each bus has a hard timeout: a shorted / held-low SDA or SCL makes the
+        #    kernel transfer block, which used to look like the script was frozen.
         found_bus = None
         i2cdetect_ok = False
+        i2cdetect_missing = False
+        stuck_bus = None
         for bus in order:
-            addrs = i2cdetect_addrs(bus)
-            if addrs is None:
+            print('      scanning /dev/i2c-%d ... ' % bus, end='')
+            sys.stdout.flush()
+            addrs, status = i2cdetect_addrs(bus, timeout=3.0)
+            if status == 'missing':
+                print('i2cdetect not installed')
+                i2cdetect_missing = True
                 break
+            if status == 'timeout':
+                print('TIMEOUT - bus held low or shorted!')
+                if stuck_bus is None:
+                    stuck_bus = bus
+                if bus == 1:
+                    break       # header bus 1 is stuck: scanning others is pointless
+                continue
+            if status != 'ok':
+                print(status)
+                continue
             i2cdetect_ok = True
             if 0x57 in addrs:
+                print('0x57 ACKs')
                 found_bus = bus
                 break
+            print('no 0x57')
 
         # 2) fallback for machines without i2cdetect: repeated valid PART_ID only
         found = None
@@ -104,16 +136,23 @@ def test_max30100():
             if found is None:
                 raise RuntimeError('0x57 ACKs on /dev/i2c-%d but PART_ID reads fail '
                                    '(chip not a MAX30100/2, or the bus is being disturbed)' % found_bus)
-        elif not i2cdetect_ok:
+        elif stuck_bus == 1:
+            raise RuntimeError('i2cdetect TIMED OUT on /dev/i2c-1: SDA and/or SCL is shorted, '
+                               'held low, or tied to a rail. Power off and fix the two signal columns.')
+        elif i2cdetect_missing:
             for bus in order:
+                if bus == stuck_bus:
+                    continue
                 found = probe_max30100(bus)
                 if found is not None:
                     found_bus = bus
                     break
             if found is None:
                 raise RuntimeError('no chip answered 0x11/0x15 at 0x57 on any i2c bus')
-        else:
+        elif i2cdetect_ok:
             raise RuntimeError('no device ACKs at 0x57 on any i2c bus')
+        else:
+            raise RuntimeError('no i2c bus could be scanned')
 
         pid, rev = found
         print('      0x57 found on /dev/i2c-%d   PART_ID = 0x%02X  REV_ID = 0x%02X' % (found_bus, pid, rev))
@@ -149,6 +188,13 @@ def test_max30100():
         print('      MAX30100/2: FAIL - %s' % msg)
         if 'Permission' in msg or 'Errno 13' in msg:
             print('      -> PERMISSION problem: run the selftest with sudo:   sudo python3 selftest.py')
+        elif 'TIMED OUT' in msg or 'shorted' in msg:
+            print('      -> BUS STUCK: SDA (pin 3) or SCL (pin 5) is shorted to GND, shorted to each')
+            print('         other, or tied to a power rail. POWER OFF, then check with a meter:')
+            print('         - SDA column and SCL column must be TWO SEPARATE columns (not the same one)')
+            print('         - SDA<->SCL, SDA<->GND, SCL<->GND: must NOT read 0 ohm / beep')
+            print('         - only VIN and GND may touch a rail; SDA/SCL touch + rail only through 4.7k')
+            print('         Power on: SDA-GND and SCL-GND at idle should both be 2.5-3.3 V (0 V = short).')
         elif 'no device ACKs' in msg or 'no chip answered' in msg:
             print('      -> 0x57 is silent: the Jetson does not see the sensor. Power is fine, so it is the')
             print('         two signal wires: pin 3 = SDA, pin 5 = SCL, each in the SAME column strip as')

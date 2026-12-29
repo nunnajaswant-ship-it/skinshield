@@ -87,12 +87,20 @@ class Hub(object):
             ack_buses = []
             scan_ok = False
             for b in buses:
-                addrs = i2cdetect_addrs(b)
-                if addrs is None:
+                addrs, status = i2cdetect_addrs(b, timeout=2.0)
+                if status == 'missing':
                     break
+                if status == 'timeout':
+                    if b == 1:
+                        raise RuntimeError('i2cdetect timed out on /dev/i2c-1: SDA/SCL shorted or held low '
+                                           '(SDA and SCL must be two separate columns; not tied to GND/rails)')
+                    continue
+                if status != 'ok':
+                    continue
                 scan_ok = True
                 if 0x57 in addrs:
                     ack_buses.append(b)
+                    break
             if scan_ok:
                 buses = ack_buses
                 if not buses:
