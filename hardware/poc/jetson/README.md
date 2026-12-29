@@ -169,6 +169,47 @@ automatically (backend `w1 sysfs`).
 
 ## 7. Troubleshooting
 
+### "0 / 3 sensors ready" - the shared power rail (check this first)
+
+All three sensors share only two wires: the **+ rail (3V3, Jetson pin 1)** and the
+**- rail (GND, Jetson pin 6)**. If all three fail, the problem is almost always those
+rails - or a missing `sudo`.
+
+1. **Did you run it with sudo?**  `sudo python3 selftest.py`. Without root the
+   MAX30100 fails with `[Errno 13] Permission denied` and Jetson.GPIO raises a
+   permission error -> 0 / 3 even though the hardware is fine.
+2. **Multimeter, Jetson powered (adapter plugged in):**
+
+   | Measure between | Expected | If wrong |
+   |---|---|---|
+   | Jetson pin 1 and pin 6 | 3.3 V | 5 V -> you are on pin 2 (off by one / counted from the wrong end) |
+   | + rail hole and - rail hole | 3.3 V | 0 V -> feed jumper missing, in the wrong row, or a dead contact |
+   | Jetson pin 1 and + rail hole | 3.3 V | 0 V -> the wire is in a column strip, not in the + rail row (along the red line) |
+   | Jetson pin 6 and - rail hole | 0 V (connected) | floating -> the GND wire is misplaced |
+   | + rail col 3 and + rail col 50 | 0 V (continuity) | open -> the board has split rails: fit the bridge jumpers col 31 <-> 33 on both rails |
+
+3. **Pin layout reminder** (40-pin header, 2 rows of 20):
+   ```
+   pin 1  3V3    ●  ●  pin 2  5V
+   pin 3  SDA    ●  ●  pin 4  5V
+   pin 5  SCL    ●  ●  pin 6  GND
+   pin 7  GPIO9  ●  ●  pin 8  UART TX
+   pin 9  GND    ●  ●  pin 10 UART RX
+   pin 11 GPIO   ●  ●  pin 12 ...
+   ```
+   Pin 1 is the 3V3 corner pin; the pin directly opposite it is 5 V (pin 2).
+4. **Polarity:** 3V3 wire (pin 1) on the **+ rail** (red line), pin 6 wire on the
+   **- rail** (blue line). If they were swapped, correct them - reverse polarity can
+   damage the modules.
+5. **Contacts:** the two feed wires must sit in the rail hole rows (along the
+   red/blue lines), pushed in fully; try fresh jumpers; fit the col 31 <-> 33 rail
+   bridges on both rails.
+6. **Still 0 / 3 with 3.3 V on the rails?** Paste the three FAIL lines from
+   `selftest.py` - each one names the cause (`Remote I/O error` = I2C not answering;
+   `stuck low` / `stuck high` = DHT DATA line state; permission error = run with sudo).
+
+### Other problems
+
 | Symptom | Check |
 |---|---|
 | `i2cdetect -y -r 1` shows no 57 | SDA = pin 3, SCL = pin 5; VIN = col 25, GND = col 26; R_SDA/R_SCL 4.7 k to + rail; 3V3 on the rail; breadboard contacts |

@@ -48,7 +48,13 @@ def test_max30100():
         print('      MAX30100: PASS')
         return True
     except Exception as e:      # noqa: BLE001
-        print('      MAX30100: FAIL - %s' % e)
+        msg = str(e)
+        print('      MAX30100: FAIL - %s' % msg)
+        if 'Permission' in msg or 'Errno 13' in msg:
+            print('      -> PERMISSION problem: run the selftest with sudo:   sudo python3 selftest.py')
+        elif 'Errno 121' in msg or 'Remote I/O' in msg:
+            print('      -> the chip did not answer at 0x57: no 3V3/GND on the module, or SDA/SCL not seated.')
+            print('         measure + rail hole vs - rail hole: must be ~3.3 V (if 0 V -> power-rail checklist in README)')
         print('      - run:  sudo i2cdetect -y -r 1      -> must list 57')
         print('      - check: SDA = pin 3, SCL = pin 5, VIN = col 25, GND = col 26, R_SDA / R_SCL 4.7k fitted')
         print('      - 3V3 rail ~3.3 V between + rail and - rail; the module LED lights while sampling')
@@ -71,8 +77,16 @@ def test_dht11():
         print('      DHT11: PASS')
         return True
     except Exception as e:      # noqa: BLE001
-        print('      DHT11: FAIL - %s' % e)
-        print('      - DATA leg in col 7 row E, R_DHT 10k leg 1 col 7 row D, leg 2 + rail col 9; jumper pin 7 -> col 7 row A')
+        msg = str(e)
+        print('      DHT11: FAIL - %s' % msg)
+        if 'permission' in msg.lower():
+            print('      -> PERMISSION problem: run the selftest with sudo:   sudo python3 selftest.py')
+        elif 'stuck low' in msg:
+            print('      -> the DATA line reads 0 V: the + rail is probably DEAD (no 3V3 from pin 1), or DATA is shorted to GND.')
+            print('         measure + rail hole vs - rail hole: must be ~3.3 V (if 0 V -> power-rail checklist in README)')
+        elif 'stuck high' in msg:
+            print('      -> no pull-up seen: R_DHT 10k leg 1 col 7 row D, leg 2 + rail col 9; DATA jumper pin 7 -> col 7 row A')
+        print('      - DATA leg in col 7 row E, R_DHT 10k, jumper pin 7 -> col 7 row A')
         print('      - run as root (sudo) or add your user to the gpio group (see README)')
         print('      - wait 2 s after power-up before the first read; retry')
         return False
