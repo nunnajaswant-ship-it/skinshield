@@ -8,10 +8,11 @@ body-temperature entry.
 ```
 jetson/
   README.md            this file: step-by-step bring-up
-  selftest.py          checks MAX30100, DHT11, DS18B20 one by one (PASS/FAIL + hints)
-  diag.py              diagnostic report: i2c scan for 0x57 on every bus, PART_ID, GPIO pin state, errors
+  selftest.py          hunts the MAX30100 (all i2c buses) and DHT11 (all 40-pin GPIOs), PASS/FAIL + hints
+  diag.py              diagnostic report: i2cdetect for 0x57 on every bus, PART_ID, GPIO pin state, errors
+  autopilot.py         runs the scan, then starts the dashboard on the bus / pin where the sensors answer
   poc_app.py           live dashboard: sensor threads + web page on http://127.0.0.1:8080
-  start_poc.sh         starts poc_app.py + Chromium kiosk on the HDMI monitor
+  start_poc.sh         runs autopilot.py + Chromium kiosk on the HDMI monitor
   skinlib/
     max30100.py        MAX30100 I2C driver (smbus, 0x57 on /dev/i2c-1, FIFO read)
     hr_spo2.py         HR + SpO2 estimator from the raw PPG (prototype, not a medical device)
@@ -56,9 +57,19 @@ sudo i2cdetect -y -r 1
 ```
 
 You must see **57** in the table (I2C address 0x57 = MAX30100). If the table is
-all `--`: check SDA = pin 3, SCL = pin 5, VIN = col 25, GND = col 26, R_SDA /
-R_SCL 4.7 k fitted; then `sudo i2cdetect -y -r 0` to be sure you are on bus 1
-(pins 3/5 = bus 1).
+all `--` while power is 3.3 V at the module, the two signal wires are the problem:
+- **SDA / SCL swapped at the module.** Boards differ: some print `VIN GND SCL SDA
+  INT`, others print `VIN GND SDA SCL INT`. Go by the module's own silkscreen. If
+  the module has SDA before SCL, move the Jetson **pin 3 (SDA)** jumper to the SDA
+  leg's column and the **pin 5 (SCL)** jumper to the SCL leg's column. The two
+  4.7 k pull-ups are identical - one in each signal column, both to + rail.
+- **VIN / GND**: the VIN leg's column wired to + rail, the GND leg's column to -
+  rail. Module VIN leg to GND leg must read **+3.3 V** (not -3.3 V).
+- **Continuity (power off)**: module SDA leg/column to Jetson pin 3, module SCL
+  leg/column to Jetson pin 5. A jumper one column off or in the wrong row looks
+  fitted but is open.
+- `sudo i2cdetect -y -r 0` too - just to see every bus; pins 3/5 are bus 1 on the
+  Jetson Nano.
 
 ## 3. Run the selftest
 
@@ -69,14 +80,22 @@ cd jetson
 sudo python3 selftest.py
 ```
 
+The selftest does not assume a pin or bus: it runs `i2cdetect` on every
+`/dev/i2c-N` for the MAX30100, and if pin 7 (BCM 4) is stuck low it checks the
+other 40-pin GPIOs for a pulled-up line that answers like a DHT11.
+
 Expected output:
 
 ```
-[1/3] MAX30100 on I2C bus 1 ...  PART_ID = 0x11 ... FIFO: ~100 samples in 2 s ... MAX30100: PASS
-[2/3] DHT11 on Jetson pin 7 ...  reading 1: 26.0 C, 55.0 %RH ... DHT11: PASS
-[3/3] DS18B20 ...                (see section 6)
+[1/3] MAX30100 on I2C ... MAX30100 found on /dev/i2c-1  PART_ID = 0x11  REV_ID = 0x11
+      FIFO: ~100 samples in 2 s ... MAX30100: PASS (bus /dev/i2c-1)
+[2/3] DHT11 ... reading 1: 26.0 C, 55.0 %RH ... DHT11: PASS (pin 7, BCM 4)
+[3/3] DS18B20 ... (see section 6)
 Summary: 2 / 3 sensors ready
 ```
+
+If the DHT11 answers on another pin (for example pin 13 = BCM 27) the selftest
+prints the BCM number and `autopilot.py` starts the dashboard on that pin.
 
 Notes:
 - If MAX30100 prints `PART_ID = 0x15`, your module carries a MAX30102 chip (not a
@@ -92,17 +111,26 @@ First try the UI without hardware (any PC, or the Jetson):
 python3 poc_app.py --demo        # then open http://127.0.0.1:8080
 ```
 
-On the Jetson with the real sensors:
+On the Jetson with the real sensors, one command auto-detects everything and starts
+the dashboard:
 
 ```bash
-sudo python3 poc_app.py          # terminal 1  (dashboard on port 8080)
-chromium-browser --kiosk --noerrdialogs http://127.0.0.1:8080    # terminal 2 (optional, full screen)
+sudo python3 autopilot.py        # scan sensors, then start the dashboard on port 8080
 ```
 
-or one command:
+or, with the full-screen Chromium kiosk on the HDMI monitor:
 
 ```bash
-sudo bash start_poc.sh           # starts poc_app.py and opens Chromium kiosk on the HDMI monitor
+sudo bash start_poc.sh           # autopilot.py + Chromium kiosk (waits until the page is up)
+```
+
+`autopilot.py` scans all I2C buses for 0x57 and all GPIO pins for the DHT11, then
+passes the detected bus / pin to the app. If a sensor is missing it still starts
+the dashboard; the sensor threads keep re-trying every few seconds, so a wire can
+be fixed while the page stays open. Manual start still works:
+
+```bash
+sudo python3 poc_app.py [--i2c-bus N] [--dht-pin BCM]
 ```
 
 What you should see on the monitor:
@@ -219,29 +247,39 @@ rails - or a missing `sudo`.
      SCL, SDA); R_SDA / R_SCL 4.7 k in the SDA / SCL strips to + rail. Measure SDA and
      SCL (col 28 / col 27) to GND: expect 2.5-3.3 V idle (0 V = shorted).
 
-### Reading a real 0/3 session (seen 2026-12-29 on amrita-desktop)
+### Power is 3.3 V but the Jetson detects nothing (the 2026-12-29 amrita-desktop case)
 
-- `i2cdetect -y -r 1` prints all `--` -> the MAX30100 does not ACK at 0x57.
-  (Ignore any "0x57 ACKS" lines from raw smbus reads: the python smbus on this Jetson
-  returns junk values instead of raising on a NACK - `i2cdetect` is authoritative, and
-  `diag.py` now uses it.) With power off, check:
-  - **SDA / SCL swapped**: pin 3 goes to the strip that holds the module's SDA leg,
-    pin 5 to the strip that holds its SCL leg.
-  - module **VIN leg <-> GND leg = 3.3 V** (measured at the module's own legs).
-  - R_SDA: leg 1 in the SDA strip (col 28 row D), leg 2 in + rail (col 30).
-    R_SCL: leg 1 in the SCL strip (col 27 row D), leg 2 in + rail (col 32).
-  - SDA (col 28) and SCL (col 27) to GND at idle: **2.5-3.3 V**. About 1.8 V = only the
-    module's internal pull-up is working -> your R_SDA / R_SCL is not connected.
-- DHT11 `stuck low` and pin 7 reads 0 -> the DATA column is held at 0 V. Check:
-  - **col 7 (DATA) to GND = should be 3.3 V idle**. If 0 V:
-    - R_DHT rail leg is in the **- rail** instead of the + rail -> move it to + rail col 9;
-    - or R_DHT leg 1 is not in col 7;
-    - or the **pin 7 jumper landed in col 8** (the DHT11 GND strip) -> it shorts the GPIO
-      to GND; unplug it and re-measure col 7 (it should jump to 3.3 V).
-  - module pins by its own labels: **VCC(+) col 6, DATA(out) col 7, GND(-) col 8**.
-    A 4-pin module (VCC, DATA, NC, GND): leave NC empty, put GND in a spare column wired
-    to the - rail. A reversed/unpowered module holds the DATA line low.
-  - module VCC leg to module GND leg = 3.3 V.
+Observed there: 3.3 V power was present, `i2cdetect -y -r 1` was all `--`, pin 7 read
+`0` (DHT stuck low). That is a **signal-side** failure, not a power failure. Check
+in this order:
+
+1. **Match the modules' own printed pin labels, not their left-to-right position.**
+   - MAX30100: some GY-MAX30100 boards print `VIN GND SCL SDA INT` (guide layout),
+     others `VIN GND SDA SCL INT`. On the second type the guide's columns put the
+     module SDA on pin 5 and SCL on pin 3 = **SDA/SCL swapped -> no ACK**. Fix: put
+     Jetson **pin 3 (SDA)** in the column of the module's **SDA** leg and **pin 5
+     (SCL)** in the column of its **SCL** leg (the two 4.7 k pull-ups can stay, one
+     per signal column).
+   - DHT11: the module's `VCC`/`+` leg must be in the column wired to **+ rail**,
+     `GND`/`-` in the column wired to **- rail**, `DATA`/`OUT` in the pin-7 column.
+     A module printed `GND DATA VCC` (reverse of the guide) has **reversed power**
+     -> DATA is held low. Re-seat the module the right way round and swap the two
+     power jumpers accordingly. Module VCC leg to GND leg must read **+3.3 V**, not
+     -3.3 V. (4-pin module: leave NC empty and put GND in a spare column wired to
+     - rail.)
+2. **Continuity from the sensor column to the Jetson header (power off).** Beep
+   from the module's SDA leg to **pin 3**, SCL leg to **pin 5**, DHT DATA leg to
+   **pin 7**. If the sensor side idles high but the Jetson pin reads low / no ACK,
+   this jumper is open or on the wrong header pin (odd pins 1,3,5,7 are on one row;
+   pin 1 is the 3.3 V corner pin).
+3. **Idle levels on the sensor columns (power on):** DHT DATA column to GND = **3.3 V**;
+   MAX SDA and SCL columns to GND = **2.5-3.3 V**. About 1.8 V on SDA/SCL = only the
+   module's internal pull-up works (your R_SDA / R_SCL is not connected). 0 V on the
+   DATA column = R_DHT rail leg in the - rail, R_DHT leg 1 not in that column, or
+   the pin-7 jumper landed in the DHT11 GND column.
+4. Ignore raw smbus values such as `PART_ID 0x-79` or "0x57 ACKS on every bus":
+   this Jetson's python smbus returns junk instead of raising on a NACK.
+   `i2cdetect` is authoritative.
 
 ### Other problems
 

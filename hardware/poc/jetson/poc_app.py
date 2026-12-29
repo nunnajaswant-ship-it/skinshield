@@ -16,6 +16,7 @@ The page auto-refreshes from /api/data every 0.4 s. Open http://127.0.0.1:8080 i
 Chromium on the college PC monitor (start_poc.sh does it in kiosk mode).
 """
 import argparse
+import glob
 import json
 import os
 import sys
@@ -30,17 +31,28 @@ sys.path.insert(0, HERE)
 SITES = ('lesion', 'perilesional', 'contralateral')
 
 
+def _i2c_buses():
+    out = []
+    for dev in glob.glob('/dev/i2c-*'):
+        try:
+            out.append(int(dev.rsplit('-', 1)[1]))
+        except Exception:       # noqa: BLE001
+            pass
+    return sorted(out)
+
+
 class Hub(object):
     """Shared state between the sensor threads and the web server."""
 
-    def __init__(self, demo=False, bus=1, dht_pin=4, ds_port='/dev/ttyTHS1', use_ds=True):
+    def __init__(self, demo=False, bus=None, dht_pin=4, ds_port='/dev/ttyTHS1', use_ds=True):
         self.lock = threading.Lock()
         self.demo = demo
+        self.bus = bus
         self.state = {
             'ts': time.time(),
             'demo': demo,
             'max30100': {'ok': False, 'error': 'starting', 'finger': False, 'hr': None, 'spo2': None,
-                         'quality': 0.0, 'ir': None, 'red': None},
+                         'quality': 0.0, 'ir': None, 'red': None, 'bus': None},
             'dht11': {'ok': False, 'error': 'starting', 'temp_c': None, 'rh': None, 'ts': None},
             'ds18b20': {'ok': False, 'error': 'starting' if use_ds else 'disabled', 'temp_c': None,
                         'ts': None, 'backend': None},
@@ -52,6 +64,55 @@ class Hub(object):
         threading.Thread(target=self._loop_dht11, args=(dht_pin,), daemon=True).start()
         if use_ds:
             threading.Thread(target=self._loop_ds18b20, args=(ds_port,), daemon=True).start()
+
+    def _open_max30100(self):
+        """Find the MAX30100 on any i2c bus.
+
+        i2cdetect decides which bus really has a 0x57 ACK (the python smbus on this
+        Jetson returns junk instead of raising on a NACK); without i2cdetect fall back
+        to two equal valid PART_ID reads.
+        """
+        from skinlib.max30100 import MAX30100
+        all_buses = _i2c_buses()
+        if self.bus is not None:
+            buses = [self.bus]
+        else:
+            buses = [1] + [b for b in all_buses if b != 1]
+        try:
+            from selftest import i2cdetect_addrs
+        except Exception:       # noqa: BLE001
+            i2cdetect_addrs = None
+        if i2cdetect_addrs is not None and self.bus is None:
+            ack_buses = []
+            scan_ok = False
+            for b in buses:
+                addrs = i2cdetect_addrs(b)
+                if addrs is None:
+                    break
+                scan_ok = True
+                if 0x57 in addrs:
+                    ack_buses.append(b)
+            if scan_ok:
+                buses = ack_buses
+                if not buses:
+                    raise RuntimeError('no device ACKs at 0x57 on any i2c bus '
+                                       '(i2cdetect) - check SDA/SCL and the module pin labels')
+        last = None
+        saw_30102 = None
+        for b in buses:
+            try:
+                dev = MAX30100(bus=b)
+                p1 = dev.part_id() & 0xFF
+                p2 = dev.part_id() & 0xFF
+                if p1 == p2 and p1 == 0x11:
+                    return dev, b
+                if p1 == p2 and p1 == 0x15:
+                    saw_30102 = b
+            except Exception as e:      # noqa: BLE001
+                last = e
+        if saw_30102 is not None:
+            raise RuntimeError('MAX30102 chip on /dev/i2c-%d (PART_ID 0x15) - needs the MAX30102 driver' % saw_30102)
+        raise RuntimeError('no MAX30100 answered at 0x57 on any i2c bus (%s)' % last)
 
     def _set(self, key, **kw):
         with self.lock:
@@ -68,99 +129,107 @@ class Hub(object):
     # ------------------------------------------------------------------
     def _loop_max30100(self):
         from skinlib.hr_spo2 import PpgEstimator
-        try:
-            if self.demo:
-                from skinlib.sim import SimMAX30100 as _Dev
-                dev = _Dev()
-            else:
-                from skinlib.max30100 import MAX30100 as _Dev
-                dev = _Dev(bus=1)
-                pid = dev.part_id()
-                if pid != 0x11:
-                    raise RuntimeError('MAX30100 PART_ID 0x%02X (expected 0x11)' % pid)
-            dev.configure(sample_rate=50)
-        except Exception as e:      # noqa: BLE001
-            self._set_error('max30100', e)
-            return
-        self._set('max30100', ok=True, error=None)
-        est = PpgEstimator(fs=50.0)
         fs = 50.0
         while True:
             try:
-                smp = dev.read_fifo()
-                now = time.time()
-                n = len(smp)
-                last = None
-                for k, (ir, red) in enumerate(smp):
-                    ts = now - (n - 1 - k) / fs
-                    est.add(ts, ir, red)
-                    last = (ir, red)
-                if last is not None or (int(now * 4) != int((now - 0.04) * 4)):
-                    res = est._result()
-                    with self.lock:
-                        m = self.state['max30100']
-                        m['ok'] = True
-                        m['error'] = None
-                        m['finger'] = res['finger']
-                        m['hr'] = res['hr']
-                        m['spo2'] = res['spo2']
-                        m['quality'] = res['quality']
-                        if last is not None:
-                            m['ir'], m['red'] = last
-                        self.state['wave'] = est.wave(120)
-                        self.state['ts'] = now
-                time.sleep(0.02)
+                if self.demo:
+                    from skinlib.sim import SimMAX30100 as _Dev
+                    dev = _Dev()
+                    bus = None
+                else:
+                    dev, bus = self._open_max30100()
+                dev.configure(sample_rate=50)
             except Exception as e:      # noqa: BLE001
                 self._set_error('max30100', e)
-                time.sleep(1.0)
+                self._set('max30100', bus=None, finger=False, hr=None, spo2=None, quality=0.0)
+                time.sleep(3.0)         # keep retrying: wiring can be fixed while the app runs
+                continue
+            self._set('max30100', ok=True, error=None, bus=bus)
+            est = PpgEstimator(fs=fs)
+            while True:
+                try:
+                    smp = dev.read_fifo()
+                    now = time.time()
+                    n = len(smp)
+                    last = None
+                    for k, (ir, red) in enumerate(smp):
+                        ts = now - (n - 1 - k) / fs
+                        est.add(ts, ir, red)
+                        last = (ir, red)
+                    if last is not None or (int(now * 4) != int((now - 0.04) * 4)):
+                        res = est._result()
+                        with self.lock:
+                            m = self.state['max30100']
+                            m['ok'] = True
+                            m['error'] = None
+                            m['finger'] = res['finger']
+                            m['hr'] = res['hr']
+                            m['spo2'] = res['spo2']
+                            m['quality'] = res['quality']
+                            if last is not None:
+                                m['ir'], m['red'] = last
+                            self.state['wave'] = est.wave(120)
+                            self.state['ts'] = now
+                    time.sleep(0.02)
+                except Exception as e:      # noqa: BLE001
+                    self._set_error('max30100', e)
+                    time.sleep(1.0)
+                    break               # re-open the sensor
+            time.sleep(0.5)
 
     def _loop_dht11(self, pin):
-        try:
-            if self.demo:
-                from skinlib.sim import SimDHT11 as _Dev
-                dev = _Dev()
-            else:
-                from skinlib.dht11 import DHT11 as _Dev
-                dev = _Dev(pin=pin)
-        except Exception as e:      # noqa: BLE001
-            self._set_error('dht11', e)
-            return
         while True:
             try:
-                tc, rh = dev.read()
-                with self.lock:
-                    self.state['dht11'] = {'ok': True, 'error': None, 'temp_c': tc, 'rh': rh, 'ts': time.time()}
-                    self.state['ts'] = time.time()
-                time.sleep(2.0)
+                if self.demo:
+                    from skinlib.sim import SimDHT11 as _Dev
+                    dev = _Dev()
+                else:
+                    from skinlib.dht11 import DHT11 as _Dev
+                    dev = _Dev(pin=pin)
             except Exception as e:      # noqa: BLE001
                 self._set_error('dht11', e)
-                time.sleep(2.0)
+                time.sleep(3.0)
+                continue
+            while True:
+                try:
+                    tc, rh = dev.read()
+                    with self.lock:
+                        self.state['dht11'] = {'ok': True, 'error': None, 'temp_c': tc, 'rh': rh, 'ts': time.time()}
+                        self.state['ts'] = time.time()
+                    time.sleep(2.0)
+                except Exception as e:      # noqa: BLE001
+                    self._set_error('dht11', e)
+                    time.sleep(2.0)
+                    break
 
     def _loop_ds18b20(self, port):
-        try:
-            if self.demo:
-                from skinlib.sim import SimDS18B20 as _Dev
-                dev = _Dev()
-                name = 'simulated'
-            else:
-                from skinlib.ds18b20 import open_backend
-                dev = open_backend(port=port)
-                name = dev.name
-        except Exception as e:      # noqa: BLE001
-            self._set_error('ds18b20', e)
-            return
         while True:
             try:
-                tc = dev.read()
-                with self.lock:
-                    d = self.state['ds18b20']
-                    d.update({'ok': True, 'error': None, 'temp_c': round(float(tc), 2),
-                              'ts': time.time(), 'backend': name})
-                    self.state['ts'] = time.time()
-                time.sleep(1.5)
+                if self.demo:
+                    from skinlib.sim import SimDS18B20 as _Dev
+                    dev = _Dev()
+                    name = 'simulated'
+                else:
+                    from skinlib.ds18b20 import open_backend
+                    dev = open_backend(port=port)
+                    name = dev.name
             except Exception as e:      # noqa: BLE001
                 self._set_error('ds18b20', e)
-                time.sleep(2.0)
+                time.sleep(5.0)
+                continue
+            while True:
+                try:
+                    tc = dev.read()
+                    with self.lock:
+                        d = self.state['ds18b20']
+                        d.update({'ok': True, 'error': None, 'temp_c': round(float(tc), 2),
+                                  'ts': time.time(), 'backend': name})
+                        self.state['ts'] = time.time()
+                    time.sleep(1.5)
+                except Exception as e:      # noqa: BLE001
+                    self._set_error('ds18b20', e)
+                    time.sleep(2.0)
+                    break
 
 
 PAGE = r"""<!doctype html>
@@ -358,9 +427,11 @@ def main():
     ap.add_argument('--host', default='127.0.0.1')
     ap.add_argument('--no-ds', action='store_true', help='do not start the DS18B20 backend')
     ap.add_argument('--ds-port', default='/dev/ttyTHS1', help='UART port for pydigitemp backend')
+    ap.add_argument('--i2c-bus', type=int, default=None, help='force the MAX30100 i2c bus number (default: auto-scan)')
+    ap.add_argument('--dht-pin', type=int, default=4, help='BCM number of the DHT11 DATA pin (default 4 = pin 7)')
     args = ap.parse_args()
 
-    hub = Hub(demo=args.demo, use_ds=not args.no_ds, ds_port=args.ds_port)
+    hub = Hub(demo=args.demo, bus=args.i2c_bus, dht_pin=args.dht_pin, use_ds=not args.no_ds, ds_port=args.ds_port)
     Handler.hub = hub
     srv = Server((args.host, args.port), Handler)
     print('SkinShield POC v1 dashboard:  http://%s:%d/   (%s)' % (

@@ -230,10 +230,12 @@ simulink/results/                results.json, summary.md, 4 figures, model_poc_
 simulink/data/                   port_map.csv, sensor_specs.csv
 simulink/docs/MODEL_SPEC.md      POC model specification (architecture, values, measured results, limits)
 simulink/SkinShield_POC_*.slx    the 3 models rebuilt by the run
-jetson/README.md                 bring-up software guide (install, i2cdetect, selftest, dashboard, DS18B20)
-jetson/poc_app.py                live dashboard app (http://127.0.0.1:8080; --demo mode works anywhere)
-jetson/selftest.py               sensor selftest (MAX30100, DHT11, DS18B20) with PASS/FAIL + hints
-jetson/start_poc.sh              starts poc_app.py + Chromium kiosk on the HDMI monitor
+jetson/README.md                 bring-up software guide (install, i2cdetect, selftest, autopilot, dashboard, DS18B20)
+jetson/poc_app.py                live dashboard app (http://127.0.0.1:8080; --demo mode works anywhere; auto-retries sensors)
+jetson/selftest.py               sensor selftest - scans all I2C buses for 0x57 and all GPIOs for the DHT11
+jetson/autopilot.py              auto-detect the sensor bus/pin, then start the dashboard on them
+jetson/diag.py                   diagnostic report (i2cdetect scan, PART_ID, pin levels, errors)
+jetson/start_poc.sh              runs autopilot.py + Chromium kiosk on the HDMI monitor
 jetson/skinlib/                  max30100.py, hr_spo2.py, dht11.py, ds18b20.py, sim.py
 jetson/dashboard_demo.png        screenshot of the dashboard (demo mode)
 ```
@@ -248,11 +250,17 @@ Quick version (terminal on the Jetson):
 2. `sudo apt install -y i2c-tools python3-smbus` -> `sudo i2cdetect -y -r 1` must show
    **57** (the MAX30100).
 3. Copy the `jetson/` folder to the Jetson; `cd jetson && sudo python3 selftest.py` ->
-   MAX30100 PASS, DHT11 PASS (DS18B20: see the note below).
-4. `sudo bash start_poc.sh` -> the dashboard opens full-screen on the monitor:
+   MAX30100 PASS, DHT11 PASS (DS18B20: see the note below). The selftest scans every
+   I2C bus for 0x57 and every 40-pin GPIO for the DHT11, so it also finds a sensor on a
+   different bus/pin. If `i2cdetect -y -r 1` is all `--`, check the modules' own pin
+   labels first: many GY-MAX30100 boards print `SDA` before `SCL` (swap the pin 3 / pin 5
+   jumpers), and a DHT11 module printed `GND DATA VCC` is reverse-powered (DATA stuck low).
+4. `sudo python3 autopilot.py` (or `sudo bash start_poc.sh` for the kiosk) auto-detects
+   the bus/pin and opens the dashboard full-screen on the monitor:
    room T + humidity (DHT11), heart rate + SpO2 (MAX30100 - fingertip on the optical
    window for 10-15 s), skin temperature (DS18B20 + "Capture current skin T" buttons for
    lesion / perilesional / contralateral), manual body-temperature entry, live PPG wave.
+   If a sensor is missing the app stays up and keeps re-trying every few seconds.
 5. No hardware at hand? `python3 poc_app.py --demo` shows the same dashboard with
    simulated sensors on any PC.
 

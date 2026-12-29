@@ -1,13 +1,35 @@
 #!/bin/bash
-# SkinShield POC v1 - start the live dashboard and show it on the HDMI monitor
-# (college PC monitor).
-#   sudo bash start_poc.sh            hardware mode (Jetson sensors), port 8080
+# SkinShield POC v1 - auto-detect the sensors, start the live dashboard and show it
+# on the HDMI monitor (college PC monitor).
+#   sudo bash start_poc.sh            hardware mode: auto-detect sensors, port 8080
 #   bash start_poc.sh --demo          simulated sensors (no hardware, no sudo)
+#   sudo bash start_poc.sh --detect-only   scan the sensors and exit
 cd "$(dirname "$0")" || exit 1
-python3 poc_app.py --port 8080 "$@" &
+for a in "$@"; do
+  if [ "$a" = "--detect-only" ]; then
+    exec python3 autopilot.py "$@"
+  fi
+done
+PORT=8080
+python3 autopilot.py --port "$PORT" "$@" &
 APP=$!
-sleep 2
-URL="http://127.0.0.1:8080"
+URL="http://127.0.0.1:$PORT"
+READY=0
+for _ in $(seq 1 160); do
+  if ! kill -0 "$APP" 2>/dev/null; then
+    break
+  fi
+  if (echo > /dev/tcp/127.0.0.1/"$PORT") >/dev/null 2>&1; then
+    READY=1
+    break
+  fi
+  sleep 0.5
+done
+if [ "$READY" -ne 1 ]; then
+  echo "STATUS: dashboard did not start - read the messages above."
+  wait "$APP"
+  exit 1
+fi
 if [ "$(id -u)" -eq 0 ]; then
   # running as root: launch Chromium as the desktop user so it can use the display
   USER_NAME="${SUDO_USER:-$(logname 2>/dev/null || echo '')}"
@@ -21,4 +43,4 @@ elif command -v chromium-browser >/dev/null 2>&1; then
 else
   echo "Open $URL in a browser on the Jetson desktop"
 fi
-wait $APP
+wait "$APP"
