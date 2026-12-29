@@ -31,8 +31,10 @@ for those are not on the bench.
 
 Jetson Nano Dev Kit (JETSON) · 5 V 4 A adapter (PS5V) · college PC monitor (MON) · mains
 socket (SOCKET, reference) · breadboard 830 (BB) · DHT11 module · MAX30100 module · DS18B20
-· R_DHT 10 k · R_SDA 4.7 k · R_SCL 4.7 k · R_DQ 4.7 k · C1 100 uF/10 V electrolytic · C2,
-C3, C4 100 nF ceramic · HDMI cable (W_HDMI) · jumper wires, M-M, 30 pieces (W_JUMPERS).
+· R_DHT 10 k · R_SDA 4.7 k · R_SCL 4.7 k · R_DQ 4.7 k (1/2 W OK) · C1 100 uF electrolytic ·
+C2, C3, C4 10 uF electrolytic (as built; 100 nF nominal, 4.7-47 uF electrolytic or
+10 nF-1 uF ceramic are equivalent) · HDMI cable (W_HDMI) · jumper wires, M-M, 30 pieces
+(W_JUMPERS).
 
 ### 2.1 Substitutions - if you don't have the exact part (wiring does NOT change)
 
@@ -41,8 +43,9 @@ C3, C4 100 nF ceramic · HDMI cable (W_HDMI) · jumper wires, M-M, 30 pieces (W_
   **2.3 mW**, i.e. about 0.5 % of a 0.5 W rating. The 1/2 W body is a little bigger
   (about 9-10 mm long): bend the leads so leg 1 goes into the signal column (row D) and
   leg 2 into the + rail hole as in section 3 - same columns, same rows.
-- **No 100 nF capacitors (C2, C3, C4)?** They are only rail decoupling, so the value is not
-  critical - any ONE of these is a direct substitute (same two holes, across the rails):
+- **No 100 nF capacitors (C2, C3, C4)? - as built with 10 uF electrolytics.** They are only
+  rail decoupling, so the value is not critical - any ONE of these is a direct substitute
+  (same two holes, across the rails):
   - any non-polarised capacitor from **10 nF to 1 uF** (ceramic disc / MLCC), voltage rating
     6.3 V or more (common 16-50 V parts are fine). Read the 3-digit code: 103 = 10 nF,
     223 = 22 nF, 473 = 47 nF, **104 = 100 nF**, 224 = 220 nF, 474 = 470 nF, 105 = 1 uF;
@@ -95,7 +98,8 @@ Legs (row E): **VCC -> col 6**, **DATA -> col 7**, **GND -> col 8**.
 - Jumper: GND (col 8 strip) -> **- rail col 8**.
 - Jumper: Jetson **pin 7** -> **col 7 row A** (DHT11 DATA strip).
 - **R_DHT 10 k** (1/2 W is fine): leg 1 -> **col 7 row D**; leg 2 -> **+ rail col 9**.
-- **C3** (100 nF, or any 10 nF-1 uF cap): + leg -> **+ rail col 10**; - leg -> **- rail col 10**.
+- **C3 10 uF electrolytic** (4.7-47 uF electrolytic / 10 nF-1 uF ceramic are equivalent):
+  + leg (longer lead) -> **+ rail col 10**; - leg (striped side) -> **- rail col 10**.
 
 ### 3.3 MAX30100 module (columns 25-29 - row E)
 
@@ -107,7 +111,8 @@ Legs (row E): **VIN -> col 25**, **GND -> col 26**, **SCL -> col 27**, **SDA -> 
 - Jumper: Jetson **pin 5 (I2C1 SCL)** -> **col 27 row A** (MAX30100 SCL strip).
 - **R_SDA 4.7 k** (1/2 W is fine): leg 1 -> **col 28 row D**; leg 2 -> **+ rail col 30**.
 - **R_SCL 4.7 k** (1/2 W is fine): leg 1 -> **col 27 row D**; leg 2 -> **+ rail col 32**.
-- **C2** (100 nF, or any 10 nF-1 uF cap): + leg -> **+ rail col 34**; - leg -> **- rail col 34**.
+- **C2 10 uF electrolytic** (4.7-47 uF electrolytic / 10 nF-1 uF ceramic are equivalent):
+  + leg (longer lead) -> **+ rail col 34**; - leg (striped side) -> **- rail col 34**.
 
 ### 3.4 DS18B20 (columns 39, 40, 41 - row E)
 
@@ -117,7 +122,8 @@ probe: black GND, yellow DQ, red VDD): **GND -> col 39**, **DQ -> col 40**, **VD
 - Jumper: VDD (col 41 strip) -> **+ rail col 41**.
 - Jumper: Jetson **pin 11** -> **col 40 row A** (DS18B20 DQ strip).
 - **R_DQ 4.7 k** (1/2 W is fine): leg 1 -> **col 40 row D**; leg 2 -> **+ rail col 43**.
-- **C4** (100 nF, or any 10 nF-1 uF cap): + leg -> **+ rail col 45**; - leg -> **- rail col 45**.
+- **C4 10 uF electrolytic** (4.7-47 uF electrolytic / 10 nF-1 uF ceramic are equivalent):
+  + leg (longer lead) -> **+ rail col 45**; - leg (striped side) -> **- rail col 45**.
 
 ### 3.5 Bulk capacitor and power
 

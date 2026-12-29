@@ -37,7 +37,7 @@ Jetson Nano 40-pin header J41 (3.3 V logic):
                                                    R_DHT 10k -> DHT_DATA
                                                    R_SDA 4.7k -> SDA_LINE ; R_SCL 4.7k -> SCL_LINE
                                                    R_DQ 4.7k -> DQ_LINE
-                                                   C1 100 uF, C2/C3/C4 100 nF (decoupling)
+                                                   C1 100 uF electrolytic, C2/C3/C4 10 uF electrolytic as built (100 nF nominal) (decoupling)
   pin 6  GND  -> - rail BB_GND (0.05 ohm return)
   pin 3  SDA  -> SDA_LINE -> MAX30100 SDA   (R_SDA 4.7k pull-up to 3V3)
   pin 5  SCL  -> SCL_LINE -> MAX30100 SCL   (R_SCL 4.7k pull-up to 3V3)
@@ -66,7 +66,7 @@ MAX30100 module worst case (GY-MAX30100): internal 4.7k pull-ups SDA/SCL -> MOD_
 | Pin leaks | resistors | 1e9 ohm | DHT_DATA, DQ_LINE, SDA_LINE, SCL_LINE |
 | I2C bus model | RC | 4.7 kohm, 150 pF | 3.3 V source (separate `SkinShield_POC_I2C.slx`) |
 
-C1 100 uF / 10 V, C2-C4 100 nF are decoupling; they are documented and not simulated in the
+C1 100 uF, C2-C4 100 nF nominal (as built 10 uF electrolytic) are decoupling; they are documented and not simulated in the
 DC operating point. The 50 mA MAX30100 LED pulse droop is computed from the model:
 50 mA x (0.05 + 0.05) ohm = 5.0 mV.
 
