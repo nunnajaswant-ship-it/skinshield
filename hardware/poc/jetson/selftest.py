@@ -17,13 +17,47 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 
+def _i2cdetect_has(bus, addr):
+    """True/False if i2cdetect runs, None if i2cdetect is not installed.
+
+    i2cdetect is authoritative: the python smbus driver on this Jetson returns junk
+    values instead of raising an error when nothing ACKs at an address.
+    """
+    import subprocess
+    try:
+        out = subprocess.check_output(['i2cdetect', '-y', '-r', str(bus)], stderr=subprocess.STDOUT)
+    except Exception:       # noqa: BLE001
+        return None
+    found = set()
+    for line in out.decode('utf-8', 'replace').splitlines():
+        if ':' not in line:
+            continue
+        row = line.split(':', 1)[0].strip()
+        if not row or any(c not in '0123456789abcdefABCDEF' for c in row):
+            continue
+        base = int(row, 16)
+        for i, c in enumerate(line.split(':', 1)[1].split()):
+            cl = c.lower()
+            if len(cl) == 2 and all(ch in '0123456789abcdef' for ch in cl):
+                found.add(base + i)
+            elif cl == 'uu':
+                found.add(base + i)
+    return addr in found
+
+
 def test_max30100():
     print('\n[1/3] MAX30100 on I2C bus 1 (pin 3 SDA, pin 5 SCL, address 0x57)')
     try:
         from skinlib.max30100 import MAX30100
+        present = _i2cdetect_has(1, 0x57)
+        if present is None:
+            print('      (i2cdetect not found - install with: sudo apt install -y i2c-tools)')
+        elif present is False:
+            raise RuntimeError('i2cdetect -y -r 1 shows NO device at 0x57 - the chip does not ACK '
+                               '(SDA/SCL swapped or not seated? VIN/GND? R_SDA/R_SCL pull-ups?)')
         s = MAX30100(bus=1)
-        pid = s.part_id()
-        rev = s.revision()
+        pid = s.part_id() & 0xFF
+        rev = s.revision() & 0xFF
         print('      PART_ID = 0x%02X   REV_ID = 0x%02X' % (pid, rev))
         if pid == 0x15:
             raise RuntimeError('PART_ID 0x15 means the module has a MAX30102 chip, not a MAX30100 - driver register map differs')

@@ -3,18 +3,46 @@
 
     sudo python3 diag.py
 
-Prints one compact report: user/python, i2c devices, whether 0x57 answers on EVERY
-i2c bus (with PART_ID), the idle level of pin 7 (DHT11 DATA), a DHT11 read attempt
-with the full error text, and the DS18B20 backends. Paste the whole output.
+Prints one compact report: user/python, i2c devices, an i2cdetect scan for 0x57 on
+every /dev/i2c-N (i2cdetect is authoritative: the python smbus on this Jetson
+returns junk instead of raising on a NACK), PART_ID/REV_ID if 0x57 is present, the
+idle level of pin 7 (DHT11 DATA), a DHT11 read attempt with the full error text,
+and the DS18B20 backends. Paste the whole output.
 """
 import glob
 import os
 import platform
+import subprocess
 import sys
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+
+
+def i2cdetect_scan(bus):
+    """Return (set_of_addresses, raw_output) or (None, error_text)."""
+    try:
+        out = subprocess.check_output(['i2cdetect', '-y', '-r', str(bus)], stderr=subprocess.STDOUT)
+    except Exception as e:      # noqa: BLE001
+        return None, str(e)
+    text = out.decode('utf-8', 'replace')
+    found = set()
+    for line in text.splitlines():
+        if ':' not in line:
+            continue
+        row = line.split(':', 1)[0].strip()
+        if not row or any(c not in '0123456789abcdefABCDEF' for c in row):
+            continue
+        base = int(row, 16)
+        cells = line.split(':', 1)[1].split()
+        for i, c in enumerate(cells):
+            cl = c.lower()
+            if len(cl) == 2 and all(ch in '0123456789abcdef' for ch in cl):
+                found.add(base + i)
+            elif cl == 'uu':
+                found.add(base + i)
+    return found, text
 
 
 def main():
@@ -24,10 +52,9 @@ def main():
     print('i2c devices: %s' % (sorted(glob.glob('/dev/i2c-*')) or 'NONE'))
 
     try:
-        import smbus
+        import smbus  # noqa: F401
         print('smbus: OK')
     except Exception as e:      # noqa: BLE001
-        smbus = None
         print('smbus: MISSING (%s) -> sudo apt install -y python3-smbus' % e)
     try:
         import Jetson.GPIO as GPIO
@@ -36,27 +63,29 @@ def main():
         GPIO = None
         print('Jetson.GPIO: MISSING (%s) -> sudo pip3 install Jetson.GPIO' % e)
 
-    print('\n[I2C] scan for 0x57 (MAX30100/2) on every /dev/i2c-N:')
-    if smbus is None:
-        print('  skipped (no smbus)')
-    else:
-        for dev in sorted(glob.glob('/dev/i2c-*')):
+    print('\n[I2C] i2cdetect -y -r N on every /dev/i2c-N (looking for 0x57):')
+    for dev in sorted(glob.glob('/dev/i2c-*')):
+        try:
+            num = int(dev.rsplit('-', 1)[1])
+        except Exception:       # noqa: BLE001
+            continue
+        found, text = i2cdetect_scan(num)
+        if found is None:
+            print('  /dev/i2c-%d: i2cdetect failed (%s)' % (num, text.splitlines()[0] if text else '?'))
+            continue
+        addrs = ','.join('0x%02X' % a for a in sorted(found)) or 'none'
+        flag = '  <-- 0x57 HERE' if 0x57 in found else ''
+        print('  /dev/i2c-%d: %s%s' % (num, addrs, flag))
+        if 0x57 in found:
             try:
-                num = int(dev.rsplit('-', 1)[1])
-            except Exception:       # noqa: BLE001
-                continue
-            try:
+                import smbus
                 b = smbus.SMBus(num)
-            except Exception as e:  # noqa: BLE001
-                print('  /dev/i2c-%d: cannot open (%s)' % (num, e))
-                continue
-            try:
-                pid = b.read_byte_data(0x57, 0xFF)
-                rev = b.read_byte_data(0x57, 0xFE)
+                pid = b.read_byte_data(0x57, 0xFF) & 0xFF
+                rev = b.read_byte_data(0x57, 0xFE) & 0xFF
                 tag = '(MAX30100)' if pid == 0x11 else ('(MAX30102!)' if pid == 0x15 else '')
-                print('  /dev/i2c-%d: 0x57 ACKS!  PART_ID=0x%02X REV_ID=0x%02X %s' % (num, pid, rev, tag))
-            except Exception as e:  # noqa: BLE001
-                print('  /dev/i2c-%d: no device at 0x57 (%s)' % (num, e))
+                print('              PART_ID=0x%02X REV_ID=0x%02X %s' % (pid, rev, tag))
+            except Exception as e:      # noqa: BLE001
+                print('              PART_ID read failed: %s' % e)
 
     print('\n[GPIO] pin 7 = GPIO9 = BCM 4 (DHT11 DATA) idle level:')
     if GPIO is None:
@@ -67,7 +96,8 @@ def main():
             GPIO.setmode(GPIO.BCM)
             GPIO.setup(4, GPIO.IN)
             vals = [GPIO.input(4) for _ in range(20)]
-            print('  pin 7 reads %s  (idle 1 = pulled high by R_DHT; 0 = line low / dead rail)' % ('1' if sum(vals) > 10 else '0'))
+            lvl = 1 if sum(vals) > 10 else 0
+            print('  pin 7 reads %d  (idle 1 = pulled high by R_DHT; 0 = line low: R_DHT to - rail? jumper to GND? DHT11 unpowered?)' % lvl)
         except Exception as e:      # noqa: BLE001
             print('  GPIO test failed: %s' % e)
 

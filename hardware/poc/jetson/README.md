@@ -219,6 +219,30 @@ rails - or a missing `sudo`.
      SCL, SDA); R_SDA / R_SCL 4.7 k in the SDA / SCL strips to + rail. Measure SDA and
      SCL (col 28 / col 27) to GND: expect 2.5-3.3 V idle (0 V = shorted).
 
+### Reading a real 0/3 session (seen 2026-12-29 on amrita-desktop)
+
+- `i2cdetect -y -r 1` prints all `--` -> the MAX30100 does not ACK at 0x57.
+  (Ignore any "0x57 ACKS" lines from raw smbus reads: the python smbus on this Jetson
+  returns junk values instead of raising on a NACK - `i2cdetect` is authoritative, and
+  `diag.py` now uses it.) With power off, check:
+  - **SDA / SCL swapped**: pin 3 goes to the strip that holds the module's SDA leg,
+    pin 5 to the strip that holds its SCL leg.
+  - module **VIN leg <-> GND leg = 3.3 V** (measured at the module's own legs).
+  - R_SDA: leg 1 in the SDA strip (col 28 row D), leg 2 in + rail (col 30).
+    R_SCL: leg 1 in the SCL strip (col 27 row D), leg 2 in + rail (col 32).
+  - SDA (col 28) and SCL (col 27) to GND at idle: **2.5-3.3 V**. About 1.8 V = only the
+    module's internal pull-up is working -> your R_SDA / R_SCL is not connected.
+- DHT11 `stuck low` and pin 7 reads 0 -> the DATA column is held at 0 V. Check:
+  - **col 7 (DATA) to GND = should be 3.3 V idle**. If 0 V:
+    - R_DHT rail leg is in the **- rail** instead of the + rail -> move it to + rail col 9;
+    - or R_DHT leg 1 is not in col 7;
+    - or the **pin 7 jumper landed in col 8** (the DHT11 GND strip) -> it shorts the GPIO
+      to GND; unplug it and re-measure col 7 (it should jump to 3.3 V).
+  - module pins by its own labels: **VCC(+) col 6, DATA(out) col 7, GND(-) col 8**.
+    A 4-pin module (VCC, DATA, NC, GND): leave NC empty, put GND in a spare column wired
+    to the - rail. A reversed/unpowered module holds the DATA line low.
+  - module VCC leg to module GND leg = 3.3 V.
+
 ### Other problems
 
 | Symptom | Check |
