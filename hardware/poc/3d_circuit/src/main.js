@@ -312,12 +312,12 @@ function railCap(id, col, kind, labelText, desc, specs) {
     cyl(g, 0.27, 0.27, 0.62, M.capCan, 0, 1.21, 0, 20);
     cyl(g, 0.27, 0.27, 0.02, M.metal, 0, 1.53, 0, 20);
     box(g, 0.1, 0.5, 0.08, M.white, 0.2, 1.21, 0.15);
-  } else if (kind === 'elec10') {
-    box(g, 0.055, 0.22, 0.055, M.metal, 0, Y_TOP + 0.11, zP);
-    box(g, 0.055, 0.22, 0.055, M.metal, 0, Y_TOP + 0.11, zN);
-    cyl(g, 0.2, 0.2, 0.5, M.capCan, 0, 1.33, 0, 20);
-    cyl(g, 0.2, 0.2, 0.02, M.metal, 0, 1.59, 0, 20);
-    box(g, 0.07, 0.4, 0.06, M.white, 0.165, 1.33, 0.145);
+  } else if (kind === 'elec47') {
+    box(g, 0.055, 0.24, 0.055, M.metal, 0, Y_TOP + 0.12, zP);
+    box(g, 0.055, 0.24, 0.055, M.metal, 0, Y_TOP + 0.12, zN);
+    cyl(g, 0.22, 0.22, 0.68, M.capCan, 0, 1.44, 0, 20);
+    cyl(g, 0.22, 0.22, 0.02, M.metal, 0, 1.79, 0, 20);
+    box(g, 0.07, 0.56, 0.06, M.white, 0.18, 1.44, 0.16);
   } else {
     box(g, 0.05, 0.24, 0.05, M.metal, 0, Y_TOP + 0.12, zP);
     box(g, 0.05, 0.24, 0.05, M.metal, 0, Y_TOP + 0.12, zN);
@@ -326,20 +326,20 @@ function railCap(id, col, kind, labelText, desc, specs) {
   addPart(id, {
     name: id + ' · ' + labelText, type: 'CAPACITOR', short: id + ' · ' + labelText,
     desc, specs
-  }, g, { p: new THREE.Vector3(0, Y_TOP, zP), n: new THREE.Vector3(0, Y_TOP, zN) }, new THREE.Vector3(0, 1.75, 0));
+  }, g, { p: new THREE.Vector3(0, Y_TOP, zP), n: new THREE.Vector3(0, Y_TOP, zN) }, new THREE.Vector3(0, kind === 'elec47' ? 2.05 : 1.75, 0));
 }
 railCap('C1', 50, 'elec', '100 µF electrolytic (bulk on 3V3)',
   'C1 100 µF electrolytic bulk capacitor across the 3V3 rail, as built from the bench stock: + leg (longer lead) in the + rail hole col 50, - leg (striped side) in the - rail hole col 50. Covers the MAX30100 LED pulses and steadies the rail when the sensors switch. Polarity matters: the white stripe marks the - leg (to GND). Any electrolytic 47-470 µF (6.3 V or more) is an equivalent substitute (the 470 µF spare is fine); 1000 µF is not needed; omit only if you have none - the 50 mA LED pulse droop is 5 mV even without a bulk cap.',
   [['Value', '100 µF'], ['Voltage', '10 V or more'], ['Polarity', '+ leg (long) to + rail; striped - leg to - rail'], ['Substitute', '47-470 µF electrolytic, or omit'], ['Net', 'V3V3 (+) → GND (-)'], ['Legs', '+ rail col 50 / - rail col 50'], ['Decoupling model', 'not in the DC model - sized for 50 mA x 1.6 ms pulses']]);
-railCap('C2', 34, 'elec10', '10 µF electrolytic (MAX30100 VIN)',
-  'C2 10 µF electrolytic decoupling across the 3V3 rail at column 34, next to the MAX30100 supply entry - as built from the bench stock (replaces the 100 nF ceramic nominal: anything 4.7-47 µF electrolytic or 10 nF-1 µF ceramic is equivalent here). + leg (longer lead) in the + rail hole col 34, - leg (striped side) in the - rail hole col 34. Shunts the fast LED-switching edges at the module VIN pin.',
-  [['Value', '10 µF electrolytic'], ['Voltage', '>= 6.3 V (10-16 V typical)'], ['Polarity', '+ leg (long) to + rail; striped - leg to - rail'], ['Substitute', '4.7-47 µF electrolytic, or 10 nF-1 µF ceramic'], ['Net', 'V3V3 → GND'], ['Legs', '+ rail col 34 / - rail col 34'], ['Decoupling model', 'not in the DC model']]);
-railCap('C3', 10, 'elec10', '10 µF electrolytic (DHT11 VCC)',
-  'C3 10 µF electrolytic decoupling across the 3V3 rail at column 10, next to the DHT11 supply jumper - as built from the bench stock (4.7-47 µF electrolytic or 10 nF-1 µF ceramic are equivalent). + leg (longer lead) in the + rail hole col 10, - leg (striped side) in the - rail hole col 10. Keeps the DHT11 supply clean during its 2.5 mA measurement bursts.',
-  [['Value', '10 µF electrolytic'], ['Voltage', '>= 6.3 V (10-16 V typical)'], ['Polarity', '+ leg (long) to + rail; striped - leg to - rail'], ['Substitute', '4.7-47 µF electrolytic, or 10 nF-1 µF ceramic'], ['Net', 'V3V3 → GND'], ['Legs', '+ rail col 10 / - rail col 10'], ['Decoupling model', 'not in the DC model']]);
-railCap('C4', 45, 'elec10', '10 µF electrolytic (DS18B20 VDD)',
-  'C4 10 µF electrolytic decoupling across the 3V3 rail at column 45, next to the DS18B20 supply jumper - as built from the bench stock (4.7-47 µF electrolytic or 10 nF-1 µF ceramic are equivalent). + leg (longer lead) in the + rail hole col 45, - leg (striped side) in the - rail hole col 45.',
-  [['Value', '10 µF electrolytic'], ['Voltage', '>= 6.3 V (10-16 V typical)'], ['Polarity', '+ leg (long) to + rail; striped - leg to - rail'], ['Substitute', '4.7-47 µF electrolytic, or 10 nF-1 µF ceramic'], ['Net', 'V3V3 → GND'], ['Legs', '+ rail col 45 / - rail col 45'], ['Decoupling model', 'not in the DC model']]);
+railCap('C2', 34, 'elec47', '47 µF electrolytic (MAX30100 VIN)',
+  'C2 47 µF electrolytic decoupling across the 3V3 rail at column 34, next to the MAX30100 supply entry - as built from the bench stock (47 µF is the part in hand; the 100 nF ceramic / 10 µF nominal are not required - anything 4.7-47 µF electrolytic or 10 nF-1 µF ceramic is equivalent here). + leg (longer lead) in the + rail hole col 34, - leg (striped side) in the - rail hole col 34. Shunts the fast LED-switching edges at the module VIN pin.',
+  [['Value', '47 µF electrolytic'], ['Voltage', '>= 6.3 V (10-16 V typical)'], ['Polarity', '+ leg (long) to + rail; striped - leg to - rail'], ['Substitute', 'any 4.7-47 µF electrolytic (no 10 µF in stock) or 10 nF-1 µF ceramic'], ['Net', 'V3V3 → GND'], ['Legs', '+ rail col 34 / - rail col 34'], ['Decoupling model', 'not in the DC model']]);
+railCap('C3', 10, 'elec47', '47 µF electrolytic (DHT11 VCC)',
+  'C3 47 µF electrolytic decoupling across the 3V3 rail at column 10, next to the DHT11 supply jumper - as built from the bench stock (4.7-47 µF electrolytic or 10 nF-1 µF ceramic are equivalent). + leg (longer lead) in the + rail hole col 10, - leg (striped side) in the - rail hole col 10. Keeps the DHT11 supply clean during its 2.5 mA measurement bursts.',
+  [['Value', '47 µF electrolytic'], ['Voltage', '>= 6.3 V (10-16 V typical)'], ['Polarity', '+ leg (long) to + rail; striped - leg to - rail'], ['Substitute', 'any 4.7-47 µF electrolytic (no 10 µF in stock) or 10 nF-1 µF ceramic'], ['Net', 'V3V3 → GND'], ['Legs', '+ rail col 10 / - rail col 10'], ['Decoupling model', 'not in the DC model']]);
+railCap('C4', 45, 'elec47', '47 µF electrolytic (DS18B20 VDD)',
+  'C4 47 µF electrolytic decoupling across the 3V3 rail at column 45, next to the DS18B20 supply jumper - as built from the bench stock (4.7-47 µF electrolytic or 10 nF-1 µF ceramic are equivalent). + leg (longer lead) in the + rail hole col 45, - leg (striped side) in the - rail hole col 45.',
+  [['Value', '47 µF electrolytic'], ['Voltage', '>= 6.3 V (10-16 V typical)'], ['Polarity', '+ leg (long) to + rail; striped - leg to - rail'], ['Substitute', 'any 4.7-47 µF electrolytic (no 10 µF in stock) or 10 nF-1 µF ceramic'], ['Net', 'V3V3 → GND'], ['Legs', '+ rail col 45 / - rail col 45'], ['Decoupling model', 'not in the DC model']]);
 
 // =====================================================================
 // JETSON NANO DEVELOPER KIT (carrier board + module heatsink + 40-pin header)

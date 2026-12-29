@@ -23,7 +23,7 @@ Jetson Nano Dev Kit (5 V 4 A adapter -> DC barrel jack, J48 jumper fitted)
      pin 11 GPIO      -> DS18B20 DQ    (4.7 k pull-up R_DQ to 3V3)
      HDMI             -> college PC monitor (own mains power)
    loads on V3V3: DHT11 (2.5 mA), MAX30100 module (5.0 mA avg), DS18B20 (1.5 mA)
-   caps: C1 100 uF electrolytic, C2/C3/C4 10 uF electrolytic as built (100 nF nominal) - decoupling, documented, not in the DC model
+   caps: C1 100 uF electrolytic, C2/C3/C4 47 uF electrolytic as built (100 nF nominal) - decoupling, documented, not in the DC model
 ```
 
 ## Models

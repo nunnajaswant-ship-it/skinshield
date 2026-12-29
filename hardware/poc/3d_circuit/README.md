@@ -47,9 +47,9 @@ Then open <http://127.0.0.1:8124/index.html> in a browser, or double-click
 | **R_SCL** | 4.7 k pull-up: col 27 row D -> + rail col 32 | cols 27-32 |
 | **R_DQ** | 4.7 k pull-up: col 40 row D -> + rail col 43 | cols 40-43 |
 | **C1** | 100 µF 10 V electrolytic across the rails, col 50 (+ to + rail, - to - rail) | col 50 |
-| **C2** | 10 µF electrolytic (as built; 100 nF nominal) at MAX30100 VIN, col 34 | col 34 |
-| **C3** | 10 µF electrolytic (as built) at DHT11 VCC, col 10 | col 10 |
-| **C4** | 10 µF electrolytic (as built) at DS18B20 VDD, col 45 | col 45 |
+| **C2** | 47 µF electrolytic (as built; 100 nF nominal) at MAX30100 VIN, col 34 | col 34 |
+| **C3** | 47 µF electrolytic (as built) at DHT11 VCC, col 10 | col 10 |
+| **C4** | 47 µF electrolytic (as built) at DS18B20 VDD, col 45 | col 45 |
 
 Wires: 3 cable links (5 V adapter cord, HDMI cable, monitor mains cord) + 2 rail bridges
 (cols 31-33) + 28 jumpers = **33**:

@@ -32,7 +32,7 @@ for those are not on the bench.
 Jetson Nano Dev Kit (JETSON) · 5 V 4 A adapter (PS5V) · college PC monitor (MON) · mains
 socket (SOCKET, reference) · breadboard 830 (BB) · DHT11 module · MAX30100 module · DS18B20
 · R_DHT 10 k · R_SDA 4.7 k · R_SCL 4.7 k · R_DQ 4.7 k (1/2 W OK) · C1 100 uF electrolytic ·
-C2, C3, C4 10 uF electrolytic (as built; 100 nF nominal, 4.7-47 uF electrolytic or
+C2, C3, C4 47 uF electrolytic (as built; 100 nF nominal, 4.7-47 uF electrolytic or
 10 nF-1 uF ceramic are equivalent) · HDMI cable (W_HDMI) · jumper wires, M-M, 30 pieces
 (W_JUMPERS).
 
@@ -43,7 +43,7 @@ C2, C3, C4 10 uF electrolytic (as built; 100 nF nominal, 4.7-47 uF electrolytic 
   **2.3 mW**, i.e. about 0.5 % of a 0.5 W rating. The 1/2 W body is a little bigger
   (about 9-10 mm long): bend the leads so leg 1 goes into the signal column (row D) and
   leg 2 into the + rail hole as in section 3 - same columns, same rows.
-- **No 100 nF capacitors (C2, C3, C4)? - as built with 10 uF electrolytics.** They are only
+- **No 100 nF capacitors (C2, C3, C4)? - as built with 47 uF electrolytics.** They are only
   rail decoupling, so the value is not critical - any ONE of these is a direct substitute
   (same two holes, across the rails):
   - any non-polarised capacitor from **10 nF to 1 uF** (ceramic disc / MLCC), voltage rating
@@ -59,14 +59,14 @@ C2, C3, C4 10 uF electrolytic (as built; 100 nF nominal, 4.7-47 uF electrolytic 
   the + rail, striped - leg to the - rail). Or omit it: the 3V3 rail droop during a 50 mA
   MAX30100 LED pulse is 5 mV from the 0.05 + 0.05 ohm source/return path alone, so the
   POC still passes its checks - fit a cap if you see noisy MAX30100 readings.
-- **If your stock is electrolytics only (4.7 uF, 10 uF, 47 uF, 100 uF, 470 uF, 1000 uF):**
-  use **C1 = 100 uF** (or 470 uF) at col 50; **C2 = 10 uF** at col 34, **C3 = 10 uF** at
-  col 10, **C4 = 10 uF** at col 45 (4.7 uF or 47 uF are equally fine - mixing is OK);
-  the 1000 uF can stays in the box. All electrolytics are polarised: **+ leg (longer lead,
-  side opposite the stripe) to the + rail (3V3)**, striped / shorter leg to the - rail
-  (GND). The rails are 2.54 mm apart, so bend the legs to fit. If the "10 mF / 4.7 mF"
-  parts are really milliFarad cans (10 000 / 4 700 uF), leave them aside and use 47 uF or
-  100 uF instead.
+- **Bench stock (as built): 47 uF, 100 uF, 470 uF, 1000 uF, 10 mF, 4.7 mF electrolytics -
+  there is NO 10 uF and no ceramic parts.** Pick: **C1 = 100 uF** (col 50); **C2 = 47 uF**
+  (col 34); **C3 = 47 uF** (col 10); **C4 = 47 uF** (col 45). The 470 uF can is a spare for
+  C1; the 1000 uF, 10 mF and 4.7 mF cans stay in the box (unnecessary bulk). 47 uF is the
+  top of the 4.7-47 uF electrolytic range that works at C2-C4. All electrolytics are
+  polarised: **+ leg (longer lead, side opposite the stripe) to the + rail (3V3)**,
+  striped / shorter leg to the - rail (GND). The rails are 2.54 mm apart, so bend the legs
+  to fit.
 - **If a resistor value is missing**: R_DHT (DHT11 DATA) anything 4.7 k - 47 k (many DHT11
   modules already carry a 10 k on board); R_SDA / R_SCL (I2C, 100 kHz) 2.2 k - 5.6 k;
   R_DQ (1-Wire) 1 k - 10 k. 4.7 k nominal for all four is fine too - a 4.7 k for R_DHT in
@@ -98,7 +98,7 @@ Legs (row E): **VCC -> col 6**, **DATA -> col 7**, **GND -> col 8**.
 - Jumper: GND (col 8 strip) -> **- rail col 8**.
 - Jumper: Jetson **pin 7** -> **col 7 row A** (DHT11 DATA strip).
 - **R_DHT 10 k** (1/2 W is fine): leg 1 -> **col 7 row D**; leg 2 -> **+ rail col 9**.
-- **C3 10 uF electrolytic** (4.7-47 uF electrolytic / 10 nF-1 uF ceramic are equivalent):
+- **C3 47 uF electrolytic** (4.7-47 uF electrolytic / 10 nF-1 uF ceramic are equivalent):
   + leg (longer lead) -> **+ rail col 10**; - leg (striped side) -> **- rail col 10**.
 
 ### 3.3 MAX30100 module (columns 25-29 - row E)
@@ -111,7 +111,7 @@ Legs (row E): **VIN -> col 25**, **GND -> col 26**, **SCL -> col 27**, **SDA -> 
 - Jumper: Jetson **pin 5 (I2C1 SCL)** -> **col 27 row A** (MAX30100 SCL strip).
 - **R_SDA 4.7 k** (1/2 W is fine): leg 1 -> **col 28 row D**; leg 2 -> **+ rail col 30**.
 - **R_SCL 4.7 k** (1/2 W is fine): leg 1 -> **col 27 row D**; leg 2 -> **+ rail col 32**.
-- **C2 10 uF electrolytic** (4.7-47 uF electrolytic / 10 nF-1 uF ceramic are equivalent):
+- **C2 47 uF electrolytic** (4.7-47 uF electrolytic / 10 nF-1 uF ceramic are equivalent):
   + leg (longer lead) -> **+ rail col 34**; - leg (striped side) -> **- rail col 34**.
 
 ### 3.4 DS18B20 (columns 39, 40, 41 - row E)
@@ -122,7 +122,7 @@ probe: black GND, yellow DQ, red VDD): **GND -> col 39**, **DQ -> col 40**, **VD
 - Jumper: VDD (col 41 strip) -> **+ rail col 41**.
 - Jumper: Jetson **pin 11** -> **col 40 row A** (DS18B20 DQ strip).
 - **R_DQ 4.7 k** (1/2 W is fine): leg 1 -> **col 40 row D**; leg 2 -> **+ rail col 43**.
-- **C4 10 uF electrolytic** (4.7-47 uF electrolytic / 10 nF-1 uF ceramic are equivalent):
+- **C4 47 uF electrolytic** (4.7-47 uF electrolytic / 10 nF-1 uF ceramic are equivalent):
   + leg (longer lead) -> **+ rail col 45**; - leg (striped side) -> **- rail col 45**.
 
 ### 3.5 Bulk capacitor and power

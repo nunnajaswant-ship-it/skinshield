@@ -35,9 +35,9 @@ electrode), lesion image (IMX219 camera on CSI), dedicated 7 in display.
 | R_SCL | 4.7 kOhm resistor (1/4 W or 1/2 W) | 1 | I2C SCL pull-up to 3V3 |
 | R_DHT | 10 kOhm resistor (1/4 W or 1/2 W) | 1 | DHT11 DATA pull-up to 3V3 |
 | C1 | 100 uF electrolytic capacitor, 10 V or more (as built; any 47-470 uF >= 6.3 V fine) | 1 | bulk on 3V3 rail (+ long leg to 3V3, striped - leg to GND) |
-| C2 | 10 uF electrolytic capacitor, >= 6.3 V (as built; 100 nF nominal, 4.7-47 uF electrolytic or 10 nF-1 uF ceramic are equivalent) | 1 | decoupling at MAX30100 VIN (+ long leg to 3V3, striped - leg to GND) |
-| C3 | 10 uF electrolytic capacitor, >= 6.3 V (same as C2) | 1 | decoupling at DHT11 VCC |
-| C4 | 10 uF electrolytic capacitor, >= 6.3 V (same as C2) | 1 | decoupling at DS18B20 VDD |
+| C2 | 47 uF electrolytic capacitor, >= 6.3 V (as built; 100 nF nominal, 4.7-47 uF electrolytic or 10 nF-1 uF ceramic are equivalent) | 1 | decoupling at MAX30100 VIN (+ long leg to 3V3, striped - leg to GND) |
+| C3 | 47 uF electrolytic capacitor, >= 6.3 V (same as C2) | 1 | decoupling at DHT11 VCC |
+| C4 | 47 uF electrolytic capacitor, >= 6.3 V (same as C2) | 1 | decoupling at DS18B20 VDD |
 | WIRES | Jumper wires (M-M), ~25 + HDMI cable + 5 V adapter lead | - | |
 
 ## 3. Jetson Nano 40-pin header (J41) - pins used
